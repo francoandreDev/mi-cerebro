@@ -22,7 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--mc-space-2);
-  padding-block: var(--mc-space-2);
+  padding-block: var(--mc-space-3) var(--mc-space-2);
   background: var(--mc-bg-base);
 }
 .wall-head {
@@ -145,4 +145,9 @@
   .wall {
     padding: var(--mc-space-5);
   }
+}
+/* why: sticky sticks at the scrollport edge, so any top padding on the scroller leaves a strip
+   where scrolled notes show above the header; the header carries that spacing itself. */
+.wall {
+  padding-top: 0;
 }
