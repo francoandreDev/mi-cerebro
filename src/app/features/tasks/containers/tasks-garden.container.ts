@@ -29,6 +29,7 @@ import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.co
 import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { FolderActionDialogController } from '@shared/folder-action-dialog/folder-action-dialog.controller';
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
+import { GlossaryHintComponent } from '@shared/glossary-hint/glossary-hint.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { createDndController } from '@shared/utils/dnd-controller';
 import { RowNavController } from '@shared/utils/row-nav.controller';
@@ -69,6 +70,7 @@ type ViewMode = 'garden' | 'list';
     FolderBreadcrumbComponent,
     FolderActionDialogComponent,
     IconComponent,
+    GlossaryHintComponent,
   ],
   templateUrl: './tasks-garden.container.html',
   styleUrl: './tasks-garden.container.css',

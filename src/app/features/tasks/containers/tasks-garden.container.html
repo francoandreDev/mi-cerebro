@@ -76,6 +76,7 @@
       >
         🚿 {{ t('tasks.garden.toggleWatering') }}
       </button>
+      <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.tasks.watering')" />
       <button
         type="button"
         class="toggle"
@@ -95,6 +96,7 @@
         <mc-icon [name]="viewMode() === 'garden' ? 'list-bullets' : 'grid-four'" />
       </button>
       <span class="counts" aria-hidden="true">{{ counts() }}</span>
+      <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.tasks.counts')" />
       @if (devMode) {
         <button
           type="button"

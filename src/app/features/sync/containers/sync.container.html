@@ -18,6 +18,7 @@
       <div class="nc-header">
         <mc-icon name="warning" class="mc-anim-pulse" />
         <h3>{{ t('sync.notConfigured.title') }}</h3>
+        <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.sync.notConfigured')" />
       </div>
       <p class="nc-body">{{ t('sync.notConfigured') }}</p>
       <a class="primary mc-hover-grow" routerLink="/settings">

@@ -1120,7 +1120,7 @@ export const es = {
   'goals.steps.remove': 'Quitar paso',
   'goals.steps.toggleAria': 'Marcar paso como hecho',
   'goals.steps.titleAria': 'Título del paso',
-  'goals.editor.canvasHint': 'Tocá el cielo para sembrar un paso',
+  'goals.editor.canvasHint': 'Tocá cualquier punto del cielo para agregar un paso a esta meta',
   'goals.editor.canvasAria': 'Lienzo de la constelación',
   'goals.editor.newStepPlaceholder': 'Nombre del paso…',
   'goals.editor.newStepAria': 'Nombre del paso nuevo',
@@ -2196,6 +2196,14 @@ export const es = {
   'tree.type.files': 'Archivos',
   'editor.milestoneDistance': '{n} commits desde «{name}»',
   'editor.contentAria': 'Editor de texto',
+  'glossary.label': 'Qué significa esto',
+  'glossary.tasks.watering':
+    'Regar sube una tarea un puesto dentro de su lista. Activá el modo y tocá la gota 💧 de la tarea.',
+  'glossary.tasks.counts': 'Tareas pendientes: ❀ para hoy · 🌱 para esta semana · ⋄ en backlog.',
+  'glossary.sync.notConfigured':
+    'Todavía no hay un repositorio remoto de GitHub configurado, así que no hay con qué sincronizar.',
+  'glossary.history.search':
+    'Podés buscar por texto del mensaje, pegar un sha, filtrar con facet:main, facet:comments o facet:draft, o ver solo lo reciente con since:7d.',
   'tutorial.suggestion.text': '¿Querés un recorrido rápido de esta página?',
   'tutorial.suggestion.accept': 'Mostrame',
   'tutorial.suggestion.dismiss': 'Ahora no',
