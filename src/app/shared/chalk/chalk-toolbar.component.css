@@ -178,7 +178,7 @@
   border-radius: 999px;
   background: #f5d36a;
   color: #2b2410;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   font-weight: 700;
   line-height: 1;
 }

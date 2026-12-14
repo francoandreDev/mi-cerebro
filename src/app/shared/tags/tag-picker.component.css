@@ -80,7 +80,7 @@
 .swatch.default {
   background: transparent;
   color: var(--mc-fg-muted);
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   line-height: 16px;
   text-align: center;
 }

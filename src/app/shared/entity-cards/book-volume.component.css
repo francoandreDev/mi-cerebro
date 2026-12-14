@@ -175,7 +175,7 @@
   overflow: hidden;
 }
 .cover-sub {
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   opacity: 0.75;

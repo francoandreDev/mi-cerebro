@@ -144,7 +144,7 @@
   max-width: 100%;
 }
 .plant-sub {
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   opacity: 0.85;
 }
 

@@ -44,7 +44,7 @@
   z-index: 1;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 2px;
   color: var(--mc-garden-soil-dirty);
   animation: clods-fall 650ms ease-in infinite;

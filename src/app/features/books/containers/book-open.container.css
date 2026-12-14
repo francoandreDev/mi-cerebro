@@ -237,7 +237,7 @@
   margin-top: auto;
   font-family: var(--mc-font-serif);
   font-variant: small-caps;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.24em;
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -320,7 +320,7 @@
 .cover-eyebrow {
   font-family: var(--mc-font-serif);
   font-variant: small-caps;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.3em;
   opacity: 0.85;
 }
@@ -494,7 +494,7 @@
   font-weight: 600;
 }
 .primary.tiny {
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   padding: 4px 10px;
 }
 

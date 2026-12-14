@@ -182,7 +182,7 @@
 .vado-hash {
   fill: var(--mc-fg-muted);
   font-family: var(--mc-font-mono, monospace);
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   paint-order: stroke;
   stroke: var(--mc-bg-base);
   stroke-width: 3;
@@ -199,7 +199,7 @@
 }
 .flag-name {
   fill: var(--mc-fg-primary);
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   font-family: var(--mc-font-sans, inherit);
   paint-order: stroke;
   stroke: var(--mc-bg-base);
@@ -208,7 +208,7 @@
 .flag-hash {
   fill: var(--mc-fg-muted);
   font-family: var(--mc-font-mono, monospace);
-  font-size: 9px;
+  font-size: var(--mc-font-size-xs);
   paint-order: stroke;
   stroke: var(--mc-bg-base);
   stroke-width: 3;
