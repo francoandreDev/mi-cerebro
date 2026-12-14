@@ -21,7 +21,7 @@ Notes, Files, Lists, Tasks, Goals y Books repiten el mismo sub-flujo (crear/reno
 
 ## Selector multi-flujo por página (`pageId`)
 
-Una página puede registrar más de una `TutorialDefinition`. `pageId` (no `id`) agrupa definiciones para el botón ✨: si `tutorialsForPage(pageId)` devuelve una sola, arranca directo; si devuelve varias, abre `tutorial-picker-menu.component.ts` listando el `labelKey` de cada una. Solo la definición pensada como recorrido principal de la página lleva `autoStartIfUnseen: true` — es siempre la que cubre el circuito CRUD central, la que un usuario nuevo necesita el día uno. El resto son manuales, descubribles solo desde el picker.
+Una página puede registrar más de una `TutorialDefinition`. `pageId` (no `id`) agrupa definiciones para el botón ✨: si `tutorialsForPage(pageId)` devuelve una sola, arranca directo; si devuelve varias, abre `tutorial-picker-menu.component.ts` listando el `labelKey` de cada una. `autoStartIfUnseen: true` ya no abre el overlay: `TutorialService.suggestion` muestra una tarjeta no modal (`layout/components/tutorial-suggestion.component.ts`, "¿Querés un recorrido rápido…?" con Mostrame / Ahora no) que no tapa la página; "Ahora no" lo marca como visto. Solo la definición pensada como recorrido principal de la página lleva `autoStartIfUnseen: true` — es siempre la que cubre el circuito CRUD central, la que un usuario nuevo necesita el día uno. El resto son manuales, descubribles solo desde el picker.
 
 **Criterio para separar un sub-flujo en su propia `TutorialDefinition`** en vez de plegarlo con `tier`/`moreDetail` dentro del flujo existente (los tres deben cumplirse):
 

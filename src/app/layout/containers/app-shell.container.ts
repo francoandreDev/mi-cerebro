@@ -26,6 +26,7 @@ import { CommandPaletteContainer } from '@features/search/containers/command-pal
 
 import { PageHelpControlComponent } from '@layout/components/page-help-control.component';
 import { RemoteDivergenceBannerComponent } from '@layout/components/remote-divergence-banner.component';
+import { TutorialSuggestionComponent } from '@layout/components/tutorial-suggestion.component';
 import { QuickCaptureDialogComponent } from '@shared/quick-capture/quick-capture-dialog.component';
 import { TutorialOverlayComponent } from '@shared/tutorial-overlay/tutorial-overlay.component';
 
@@ -50,6 +51,7 @@ import { WorkspaceSidebarContainer } from './workspace-sidebar.container';
     KeyboardHelpDialogComponent,
     QuickCaptureDialogComponent,
     TutorialOverlayComponent,
+    TutorialSuggestionComponent,
     PageHelpControlComponent,
   ],
   template: `
@@ -68,6 +70,7 @@ import { WorkspaceSidebarContainer } from './workspace-sidebar.container';
       <mc-command-palette />
       <mc-keyboard-help-dialog />
       <mc-tutorial-overlay />
+      <mc-tutorial-suggestion />
       @if (!focusMode.active()) {
         <mc-page-help-control />
       }
