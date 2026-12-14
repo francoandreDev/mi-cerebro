@@ -24,8 +24,20 @@ import { NoteSlipComponent } from '../components/note-slip.component';
 import { NotesFilterBarComponent } from '../components/notes-filter-bar.component';
 import type { NoteSummary } from '../models/note.types';
 import { NotesService } from '../services/notes.service';
+import { groupByRecency } from '../services/notes-recency-groups';
 import { registerNotesFoldersTutorial } from './notes-folders.tutorial';
 import { registerNotesTutorial } from './notes.tutorial';
+
+const COMPACT_KEY = 'mc.notes.wall.compact';
+const PAGE_SIZE = 50;
+
+const readCompact = (): boolean => {
+  try {
+    return localStorage.getItem(COMPACT_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 const norm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -95,6 +107,13 @@ export class NotesWallContainer {
     });
     return [...filtered].reverse();
   });
+  protected readonly compact = signal<boolean>(readCompact());
+  private readonly limit = signal<number>(PAGE_SIZE);
+  protected readonly shown = computed(() => this.visible().slice(0, this.limit()));
+  protected readonly hiddenCount = computed(() =>
+    Math.max(0, this.visible().length - this.limit()),
+  );
+  protected readonly groups = computed(() => groupByRecency(this.shown(), new Date()));
   protected readonly hasFilter = computed(
     () => this.query().trim() !== '' || this.activeTagIds().size > 0,
   );
@@ -159,6 +178,25 @@ export class NotesWallContainer {
 
   protected onQueryChange(value: string): void {
     this.query.set(value);
+    this.limit.set(PAGE_SIZE);
+  }
+
+  protected onToggleCompact(): void {
+    const next = !this.compact();
+    this.compact.set(next);
+    try {
+      localStorage.setItem(COMPACT_KEY, next ? '1' : '0');
+    } catch {
+      // why: preference is a convenience; private mode must not break the wall.
+    }
+  }
+
+  protected onShowMore(): void {
+    this.limit.update((n) => n + PAGE_SIZE);
+  }
+
+  protected groupLabel(bucket: string): string {
+    return this.t(`notes.wall.group.${bucket}` as TranslationKey);
   }
 
   protected onClearFilters(): void {
