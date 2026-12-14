@@ -4,8 +4,8 @@
 
 .card {
   display: grid;
-  // why: glyph beside the title (not above it) keeps a card ~40px tall so a column
-  //      with dozens of tasks stays scannable — audit 2026-12-14 measured 70–110px cards.
+  /* why: glyph beside the title (not above it) keeps a card ~40px tall so a column
+     with dozens of tasks stays scannable — audit 2026-12-14 measured 70–110px cards. */
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--mc-space-2);

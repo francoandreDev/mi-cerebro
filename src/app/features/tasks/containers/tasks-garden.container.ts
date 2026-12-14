@@ -33,6 +33,7 @@ import { GlossaryHintComponent } from '@shared/glossary-hint/glossary-hint.compo
 import { IconComponent } from '@shared/icon/icon.component';
 import { createDndController } from '@shared/utils/dnd-controller';
 import { RowNavController } from '@shared/utils/row-nav.controller';
+import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
 import { HarvestBasketComponent } from '../components/harvest-basket.component';
 import { PlantCardComponent } from '../components/plant-card.component';
@@ -112,6 +113,7 @@ export class TasksGardenContainer {
 
   constructor() {
     registerTasksTutorial();
+    registerQuickAddShortcut('tasks');
     registerTasksPatioTutorial();
     registerTasksFoldersTutorial();
     const unregister = this.rowNav.register();

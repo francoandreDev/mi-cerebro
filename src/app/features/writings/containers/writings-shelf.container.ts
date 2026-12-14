@@ -21,6 +21,7 @@ import { FolderActionDialogController } from '@shared/folder-action-dialog/folde
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { TagChipComponent } from '@shared/tags/tag-chip.component';
+import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
 import { ContinueReadingCardComponent } from '../components/continue-reading-card.component';
 import { NewWritingCardComponent } from '../components/new-writing-card.component';
@@ -87,6 +88,7 @@ export class WritingsShelfContainer {
 
   constructor() {
     registerWritingsTutorial();
+    registerQuickAddShortcut('writings');
     registerWritingsLibraryTutorial();
   }
 

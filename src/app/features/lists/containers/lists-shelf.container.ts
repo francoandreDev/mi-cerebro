@@ -26,6 +26,7 @@ import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder
 import { FolderActionDialogController } from '@shared/folder-action-dialog/folder-action-dialog.controller';
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
 import { IconComponent } from '@shared/icon/icon.component';
+import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
 import { ChalkEntryComponent } from '../components/chalk-entry.component';
 import { ChalkNewEntryComponent } from '../components/chalk-new-entry.component';
@@ -86,6 +87,7 @@ export class ListsShelfContainer {
 
   constructor() {
     registerListsShelfTutorial();
+    registerQuickAddShortcut('lists');
     registerListsFoldersTutorial();
   }
 

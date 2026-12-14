@@ -21,6 +21,7 @@ import { IconComponent } from '@shared/icon/icon.component';
       <span class="margin-bar" aria-hidden="true"></span>
       <input
         #input
+        data-quick-add
         type="text"
         class="keys"
         [attr.aria-label]="t('notes.wall.newAria')"

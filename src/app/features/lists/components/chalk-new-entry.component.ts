@@ -26,6 +26,7 @@ import { IconComponent } from '@shared/icon/icon.component';
         <mc-icon name="plus" class="plus" aria-hidden="true" />
         <input
           #input
+          data-quick-add
           type="text"
           class="input"
           [attr.aria-label]="t('lists.board.newAria')"

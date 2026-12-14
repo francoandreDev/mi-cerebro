@@ -2196,6 +2196,7 @@ export const es = {
   'tree.type.files': 'Archivos',
   'editor.milestoneDistance': '{n} commits desde «{name}»',
   'editor.contentAria': 'Editor de texto',
+  'shortcuts.quickAdd': 'Ir al campo para crear',
   'glossary.label': 'Qué significa esto',
   'glossary.tasks.watering':
     'Regar sube una tarea un puesto dentro de su lista. Activá el modo y tocá la gota 💧 de la tarea.',
