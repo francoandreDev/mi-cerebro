@@ -11,6 +11,14 @@
   gap: var(--mc-space-3);
   overflow: hidden;
 }
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-space-2);
+  margin: 0;
+  font-size: var(--mc-font-size-lg);
+  color: var(--mc-fg-primary);
+}
 .head {
   display: flex;
   align-items: center;

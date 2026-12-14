@@ -73,6 +73,7 @@ export interface SetupEditorContext {
   readonly cloudAriaLabel: () => string;
   readonly onDraftInsertClick: (markId: string) => void;
   readonly draftInsertAriaLabel: () => string;
+  readonly contentAriaLabel: string;
   readonly onUpdate: (editor: Editor) => void;
   readonly onSelectionUpdate: (editor: Editor) => void;
   readonly getComments: () => readonly Comment[];
@@ -130,6 +131,8 @@ export const createEditorInstance = (ctx: SetupEditorContext): Editor =>
     ],
     content: ctx.initialContent,
     editable: ctx.editable,
+    // why: a bare contenteditable has no accessible name, so screen readers announced nothing.
+    editorProps: { attributes: { 'aria-label': ctx.contentAriaLabel, role: 'textbox' } },
     onUpdate: ({ editor }) => ctx.onUpdate(editor),
     onSelectionUpdate: ({ editor }) => ctx.onSelectionUpdate(editor),
   });

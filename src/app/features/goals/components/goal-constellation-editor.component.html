@@ -25,18 +25,20 @@
         (blur)="commitTitle()"
       />
     } @else {
-      <button
-        type="button"
-        class="title-button"
-        [class.done]="goal().completed"
-        [disabled]="!editable()"
-        (click)="onTitleEditStart()"
-      >
-        {{ goal().title || t('goals.placeholderTitle') }}
-        @if (editable()) {
-          <mc-icon name="pencil-simple" class="title-edit-hint" aria-hidden="true" />
-        }
-      </button>
+      <h1 class="title-heading">
+        <button
+          type="button"
+          class="title-button"
+          [class.done]="goal().completed"
+          [disabled]="!editable()"
+          (click)="onTitleEditStart()"
+        >
+          {{ goal().title || t('goals.placeholderTitle') }}
+          @if (editable()) {
+            <mc-icon name="pencil-simple" class="title-edit-hint" aria-hidden="true" />
+          }
+        </button>
+      </h1>
     }
     @if (dormant()) {
       <mc-icon name="moon" class="dormant-icon" [attr.aria-label]="t('goals.wall.dormantBadge')" />

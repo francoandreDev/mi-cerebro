@@ -11,6 +11,14 @@
   min-width: 0;
   overflow: hidden;
 }
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-space-2);
+  margin: 0 0 var(--mc-space-2);
+  font-size: var(--mc-font-size-lg);
+  color: var(--mc-fg-primary);
+}
 .zones {
   display: grid;
   grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr) 280px;
