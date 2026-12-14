@@ -985,6 +985,8 @@ export const es = {
   'tasks.garden.aria.watered': '{title} regada, sube de prioridad',
   'tasks.garden.openPatio': 'Ver patio',
   'tasks.garden.legend.aria': 'Referencia de símbolos del jardín',
+  'tasks.garden.legend.summary': 'Qué significan los símbolos',
+  'tasks.garden.filtersToggle': 'Búsqueda y vista',
   'tasks.garden.legend.seed': 'Semilla · backlog',
   'tasks.garden.legend.sprout': 'Brote · esta semana',
   'tasks.garden.legend.bloom': 'Floración · hoy',

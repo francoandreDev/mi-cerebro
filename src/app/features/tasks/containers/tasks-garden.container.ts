@@ -131,6 +131,7 @@ export class TasksGardenContainer {
   protected readonly query = signal<string>('');
   protected readonly creating = signal<boolean>(false);
   protected readonly night = signal<boolean>(readBool(NIGHT_KEY));
+  protected readonly filtersOpen = signal<boolean>(false);
   protected readonly watering = signal<boolean>(readBool(WATERING_KEY));
   protected readonly viewMode = signal<ViewMode>(readView());
   protected readonly dnd = createDndController<Bucket>();
