@@ -31,6 +31,7 @@ import { IconComponent } from '@shared/icon/icon.component';
         <mc-icon name="pen-nib" class="icon mc-anim-pulse" aria-hidden="true" />
         <input
           #input
+          data-quick-add
           type="text"
           class="input"
           [attr.aria-label]="t('writings.shelf.newAria')"

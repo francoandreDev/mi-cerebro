@@ -1,8 +1,21 @@
 .split {
   display: grid;
-  grid-template-columns: 1fr minmax(300px, 360px);
+  /* why: a bare 1fr resolves to min-content, so a wide timeline pushed the notebook column
+     past the viewport (audit 2026-12-14); minmax(0, 1fr) lets the timeline shrink instead. */
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
   flex: 1;
   min-height: 0;
+}
+
+@media (max-width: 800px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, auto);
+  }
+  .timeline {
+    border-right: 0;
+    border-bottom: 1px solid var(--mc-border, rgba(0, 0, 0, 0.08));
+  }
 }
 
 .timeline {
@@ -342,7 +355,7 @@ aside.timeline {
   left: 6px;
   transform: translateY(-100%);
   padding: 0 4px;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   font-family: ui-monospace, monospace;
   font-weight: 600;
   color: var(--mc-fg-primary);
@@ -364,7 +377,7 @@ aside.timeline {
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   line-height: 1.4;
   white-space: nowrap;
   background: color-mix(in srgb, var(--mc-bg-elevated) 96%, transparent);

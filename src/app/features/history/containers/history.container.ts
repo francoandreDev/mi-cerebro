@@ -15,6 +15,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { ShortcutsService } from '@core/shortcuts/shortcuts.service';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
+import { GlossaryHintComponent } from '@shared/glossary-hint/glossary-hint.component';
 import { IconComponent } from '@shared/icon/icon.component';
 
 import { HistoryPanoramaComponent } from '../components/history-panorama.component';
@@ -216,6 +217,7 @@ function groupKeyForPath(path: string): GroupKey {
   providers: [HistoryLoader, HistoryService, HistoryDiffService, MilestoneController],
   imports: [
     IconComponent,
+    GlossaryHintComponent,
     HistoryPanoramaComponent,
     HistoryStrataComponent,
     HistoryCordelComponent,

@@ -29,6 +29,7 @@ import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-brea
 import { IconComponent } from '@shared/icon/icon.component';
 import { TagChipComponent } from '@shared/tags/tag-chip.component';
 import { RowNavController } from '@shared/utils/row-nav.controller';
+import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
 import { GoalPeekOverlayComponent } from '../components/goal-peek-overlay.component';
 import type { GoalSummary } from '../models/goal.types';
@@ -108,6 +109,7 @@ export class GoalsWallContainer {
 
   constructor() {
     registerGoalsTutorial();
+    registerQuickAddShortcut('goals');
     registerGoalsFoldersTutorial();
     const unregister = this.rowNav.register();
     this.destroyRef.onDestroy(unregister);

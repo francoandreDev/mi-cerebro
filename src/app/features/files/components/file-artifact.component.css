@@ -81,7 +81,7 @@
   border-radius: 2px;
 }
 .bytes {
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   color: var(--mc-fg-muted);
   letter-spacing: 0.04em;
 }
@@ -189,7 +189,7 @@
   bottom: 8px;
   right: 8px;
   font-family: 'Courier New', monospace;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.18em;
   color: #b03a3a;
   border: 1.5px solid #b03a3a;
@@ -214,7 +214,7 @@
 .receipt-head {
   display: block;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.2em;
   border-bottom: 1px dashed #b8b29c;
   padding-bottom: 4px;
@@ -277,7 +277,7 @@
   border: 1px dashed #8a6a2c;
   padding: 3px 6px;
   font-family: 'Courier New', monospace;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   color: #5a4318;
   letter-spacing: 0.12em;
 }
@@ -326,7 +326,7 @@
   background: #f1ead2;
   color: #2c2a28;
   font-family: 'Courier New', monospace;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.16em;
   text-align: center;
   padding: 2px 0;
@@ -379,7 +379,7 @@
   background: #f5ecd2;
   color: #2c2a28;
   font-family: 'Courier New', monospace;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.16em;
   padding: 3px 10px;
   border: 1px solid #c4b78a;
@@ -403,7 +403,7 @@
 .postit-icon { font-size: 2rem; }
 .postit-ext {
   font-family: 'Courier New', monospace;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   letter-spacing: 0.18em;
 }
 

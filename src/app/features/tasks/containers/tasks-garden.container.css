@@ -318,7 +318,44 @@
   }
 }
 
+/* why: leyenda + filtros se plegaban en 390px tras ocupar toda la primera pantalla
+   (audit 2026-12-14); la leyenda queda a un toque y los controles sólo se
+   muestran abiertos bajo 800px. */
+.legend-summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: var(--mc-font-size-xs);
+  color: var(--mc-fg-muted);
+  padding: 4px 2px;
+}
+
+.legend-summary:focus-visible,
+.filters-toggle:focus-visible {
+  outline: 2px solid var(--mc-focus-ring);
+  outline-offset: 2px;
+}
+
+.filters-toggle {
+  display: none;
+  padding: 6px var(--mc-space-3);
+  border: 1px solid var(--mc-border-default);
+  border-radius: var(--mc-radius-pill);
+  background: var(--mc-bg-elevated);
+  color: var(--mc-fg-primary);
+  font-size: var(--mc-font-size-sm);
+  min-height: 40px;
+}
+
 @media (max-width: 800px) {
+  .filters-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .head-controls:not(.head-controls--open) {
+    display: none;
+  }
+
   .head {
     grid-template-columns: 1fr;
     justify-items: start;

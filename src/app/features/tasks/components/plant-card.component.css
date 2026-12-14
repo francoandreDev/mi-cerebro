@@ -4,9 +4,12 @@
 
 .card {
   display: grid;
-  grid-template-rows: auto auto;
-  gap: 4px;
-  padding: var(--mc-space-2);
+  /* why: glyph beside the title (not above it) keeps a card ~40px tall so a column
+     with dozens of tasks stays scannable — audit 2026-12-14 measured 70–110px cards. */
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mc-space-2);
+  padding: var(--mc-space-2) var(--mc-space-6, 28px) var(--mc-space-2) var(--mc-space-2);
   background: var(--mc-bg-elevated);
   border: 1px solid var(--mc-border-default);
   border-radius: var(--mc-radius-md);
@@ -38,9 +41,8 @@
 
 .glyph {
   display: block;
-  width: 40px;
-  height: 40px;
-  margin: 0 auto;
+  width: 28px;
+  height: 28px;
 }
 
 .card--seed .glyph {
@@ -49,13 +51,13 @@
 }
 
 .card--sprout .glyph {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
 }
 
 .card--bloom .glyph {
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
 }
 
 .card--wilting .glyph {
@@ -114,7 +116,7 @@
   background: var(--mc-bg-elevated);
   border: 1px solid var(--mc-border-default);
   border-radius: var(--mc-radius-pill);
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   line-height: 1;
   cursor: pointer;
 }

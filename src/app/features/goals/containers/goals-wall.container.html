@@ -22,6 +22,7 @@
     <form class="new" data-tutorial="goals-create" (submit)="onCreateSubmit($event)">
       <mc-icon name="plus" class="new-icon" aria-hidden="true" />
       <input
+        data-quick-add
         type="text"
         class="new-input"
         [value]="newTitle()"

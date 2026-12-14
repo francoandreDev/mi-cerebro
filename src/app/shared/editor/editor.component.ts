@@ -596,6 +596,7 @@ export class EditorComponent {
       reader: this.reader,
       initialContent: this.value(),
       editable: this.editable(),
+      contentAriaLabel: this.i18n.t('editor.contentAria'),
       citationAttributionPlaceholders: {
         author: () => this.i18n.t('editor.citation.authorPlaceholder'),
         year: () => this.i18n.t('editor.citation.yearPlaceholder'),

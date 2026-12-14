@@ -147,3 +147,15 @@ input[type='image'] {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+// why: audit 2026-12-14 measured most controls under 32px; on touch devices the
+// recommended target is ~40-44px. Height only (not width) so dense chip rows keep wrapping
+// instead of overflowing; mouse users keep the compact desktop sizing.
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  select,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']) {
+    min-height: 40px;
+  }
+}

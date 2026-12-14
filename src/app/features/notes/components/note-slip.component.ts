@@ -16,6 +16,7 @@ import type { NoteSummary } from '../models/note.types';
   template: `
     <article
       class="slip"
+      [class.slip--compact]="compact()"
       role="article"
       tabindex="0"
       [attr.aria-label]="ariaOpen()"
@@ -26,12 +27,10 @@ import type { NoteSummary } from '../models/note.types';
       <div class="body">
         <div class="text">
           <h3 class="title">{{ displayTitle() }}</h3>
-          @if (note().preview) {
+          @if (note().preview && !compact()) {
             <p class="preview">{{ note().preview }}</p>
-          } @else {
-            <p class="preview muted">{{ t('notes.wall.noPreview') }}</p>
           }
-          @if (resolvedTags().length) {
+          @if (resolvedTags().length && !compact()) {
             <div class="tags">
               @for (tag of resolvedTags(); track tag.id) {
                 <mc-tag-chip [tag]="tag" size="small" [compact]="true" />
@@ -56,6 +55,10 @@ import type { NoteSummary } from '../models/note.types';
   styles: `
     :host {
       display: block;
+      /* why: with hundreds of slips the browser skips layout/paint of the off-screen ones;
+         the intrinsic size keeps the scrollbar stable. */
+      content-visibility: auto;
+      contain-intrinsic-size: auto 92px;
     }
     @keyframes slip-drop {
       0% {
@@ -111,6 +114,18 @@ import type { NoteSummary } from '../models/note.types';
     .slip:focus-visible {
       outline: 2px solid var(--mc-focus-ring, var(--mc-accent-primary));
       outline-offset: -2px;
+    }
+    .slip--compact .body {
+      align-items: center;
+      padding-block: var(--mc-space-2);
+    }
+    .slip--compact .meta {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--mc-space-2);
+    }
+    .slip--compact .title {
+      font-size: var(--mc-font-size-sm);
     }
     .body {
       display: flex;
@@ -208,6 +223,7 @@ export class NoteSlipComponent {
   readonly note = input.required<NoteSummary>();
   readonly availableTags = input.required<readonly Tag[]>();
   readonly untitledLabel = input.required<string>();
+  readonly compact = input<boolean>(false);
   readonly open = output<string>();
   readonly remove = output<string>();
 

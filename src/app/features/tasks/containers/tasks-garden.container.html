@@ -18,6 +18,7 @@
     <form class="compose" data-tutorial="tasks-compose" (submit)="onComposeSubmit($event)">
       <input
         name="title"
+        data-quick-add
         type="text"
         class="compose-input"
         autocomplete="off"
@@ -28,7 +29,20 @@
         + {{ t('tasks.garden.newAction') }}
       </button>
     </form>
-    <div class="head-controls">
+    <button
+      type="button"
+      class="filters-toggle"
+      [attr.aria-expanded]="filtersOpen()"
+      aria-controls="garden-head-controls"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      {{ t('tasks.garden.filtersToggle') }}
+    </button>
+    <div
+      id="garden-head-controls"
+      class="head-controls"
+      [class.head-controls--open]="filtersOpen()"
+    >
       <div class="search">
         <input
           type="search"
@@ -63,6 +77,7 @@
       >
         🚿 {{ t('tasks.garden.toggleWatering') }}
       </button>
+      <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.tasks.watering')" />
       <button
         type="button"
         class="toggle"
@@ -82,6 +97,7 @@
         <mc-icon [name]="viewMode() === 'garden' ? 'list-bullets' : 'grid-four'" />
       </button>
       <span class="counts" aria-hidden="true">{{ counts() }}</span>
+      <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.tasks.counts')" />
       @if (devMode) {
         <button
           type="button"
@@ -95,42 +111,53 @@
     </div>
   </header>
 
-  <ul class="garden-legend" [attr.aria-label]="t('tasks.garden.legend.aria')">
-    <li class="garden-legend-item">
-      <span class="garden-legend-glyph" [innerHTML]="stageGlyph('seed')" aria-hidden="true"></span>
-      {{ t('tasks.garden.legend.seed') }}
-    </li>
-    <li class="garden-legend-item">
-      <span
-        class="garden-legend-glyph"
-        [innerHTML]="stageGlyph('sprout')"
-        aria-hidden="true"
-      ></span>
-      {{ t('tasks.garden.legend.sprout') }}
-    </li>
-    <li class="garden-legend-item">
-      <span class="garden-legend-glyph" [innerHTML]="stageGlyph('bloom')" aria-hidden="true"></span>
-      {{ t('tasks.garden.legend.bloom') }}
-    </li>
-    <li class="garden-legend-item">
-      <span
-        class="garden-legend-glyph"
-        [innerHTML]="stageGlyph('wilted')"
-        aria-hidden="true"
-      ></span>
-      {{ t('tasks.garden.legend.wilted') }}
-    </li>
-    <li class="garden-legend-sep" aria-hidden="true"></li>
-    <li class="garden-legend-item">
-      <span aria-hidden="true">❀</span> {{ t('tasks.garden.legend.countToday') }}
-    </li>
-    <li class="garden-legend-item">
-      <span aria-hidden="true">🌱</span> {{ t('tasks.garden.legend.countWeek') }}
-    </li>
-    <li class="garden-legend-item">
-      <span aria-hidden="true">⋄</span> {{ t('tasks.garden.legend.countBacklog') }}
-    </li>
-  </ul>
+  <details class="legend-fold">
+    <summary class="legend-summary">{{ t('tasks.garden.legend.summary') }}</summary>
+    <ul class="garden-legend" [attr.aria-label]="t('tasks.garden.legend.aria')">
+      <li class="garden-legend-item">
+        <span
+          class="garden-legend-glyph"
+          [innerHTML]="stageGlyph('seed')"
+          aria-hidden="true"
+        ></span>
+        {{ t('tasks.garden.legend.seed') }}
+      </li>
+      <li class="garden-legend-item">
+        <span
+          class="garden-legend-glyph"
+          [innerHTML]="stageGlyph('sprout')"
+          aria-hidden="true"
+        ></span>
+        {{ t('tasks.garden.legend.sprout') }}
+      </li>
+      <li class="garden-legend-item">
+        <span
+          class="garden-legend-glyph"
+          [innerHTML]="stageGlyph('bloom')"
+          aria-hidden="true"
+        ></span>
+        {{ t('tasks.garden.legend.bloom') }}
+      </li>
+      <li class="garden-legend-item">
+        <span
+          class="garden-legend-glyph"
+          [innerHTML]="stageGlyph('wilted')"
+          aria-hidden="true"
+        ></span>
+        {{ t('tasks.garden.legend.wilted') }}
+      </li>
+      <li class="garden-legend-sep" aria-hidden="true"></li>
+      <li class="garden-legend-item">
+        <span aria-hidden="true">❀</span> {{ t('tasks.garden.legend.countToday') }}
+      </li>
+      <li class="garden-legend-item">
+        <span aria-hidden="true">🌱</span> {{ t('tasks.garden.legend.countWeek') }}
+      </li>
+      <li class="garden-legend-item">
+        <span aria-hidden="true">⋄</span> {{ t('tasks.garden.legend.countBacklog') }}
+      </li>
+    </ul>
+  </details>
 
   <mc-folder-breadcrumb
     [currentPath]="currentFolder()"

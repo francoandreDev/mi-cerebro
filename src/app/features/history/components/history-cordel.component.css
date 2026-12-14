@@ -307,7 +307,7 @@ aside.timeline {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   padding-right: 16px;
 }
 .polaroid-time {
@@ -335,7 +335,7 @@ aside.timeline {
   margin-top: 2px;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   color: var(--mc-accent-primary);
   font-weight: 600;
   background: color-mix(in srgb, var(--mc-accent-primary) 12%, transparent);
@@ -383,7 +383,7 @@ aside.timeline {
   border-radius: 8px;
   background: rgba(60, 200, 90, 0.28);
   color: var(--mc-fg-primary);
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -469,7 +469,7 @@ aside.timeline {
   color: inherit;
   cursor: pointer;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   line-height: 1;
 }
 
@@ -608,7 +608,7 @@ aside.timeline {
   align-items: baseline;
   gap: 6px;
   padding: 8px 12px 4px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -666,7 +666,7 @@ aside.timeline {
   border: 1px solid var(--mc-border, rgba(0, 0, 0, 0.18));
   border-radius: 4px;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   color: var(--mc-fg-primary);
   cursor: pointer;
 }
@@ -683,7 +683,7 @@ aside.timeline {
 }
 
 .entity-status {
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 3px;
@@ -716,7 +716,7 @@ aside.timeline {
 
 .entity-meta {
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   color: var(--mc-fg-secondary, #666);
 }
 
@@ -775,7 +775,7 @@ aside.timeline {
   border: none;
   background: none;
   padding: 2px 6px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   color: var(--mc-fg-muted, rgba(127, 127, 127, 0.9));
   cursor: pointer;
   text-decoration: underline;
@@ -787,7 +787,7 @@ aside.timeline {
 
 .diff-section h4 {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -835,7 +835,7 @@ aside.timeline {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   font-weight: 500;
 }
 
@@ -867,7 +867,7 @@ aside.timeline {
   text-align: left;
   padding: 4px 8px;
   font-weight: 600;
-  font-size: 10px;
+  font-size: var(--mc-font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--mc-fg-secondary, #666);
@@ -981,7 +981,7 @@ aside.timeline {
 }
 
 .anchored-anchor code {
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   background: var(--mc-bg-hover);
   padding: 1px 5px;
   border-radius: 4px;
@@ -1344,7 +1344,7 @@ aside.timeline {
   padding: 1px 6px;
   border-radius: 8px;
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   font-weight: 600;
 }
 .mesa-chip-added {
@@ -1412,7 +1412,7 @@ aside.timeline {
 }
 .mesa-polaroid-entities .diff-section h4 {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   font-family: 'Georgia', serif;
   color: #4a3620;
   letter-spacing: 0.06em;
@@ -1424,7 +1424,7 @@ aside.timeline {
   padding: 8px;
   border-radius: 3px;
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   line-height: 1.4;
   overflow-x: auto;
   white-space: pre-wrap;
@@ -1441,7 +1441,7 @@ aside.timeline {
 .mesa-polaroid-entities .fields {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
 }
 .mesa-polaroid-entities .fields th,
 .mesa-polaroid-entities .fields td {

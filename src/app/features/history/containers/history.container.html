@@ -28,6 +28,10 @@
       </button>
     }
     <span class="zoom-current-label">{{ i18n.t(zoomLabelKey(zoom())) }}</span>
+    <mc-glossary-hint
+      [label]="i18n.t('glossary.label')"
+      [text]="i18n.t('glossary.history.search')"
+    />
   </div>
   <button
     type="button"

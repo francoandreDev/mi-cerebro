@@ -309,3 +309,10 @@
 @media (prefers-reduced-motion: reduce) {
   .seed-star, .hint-icon, .horizon-now, .onboard-icon, .onboard-hint { animation: none; transition: none; }
 }
+
+/* why: the title button is the page's h1 for assistive tech; strip the default heading look. */
+.title-heading {
+  display: contents;
+  margin: 0;
+  font: inherit;
+}

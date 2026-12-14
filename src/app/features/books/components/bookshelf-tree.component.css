@@ -45,7 +45,7 @@
   border: 1px solid var(--mc-border-default);
   border-radius: var(--mc-radius-sm);
   padding: 2px 4px;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   white-space: nowrap;
   z-index: 2;
 }

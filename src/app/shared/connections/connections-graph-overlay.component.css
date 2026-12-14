@@ -83,7 +83,7 @@ header h3 {
 }
 .node text {
   fill: var(--mc-fg-muted);
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
   pointer-events: none;
 }
 .node.neighbor:hover circle,

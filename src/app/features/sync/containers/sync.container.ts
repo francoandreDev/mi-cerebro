@@ -31,6 +31,7 @@ import {
 } from '@core/versioning/remote.types';
 import { stripHeadsPrefix } from '@core/versioning/variants.io';
 import { VariantsService } from '@core/versioning/variants.service';
+import { GlossaryHintComponent } from '@shared/glossary-hint/glossary-hint.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { McDatePipe } from '@shared/pipes/mc-date.pipe';
 
@@ -57,7 +58,7 @@ interface ConsoleRow {
   selector: 'mc-sync',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, McDatePipe, IconComponent],
+  imports: [RouterLink, McDatePipe, IconComponent, GlossaryHintComponent],
   templateUrl: './sync.container.html',
   styleUrl: './sync.container.css',
 })

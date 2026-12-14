@@ -29,9 +29,11 @@ import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.co
 import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { FolderActionDialogController } from '@shared/folder-action-dialog/folder-action-dialog.controller';
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
+import { GlossaryHintComponent } from '@shared/glossary-hint/glossary-hint.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { createDndController } from '@shared/utils/dnd-controller';
 import { RowNavController } from '@shared/utils/row-nav.controller';
+import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
 import { HarvestBasketComponent } from '../components/harvest-basket.component';
 import { PlantCardComponent } from '../components/plant-card.component';
@@ -69,6 +71,7 @@ type ViewMode = 'garden' | 'list';
     FolderBreadcrumbComponent,
     FolderActionDialogComponent,
     IconComponent,
+    GlossaryHintComponent,
   ],
   templateUrl: './tasks-garden.container.html',
   styleUrl: './tasks-garden.container.css',
@@ -110,6 +113,7 @@ export class TasksGardenContainer {
 
   constructor() {
     registerTasksTutorial();
+    registerQuickAddShortcut('tasks');
     registerTasksPatioTutorial();
     registerTasksFoldersTutorial();
     const unregister = this.rowNav.register();
@@ -131,6 +135,7 @@ export class TasksGardenContainer {
   protected readonly query = signal<string>('');
   protected readonly creating = signal<boolean>(false);
   protected readonly night = signal<boolean>(readBool(NIGHT_KEY));
+  protected readonly filtersOpen = signal<boolean>(false);
   protected readonly watering = signal<boolean>(readBool(WATERING_KEY));
   protected readonly viewMode = signal<ViewMode>(readView());
   protected readonly dnd = createDndController<Bucket>();

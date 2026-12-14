@@ -26,7 +26,13 @@ export class TutorialService {
   // the user had abandoned the tutorial by navigating away unrelatedly.
   private practicedAdvancePending = false;
 
+  // why: a first-visit tutorial used to open as a modal spotlight over the page's own content
+  //      (audit 2026-12-14: it covered the dashboard cards); now it only offers itself and
+  //      the user decides, so nothing blocks the page they came to use.
+  private readonly suggestionSignal = signal<TutorialDefinition | null>(null);
+
   readonly active = this.activeSignal.asReadonly();
+  readonly suggestion = this.suggestionSignal.asReadonly();
 
   readonly currentStep = computed<TutorialStep | null>(() => {
     const state = this.activeSignal();
@@ -54,10 +60,11 @@ export class TutorialService {
     // why: a page's own auto-start must not steal the overlay from a
     //      cross-page flow that's mid-navigation through that same page.
     if (options?.autoStartIfUnseen && !hasSeenTutorial(definition.id) && !this.activeSignal()) {
-      this.start(definition.id, 'auto');
+      this.suggestionSignal.set(definition);
     }
     return () => {
       this.definitionsSignal.update((list) => list.filter((d) => d !== definition));
+      if (this.suggestionSignal()?.id === definition.id) this.suggestionSignal.set(null);
       // why: mode: 'auto' starts a filtered clone of the definition (see
       //      start()), so comparing by reference always fails here — compare
       //      by id instead.
@@ -87,6 +94,20 @@ export class TutorialService {
         : definition;
     if (effective.steps.length === 0) return;
     void this.goToStep(effective, 0);
+  }
+
+  acceptSuggestion(): void {
+    const suggested = this.suggestionSignal();
+    if (!suggested) return;
+    this.suggestionSignal.set(null);
+    this.start(suggested.id, 'auto');
+  }
+
+  dismissSuggestion(): void {
+    const suggested = this.suggestionSignal();
+    if (!suggested) return;
+    markTutorialSeen(suggested.id);
+    this.suggestionSignal.set(null);
   }
 
   next(): void {

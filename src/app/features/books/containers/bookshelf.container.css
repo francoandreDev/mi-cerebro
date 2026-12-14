@@ -476,7 +476,7 @@
 }
 .caption-meta {
   opacity: 0.7;
-  font-size: 11px;
+  font-size: var(--mc-font-size-xs);
 }
 .slot:hover .caption,
 .slot:focus-visible .caption {
