@@ -93,6 +93,14 @@
 .rail-spacer {
   flex: 1;
 }
+/* why: 18 íconos sin etiqueta se leían como una tira sola; tres bloques (crear /
+   organizar / sistema) permiten ubicarse por posición (audit 2026-12-14). */
+.rail-sep {
+  width: 24px;
+  height: 1px;
+  margin: var(--mc-space-1) 0;
+  background: var(--mc-border-default);
+}
 .pane {
   display: flex;
   flex-direction: column;
@@ -385,6 +393,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .rail-sep {
+    display: none;
   }
 
   .rail-backdrop {

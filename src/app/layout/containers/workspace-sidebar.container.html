@@ -54,6 +54,7 @@
         <span class="rail-label">{{ item.label }}</span>
       </button>
     }
+    <div class="rail-sep" role="separator" aria-hidden="true"></div>
     <div class="rail-spacer"></div>
     <button
       type="button"
@@ -104,6 +105,18 @@
     </button>
     <button
       type="button"
+      class="rail-btn tags"
+      [class.active]="activeKey() === 'tags'"
+      [title]="t('tags.page.title')"
+      [attr.aria-label]="t('tags.page.title')"
+      (click)="goTo('tags')"
+    >
+      <mc-icon name="tag" />
+      <span class="rail-label">{{ t('tags.page.title') }}</span>
+    </button>
+    <div class="rail-sep" role="separator" aria-hidden="true"></div>
+    <button
+      type="button"
       class="rail-btn history"
       [class.active]="activeKey() === 'history'"
       [title]="t('versioning.history.title')"
@@ -123,17 +136,6 @@
     >
       <mc-icon name="git-branch" />
       <span class="rail-label">{{ t('variants.page.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn tags"
-      [class.active]="activeKey() === 'tags'"
-      [title]="t('tags.page.title')"
-      [attr.aria-label]="t('tags.page.title')"
-      (click)="goTo('tags')"
-    >
-      <mc-icon name="tag" />
-      <span class="rail-label">{{ t('tags.page.title') }}</span>
     </button>
     <button
       type="button"
