@@ -80,7 +80,9 @@ export class ErrorService {
 
   private wrap(error: unknown): AppError {
     if (error instanceof AppError) return error;
-    return new AppError(ERROR_CODES.SYS_001, {
+    // why: SYS_001 means "no File System Access API"; using it for every
+    //      unknown throw told Vivaldi users their browser was unsupported.
+    return new AppError(ERROR_CODES.SYS_004, {
       severity: 'error',
       cause: error,
     });

@@ -17,6 +17,8 @@ import {
   type WorkspaceState,
 } from './workspace.types';
 
+const ROOT_PROBE_TIMEOUT_MS = 5000;
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceService {
   private readonly fs = inject(FsService);
@@ -49,12 +51,32 @@ export class WorkspaceService {
     }
     const perm = await this.fs.queryPermission(saved).catch(() => 'denied' as const);
     if (perm === 'granted') {
+      // why: a granted permission doesn't prove the stored handle still
+      //      resolves (moved/deleted folder, stale handle, unreachable
+      //      drive). Without this probe the app booted 'ready' and every
+      //      action then failed or hung with no way to re-pick the folder.
+      if (!(await this.isRootReachable(saved))) {
+        this.rootSignal.set(null);
+        this.stateSignal.set('needs-root');
+        return;
+      }
       this.rootSignal.set(saved);
       this.stateSignal.set('ready');
       return;
     }
     this.rootSignal.set(saved);
     this.stateSignal.set('needs-permission');
+  }
+
+  private async isRootReachable(handle: NativeDirRef): Promise<boolean> {
+    const timeout = new Promise<false>((resolve) =>
+      setTimeout(() => resolve(false), ROOT_PROBE_TIMEOUT_MS),
+    );
+    const probe = this.fs.isEmpty(handle).then(
+      () => true as const,
+      () => false as const,
+    );
+    return Promise.race([probe, timeout]);
   }
 
   async chooseRoot(): Promise<void> {

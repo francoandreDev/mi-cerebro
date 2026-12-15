@@ -57,6 +57,10 @@ export const es = {
   'errors.sys.003.message':
     'La app detectó una precondición rota. No se aplicó el cambio. Si persiste, reportá el código y el contexto.',
 
+  'errors.sys.004.title': 'Ocurrió un error inesperado',
+  'errors.sys.004.message':
+    'Algo falló y no pudimos identificar la causa. Abrí la consola del navegador (F12) para ver el detalle y reportá el código.',
+
   'errors.fs.001.title': 'Permiso denegado al guardar',
   'errors.fs.001.message':
     'El navegador revocó el permiso a tu carpeta, o el archivo está bloqueado por otro programa.',

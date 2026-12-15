@@ -42,6 +42,14 @@ Cada error que la app puede mostrar lleva un código `MCB-<área>-<###>` (ver `d
 - **Cómo resolver:** reportar con el contexto que aparece en el toast. Para fallas del índice fraccional (`fractional-position`), una migración o el rebalanceo automático del próximo D&D suele resolver.
 - **Recuperable:** depende — si el helper aborta una operación de UI, el estado en disco queda intacto.
 
+### MCB-SYS-004 — Error inesperado
+
+- **Severidad:** error
+- **Cuándo:** una excepción que no es `AppError` llega a `ErrorService.report()`.
+- **Causa típica:** bug o fallo del navegador sin código propio. La causa original queda en la consola y en el log de errores.
+- **Cómo resolver:** abrir la consola (F12) y reportar el detalle.
+- **Recuperable:** depende de la operación.
+
 ---
 
 ## FS — File System Access
