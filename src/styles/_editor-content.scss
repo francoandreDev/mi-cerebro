@@ -82,9 +82,65 @@ mc-editor .editor-host .mc-entity-ref-icon svg {
   width: 100%;
   height: 100%;
 }
-mc-editor .editor-host .ProseMirror {
+// why: the text itself is the page's focus indicator (accent-coloured caret);
+// a ring around a whole borderless document would only frame the writing.
+mc-editor .editor-host .ProseMirror,
+mc-editor .editor-host .ProseMirror:focus-visible {
   outline: none;
+  box-shadow: none;
+}
+mc-editor .editor-host .ProseMirror {
   min-height: 180px;
+}
+// why: reading-size body text. Kept at lower specificity than the
+// `.book-editor` overrides in _book-editor.scss on purpose.
+mc-editor .ProseMirror {
+  font-size: 17px;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+  // why: ProseMirror's own break-spaces lets a space open a line, which then looks indented.
+  white-space: pre-wrap;
+}
+mc-editor.chalkboard-style .ProseMirror {
+  font-size: inherit;
+  line-height: inherit;
+}
+mc-editor .ProseMirror > * + * {
+  margin-top: 18px;
+}
+mc-editor .ProseMirror :is(h2, h3, h4) {
+  line-height: 1.3;
+  font-weight: 700;
+}
+mc-editor .ProseMirror h2 {
+  font-size: 24px;
+}
+mc-editor .ProseMirror h3 {
+  font-size: 20px;
+}
+mc-editor .ProseMirror h4 {
+  font-size: 17px;
+}
+mc-editor .ProseMirror ul {
+  padding-left: 1.4em;
+  list-style: disc;
+}
+mc-editor .ProseMirror ol {
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+mc-editor .ProseMirror li + li {
+  margin-top: 4px;
+}
+mc-editor .ProseMirror hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--mc-border-strong);
+  margin-block: 28px;
+}
+mc-editor .editor-host ::selection {
+  background: var(--mc-highlight-blue);
+  color: var(--mc-fg-primary);
 }
 // why: baseline citation styling for the non-book entities (notes, tasks,
 // goals, writings) — the book view overrides these with a paper-themed,
@@ -242,11 +298,4 @@ mc-editor .editor-host [data-block-id].mc-tts-active {
 mc-editor .editor-host .mc-typewriter-dim {
   opacity: 0.35;
   transition: opacity 0.2s ease;
-}
-mc-editor .editor-host .ProseMirror p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  color: var(--mc-fg-muted);
-  pointer-events: none;
-  float: left;
-  height: 0;
 }

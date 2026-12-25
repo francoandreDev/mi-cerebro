@@ -44,7 +44,9 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
 }
 .constellation-close:hover {
   background: rgba(232, 236, 255, 0.14);

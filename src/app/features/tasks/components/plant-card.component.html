@@ -1,51 +1,47 @@
 @let s = entry().summary;
 <article
   class="card"
-  [class.card--seed]="stage() === 'seed'"
-  [class.card--sprout]="stage() === 'sprout'"
-  [class.card--bloom]="stage() === 'bloom'"
-  [class.card--wilting]="wilting()"
-  [class.card--done]="s.done"
-  [class.card--lifted]="lifted()"
-  [class.card--plop]="justSprouted()"
-  [class.card--watered]="watered()"
-  [class.card--emerging]="emerging()"
-  [attr.aria-label]="ariaLabel()"
+  [class.bloom]="bloom()"
+  [class.overdue]="entry().overdue"
+  [class.focused]="focused()"
+  [class.lifted]="lifted()"
+  [class.plop]="justSprouted()"
+  [class.watered]="watered()"
+  [class.emerging]="emerging()"
   [attr.data-task-id]="s.id"
-  tabindex="0"
   draggable="true"
-  (click)="onClick()"
-  (keydown)="onTransplantKey($event)"
 >
-  <div class="glyph" [style.color]="petalColor()" [innerHTML]="glyph()"></div>
-  <div class="label">
-    <span class="title">{{ displayTitle() }}</span>
-    @if (primaryTag(); as tag) {
-      <span class="tag" [style.color]="tag.color">#{{ tag.label }}</span>
+  <mc-check-button
+    [checked]="s.done"
+    [label]="t('tasks.card.markDone', { title: title() })"
+    (toggled)="harvest.emit()"
+  />
+  <div class="body">
+    <button type="button" class="title" (click)="open.emit()">{{ title() }}</button>
+    @if (due() || tag()) {
+      <div class="meta">
+        @if (due()) {
+          <span class="due">{{ due() }}</span>
+        }
+        @if (tag(); as first) {
+          <mc-tag-chip [tag]="first" [plain]="true" />
+        }
+        @if (wilting()) {
+          <span>{{ t('tasks.card.wilting', { n: wiltDays() }) }}</span>
+        }
+      </div>
     }
   </div>
-  @if (canWater()) {
-    <button
-      type="button"
-      class="water-btn"
-      [attr.aria-label]="waterAriaLabel()"
-      (click)="onWaterClick($event)"
-    >
-      💧
-    </button>
+  @if (bloom() && !row()) {
+    <span class="flower" [style.color]="tagColor() || null" [innerHTML]="glyph()"></span>
   }
-  @if (transplantMenuOpen()) {
-    <div class="transplant-menu" role="menu" [attr.aria-label]="t('tasks.garden.transplantPrompt')">
-      @for (opt of transplantOptions(); track opt.label) {
-        <button
-          type="button"
-          class="menu-item"
-          role="menuitem"
-          (click)="onTransplantOption(opt); $event.stopPropagation()"
-        >
-          {{ opt.label }}
-        </button>
-      }
-    </div>
-  }
+  <mc-menu-button
+    class="more"
+    variant="quiet"
+    icon="dots-three-vertical"
+    [iconOnly]="true"
+    [label]="t('tasks.card.actions', { title: title() })"
+    [options]="actions()"
+    (choose)="onAction($event)"
+  />
 </article>

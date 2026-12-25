@@ -1,0 +1,63 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+h2 {
+  margin-top: 8px;
+}
+.table {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 20px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+}
+/* why: the plank is painted at the bottom of the box, so the shelf scrolls sideways
+   instead of wrapping onto a second row that would float in the air. */
+.shelf {
+  --shelf-plank-h: 26px;
+  --shelf-wall-top: #4a3520;
+  --shelf-wall-bot: #5a4028;
+  --shelf-plank-top: #8a5a32;
+  --shelf-plank-mid: #6b4524;
+  --shelf-plank-bot: #3a2410;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: var(--mc-space-5) var(--mc-space-3) var(--shelf-plank-h);
+  overflow-x: auto;
+  background:
+    /* horizontal grain on the wall */
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 6px,
+      rgba(0, 0, 0, 0.05) 6px,
+      rgba(0, 0, 0, 0.05) 7px
+    ),
+    /* back wall above the plank */
+    linear-gradient(
+        to bottom,
+        var(--shelf-wall-top) 0,
+        var(--shelf-wall-bot) calc(100% - var(--shelf-plank-h)),
+        transparent calc(100% - var(--shelf-plank-h)),
+        transparent 100%
+      ),
+    /* the plank itself */
+    linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(100% - var(--shelf-plank-h)),
+        var(--shelf-plank-top) calc(100% - var(--shelf-plank-h)),
+        var(--shelf-plank-mid) calc(100% - 10px),
+        var(--shelf-plank-bot) 100%
+      );
+  border-radius: 4px;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}

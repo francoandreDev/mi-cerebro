@@ -46,6 +46,8 @@ export interface FileCollectionSummary {
   readonly tags: readonly string[];
   readonly folder: string;
   readonly itemCount: number;
+  readonly bytes: number;
+  readonly fileNames: readonly string[];
   readonly position: string;
 }
 
@@ -56,41 +58,26 @@ export const extFromName = (name: string, fallback = 'bin'): string => {
   return ext === '' ? fallback : ext;
 };
 
-import type { IconName } from '@shared/icon/icons.data';
+const UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 
-// why: keep this list short — icon is purely a visual hint, not a content-type
-//      registry. Anything unknown falls back to a generic paperclip.
-export const iconForMime = (mime: string, name: string): IconName => {
-  const m = (mime || '').toLowerCase();
-  if (m.startsWith('image/')) return 'image';
-  if (m.startsWith('audio/')) return 'music-note';
-  if (m.startsWith('video/')) return 'video-camera';
-  if (m === 'application/pdf') return 'file-pdf';
-  if (m.startsWith('text/') || m === 'application/json') return 'file-text';
-  if (
-    m === 'application/zip' ||
-    m === 'application/x-7z-compressed' ||
-    m === 'application/x-rar-compressed' ||
-    m === 'application/gzip' ||
-    m === 'application/x-tar'
-  )
-    return 'package';
-  const ext = extFromName(name, '');
-  if (ext === 'pdf') return 'file-pdf';
-  if (ext === 'mp3' || ext === 'wav' || ext === 'ogg' || ext === 'm4a' || ext === 'flac')
-    return 'music-note';
-  if (ext === 'mp4' || ext === 'mov' || ext === 'mkv' || ext === 'webm' || ext === 'avi')
-    return 'video-camera';
-  if (ext === 'zip' || ext === '7z' || ext === 'rar' || ext === 'gz' || ext === 'tar')
-    return 'package';
-  if (ext === 'txt' || ext === 'md' || ext === 'csv' || ext === 'json' || ext === 'log')
-    return 'file-text';
-  return 'paperclip';
+/** "23,4 KB". `digits` is the most decimals shown; trailing zeros are dropped. */
+export const formatBytes = (bytes: number, digits = 1): string => {
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < UNITS.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  const text = Number(value.toFixed(unit === 0 ? 0 : digits)).toString();
+  return `${text.replace('.', ',')} ${UNITS[unit]}`;
 };
 
-export const formatBytes = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+// why: a renamed file keeps its original extension on the way out, so the OS still
+//      recognises the format even if the user dropped or changed it.
+export const downloadName = (item: FileItem): string => {
+  const chosen = displayLabel(item);
+  if (chosen === item.originalName) return chosen;
+  return chosen.toLowerCase().endsWith(`.${item.ext.toLowerCase()}`)
+    ? chosen
+    : `${chosen}.${item.ext}`;
 };

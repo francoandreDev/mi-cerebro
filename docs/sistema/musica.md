@@ -31,33 +31,28 @@ Estado en signals:
 
 - `queue: { trackIds, index }`
 - `isPlaying`
-- `shuffle` (default `true`)
+- `shuffle` (default `false`)
 - `currentTrackId` / `currentTrack`
 
 API: `playTrack(id)`, `playPlaylist(trackIds, startIndex)` (si `shuffle` está activo, baraja la cola con `shuffleFrom`, poniendo el track seleccionado al frente), `next()` / `prev()` (módulo de la longitud de la cola ⇒ loop infinito), `toggle()` / `stop()` / `toggleShuffle()`.
 
 El servicio crea y revoca blob URLs por track según se necesitan. El evento `ended` del elemento de audio dispara `next()` automáticamente.
 
-**Por qué `shuffle` default `true`:** la expectativa de producto es reproducción aleatoria en bucle (ver spec §16), no una lista lineal.
+## Página `/music`
+
+`MusicContainer`, con un control segmentado **Álbumes / Playlists** (ancla `music-views`):
+
+- **Álbumes**: biblioteca por álbum, reproductor y cola. La superficie resonante (`resonant-surface`) es un canvas que reacciona al audio real y rodea la portada; en pausa o con movimiento reducido son dos círculos lisos. La onda es también el control para saltar en la canción. Tocar una canción encola la biblioteca a partir de ella.
+- **Playlists**: lista de playlists, la abierta (título, artista, duración, portada, arrastrar para ordenar, Quitar) y la cola. Tocar una canción encola la playlist completa.
+- **Agregar música**: subir MP3 o traer de YouTube (`MusicImportService`). También se puede soltar archivos en la página.
+- **Ancho útil**: hasta 680px se ve un panel por vez (lo que suena primero, Biblioteca y Cola a un toque); entre 680 y 900px la cola pasa debajo del reproductor.
+
+`CoverUrlsService` administra las URLs de portada; las canciones sin portada muestran una nota musical.
 
 ## Mini-player global
 
-`MiniPlayerContainer`, en `layout/`, se monta dentro del shell sólo cuando hay `currentTrack`. Es una barra fija en la parte inferior con:
-
-- Título del track (link a `/music`).
-- Controles ⏮ ▶/⏸ ⏭.
-- 🔀 toggle de aleatorio, resaltado cuando está activo.
-- ✕ para detener la reproducción.
-
-## Sección `/music`
-
-`MusicContainer` con grid de 2 columnas:
-
-- **Biblioteca**: subida múltiple de MP3 vía `<input type="file">` oculto, lista de tracks con ▶/⏸ individual, botón "+" para agregar el track a la playlist activa, ✕ para borrar de la biblioteca (dispara `removeTrackFromAll`).
-- **Playlists**: lista clickable de playlists + editor de la playlist activa (título editable, ▶ Reproducir, ↑/↓ para reordenar, ✕ por track, borrar playlist).
-
-El sidebar tiene un rail-icon 🎵 "Música" después de ⏰ (recordatorios), con una `RailKey` análoga a calendario/papelera/recordatorios — no es un entity-kind. El sidebar refresca `MusicLibraryService` y `PlaylistsService` en su constructor para que el mini-player tenga tracks disponibles desde el primer arranque de la app.
+`MiniPlayerContainer`, en `layout/`: portada, título, artista, onda, tiempo, controles y "Más" (saltos de 10 s, Detener, Ver lo que suena). Está montado cuando hay `currentTrack`, y se oculta mientras el reproductor grande de `/music` está a la vista (`core/music/now-playing-view.service.ts`), para que los controles no aparezcan dos veces. Publica su alto real en `--mc-mini-player-h`. En 390px quedan anterior, reproducir y siguiente; el resto pasa a "Más".
 
 ## Fuera de alcance
 
-Drag-and-drop para reordenar tracks de playlist, papelera para tracks/playlists (el borrado es directo, sin recuperación), formatos de audio distintos de MP3, edición de metadata (tags ID3), duración real del archivo (se persiste `null`), control de volumen, scrubbing sobre la timeline de reproducción.
+Formatos de audio distintos de MP3, edición de metadata (tags ID3), control de volumen, y reordenar una playlist con el dedo (el arrastre nativo del navegador no lo soporta).

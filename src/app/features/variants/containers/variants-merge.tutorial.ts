@@ -3,20 +3,9 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: §8.11 (re-scoped por 8.85) — `/variants/merge` es una ruta propia,
-//      totalmente fuera del flujo esencial de `variants`, con 6+ gestos
-//      propios (selector, swap, bulk, elegir por archivo, aplicar,
-//      reintentar/saltar). Registrado desde MergeContainer, el único lugar
-//      donde esta página existe — comparte `pageId: 'variants'`
-//      (routePageId sólo mira el primer segmento de la URL, así que
-//      /variants/merge también matchea 'variants') para que el picker
-//      "Guía de la página" lo agrupe con el resto de flujos de Variants.
-//      Sin `route`: a diferencia de un flujo cross-página real
-//      (home-flows.tutorial.ts), este sólo puede arrancar mientras
-//      MergeContainer está montado — es decir, ya parado en /variants/merge
-//      — así que no hace falta navegar a ningún lado (mismo patrón que
-//      `goals-constellation`/`books-tts`: definición registrada solo donde
-//      su página vive).
+// why: its own flow because /variants/merge is a separate page. It shares the
+//      `variants` pageId (routePageId only looks at the first URL segment) and
+//      is registered by MergeContainer, the only place where its anchors exist.
 export const VARIANTS_MERGE_TUTORIAL: TutorialDefinition = {
   id: 'variants-merge',
   pageId: 'variants',
@@ -38,7 +27,6 @@ export const VARIANTS_MERGE_TUTORIAL: TutorialDefinition = {
       titleKey: 'merge.tutorial.bulk.title',
       bodyKey: 'merge.tutorial.bulk.body',
       action: { event: 'click' },
-      moreDetail: { bodyKey: 'merge.tutorial.bulk.moreDetail' },
     },
     {
       anchorSelector: '[data-tutorial="merge-file-choice"]',
@@ -61,7 +49,6 @@ export const VARIANTS_MERGE_TUTORIAL: TutorialDefinition = {
       action: { event: 'click' },
       skipIfMissing: true,
       tier: 'avanzado',
-      moreDetail: { bodyKey: 'merge.tutorial.retry.moreDetail' },
     },
   ],
 };

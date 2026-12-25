@@ -3,139 +3,144 @@ import {
   Component,
   ElementRef,
   HostListener,
+  computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+
+import { IconComponent } from '@shared/icon/icon.component';
+import type { IconName } from '@shared/icon/icons.data';
 
 export interface MenuOption {
   readonly key: string;
   readonly label: string;
+  readonly icon?: IconName;
+  /** Present on toggles and single choices: shows a check and exposes aria-checked. */
+  readonly checked?: boolean;
+  readonly disabled?: boolean;
+  readonly danger?: boolean;
+  /** Draws a divider above this option. */
+  readonly separator?: boolean;
 }
+
+export type MenuButtonVariant = 'primary' | 'ghost' | 'secondary' | 'quiet';
+
+const EDGE = 8;
+const GAP = 4;
 
 @Component({
   selector: 'mc-menu-button',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <button
-      type="button"
-      [class]="variant() === 'ghost' ? 'trigger ghost' : 'trigger primary'"
-      [attr.aria-haspopup]="'menu'"
-      [attr.aria-expanded]="open()"
-      (click)="toggle($event)"
-    >
-      <span>{{ label() }}</span>
-      <span class="chev">▾</span>
-    </button>
-    @if (open()) {
-      <ul class="menu" role="menu">
-        @for (opt of options(); track opt.key) {
-          <li role="none">
-            <button type="button" role="menuitem" class="item" (click)="pick(opt.key, $event)">
-              {{ opt.label }}
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  `,
-  styles: `
-    :host {
-      position: relative;
-      display: inline-block;
-    }
-    .trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--mc-space-1);
-      padding: var(--mc-space-1) var(--mc-space-3);
-      border-radius: var(--mc-radius-md);
-      font-size: var(--mc-font-size-sm);
-      cursor: pointer;
-    }
-    .trigger.primary {
-      background: var(--mc-accent-primary);
-      color: var(--mc-accent-fg);
-      border: none;
-      font-weight: 600;
-    }
-    .trigger.ghost {
-      background: transparent;
-      color: var(--mc-fg-muted);
-      border: 1px dashed var(--mc-border-default);
-    }
-    .trigger.ghost:hover {
-      color: var(--mc-fg-primary);
-      border-color: var(--mc-accent-primary);
-    }
-    .chev {
-      font-size: 0.7rem;
-      opacity: 0.7;
-    }
-    .menu {
-      position: absolute;
-      top: calc(100% + 2px);
-      left: 0;
-      min-width: 160px;
-      margin: 0;
-      padding: var(--mc-space-1) 0;
-      list-style: none;
-      background: var(--mc-bg-elevated);
-      border: 1px solid var(--mc-border-default);
-      border-radius: var(--mc-radius-md);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-      z-index: 100;
-    }
-    .item {
-      display: block;
-      width: 100%;
-      padding: var(--mc-space-1) var(--mc-space-3);
-      background: transparent;
-      border: none;
-      text-align: left;
-      color: var(--mc-fg-primary);
-      font-size: var(--mc-font-size-sm);
-      cursor: pointer;
-    }
-    .item:hover {
-      background: var(--mc-bg-base);
-    }
-  `,
+  imports: [IconComponent],
+  templateUrl: './menu-button.component.html',
+  styleUrl: './menu-button.component.css',
 })
 export class MenuButtonComponent {
   readonly label = input.required<string>();
   readonly options = input.required<readonly MenuOption[]>();
-  readonly variant = input<'primary' | 'ghost'>('primary');
+  readonly variant = input<MenuButtonVariant>('primary');
+  readonly icon = input<IconName | null>(null);
+  /** Hides the text and the caret; `label` stays as the accessible name. */
+  readonly iconOnly = input(false);
+  readonly disabled = input(false);
   readonly choose = output<string>();
 
   protected readonly open = signal(false);
-  private readonly host = inject(ElementRef<HTMLElement>);
+  protected readonly triggerClass = computed(() => {
+    if (this.variant() === 'ghost') return 'ghost';
+    const kind = this.variant() === 'secondary' ? '' : ` mc-btn--${this.variant()}`;
+    return `mc-btn${kind}${this.iconOnly() ? ' mc-btn--icon' : ''}`;
+  });
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly menu = viewChild.required<ElementRef<HTMLUListElement>>('menu');
 
   protected toggle(event: Event): void {
     event.stopPropagation();
-    this.open.update((v) => !v);
+    if (this.open()) this.close();
+    else this.show();
   }
 
-  protected pick(key: string, event: Event): void {
+  protected pick(option: MenuOption, event: Event): void {
     event.stopPropagation();
+    this.close();
+    this.trigger().nativeElement.focus();
+    this.choose.emit(option.key);
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    if (!this.open()) {
+      if (event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      this.show();
+      return;
+    }
+    const items = this.items();
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const target: Record<string, number> = {
+      ArrowDown: (at + 1) % items.length,
+      ArrowUp: (at - 1 + items.length) % items.length,
+      Home: 0,
+      End: items.length - 1,
+    };
+    const next = target[event.key];
+    if (next !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      items[next]?.focus();
+    } else if (event.key === 'Tab') {
+      this.close();
+    }
+  }
+
+  // why: the menu lives in the top layer so a scrolling or overflow-hidden parent
+  //      can't clip it; that also means its position has to be measured here.
+  private show(): void {
+    const menu = this.menu().nativeElement;
+    menu.showPopover?.();
+    this.open.set(true);
+    const box = this.trigger().nativeElement.getBoundingClientRect();
+    const below = window.innerHeight - box.bottom - GAP - EDGE;
+    const above = box.top - GAP - EDGE;
+    const up = menu.offsetHeight > below && above > below;
+    const left = Math.min(box.left, window.innerWidth - menu.offsetWidth - EDGE);
+    menu.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
+    menu.style.left = `${Math.max(EDGE, left)}px`;
+    menu.style.top = `${up ? box.top - GAP - menu.offsetHeight : box.bottom + GAP}px`;
+    this.items()[0]?.focus({ preventScroll: true });
+  }
+
+  private close(): void {
+    if (!this.open()) return;
+    this.menu().nativeElement.hidePopover?.();
     this.open.set(false);
-    this.choose.emit(key);
+  }
+
+  private items(): HTMLButtonElement[] {
+    return Array.from(this.menu().nativeElement.querySelectorAll('button:not(:disabled)'));
   }
 
   @HostListener('document:pointerdown', ['$event'])
   protected onDocClick(event: Event): void {
-    if (!this.open()) return;
     const target = event.target as Node | null;
     if (target && this.host.nativeElement.contains(target)) return;
-    this.open.set(false);
+    this.close();
+  }
+
+  @HostListener('window:resize')
+  protected onResize(): void {
+    this.close();
   }
 
   @HostListener('document:keydown.escape', ['$event'])
   protected onEsc(event: Event): void {
-    if (this.open()) {
-      event.preventDefault();
-      this.open.set(false);
-    }
+    if (!this.open()) return;
+    event.preventDefault();
+    this.close();
+    this.trigger().nativeElement.focus();
   }
 }

@@ -30,10 +30,11 @@ const RESULT_LIMIT = 8;
 @Component({
   selector: 'mc-entity-link-picker-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'dismiss.emit()' },
   imports: [IconComponent, AutofocusDirective],
   template: `
     <div class="backdrop" (click)="dismiss.emit()" role="presentation"></div>
-    <div class="dialog" role="dialog" aria-modal="true">
+    <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="t('editor.bubble.link')">
       <header>
         <mc-icon name="magnifying-glass" />
         <input
@@ -44,7 +45,12 @@ const RESULT_LIMIT = 8;
           [attr.aria-label]="t('editor.linkPicker.placeholder')"
           (input)="onQueryInput($event)"
         />
-        <button type="button" class="ghost" (click)="dismiss.emit()" aria-label="Cerrar">
+        <button
+          type="button"
+          class="ghost"
+          (click)="dismiss.emit()"
+          [attr.aria-label]="t('common.close')"
+        >
           <mc-icon name="x" />
         </button>
       </header>
@@ -78,6 +84,15 @@ const RESULT_LIMIT = 8;
     :host {
       position: fixed;
       inset: 0;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--mc-fg-primary);
+      font: var(--mc-font-size-md) / var(--mc-line-base) var(--mc-font-sans);
+      text-indent: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -117,6 +132,10 @@ const RESULT_LIMIT = 8;
     }
     header input:focus {
       outline: none;
+      box-shadow: none;
+    }
+    header:focus-within {
+      border-bottom-color: var(--mc-accent-primary);
     }
     .ghost {
       background: transparent;
@@ -151,7 +170,7 @@ const RESULT_LIMIT = 8;
     .results button:hover,
     .results button:focus-visible {
       background: var(--mc-bg-selected);
-      outline: none;
+      outline-offset: -2px;
     }
     .kind-icon {
       display: inline-flex;

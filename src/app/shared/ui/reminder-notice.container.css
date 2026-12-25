@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--mc-bg-elevated);
+}
+.icon {
+  flex: none;
+  color: var(--mc-warning-text);
+  font-size: 20px;
+}
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.title {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+}
+.body:hover .title {
+  text-decoration: underline;
+}
+.detail {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.close {
+  margin: 0 -8px 0 -4px;
+}

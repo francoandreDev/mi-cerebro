@@ -1,0 +1,267 @@
+:host {
+  display: block;
+  --mc-book-paper-bg: var(--mc-bg-elevated);
+  --mc-book-paper-fg: var(--mc-fg-primary);
+  --mc-book-paper-muted: var(--mc-fg-muted);
+  --mc-book-paper-border: var(--mc-border-default);
+  --mc-book-paper-accent: var(--mc-bg-hover);
+}
+.leather-book {
+  padding: var(--mc-space-3);
+  border-radius: var(--mc-radius-lg);
+  background: var(--mc-garden-planter-wood-bg);
+}
+.spread {
+  position: relative;
+  min-height: min(70vh, 640px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--mc-book-paper-bg);
+  color: var(--mc-book-paper-fg);
+  border-radius: 4px;
+  box-shadow: var(--mc-shadow-md);
+  overflow: hidden;
+  font-family: var(--mc-font-serif);
+}
+.spine {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--mc-garden-night-bg) 24%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  z-index: 3;
+}
+.x {
+  position: absolute;
+  top: var(--mc-space-2);
+  right: var(--mc-space-2);
+  z-index: 4;
+  background: transparent;
+  border: 0;
+  color: var(--mc-book-paper-muted);
+  cursor: pointer;
+  font-size: var(--mc-font-size-lg);
+  line-height: 1;
+}
+.x:hover {
+  color: var(--mc-book-paper-fg);
+}
+.page {
+  position: relative;
+  padding: clamp(24px, 4vh, 40px) clamp(20px, 3.5vw, 40px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.page.left {
+  padding-right: clamp(28px, 4vw, 52px);
+}
+.page.right {
+  padding-left: clamp(28px, 4vw, 52px);
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-space-2);
+  border-bottom: 1px solid var(--mc-book-paper-border);
+  padding-bottom: var(--mc-space-2);
+  margin-bottom: var(--mc-space-3);
+}
+.page-head h2 {
+  margin: 0;
+  font-family: var(--mc-font-serif);
+  font-variant: small-caps;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  color: var(--mc-book-paper-fg);
+}
+.page-nav {
+  background: transparent;
+  border: 0;
+  color: var(--mc-book-paper-muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+}
+.page-nav:hover {
+  color: var(--mc-book-paper-fg);
+}
+.week-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.day-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-space-2);
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--mc-book-paper-border);
+  padding: var(--mc-space-2) var(--mc-space-1);
+  cursor: pointer;
+  color: var(--mc-book-paper-fg);
+  text-align: left;
+  font-family: var(--mc-font-serif);
+}
+.day-row:hover {
+  background: var(--mc-book-paper-accent);
+}
+.day-row.selected {
+  background: var(--mc-book-paper-accent);
+  box-shadow: inset 3px 0 0 var(--mc-accent-primary);
+}
+.day-row.today .num {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.day-row.weekend .weekday {
+  color: var(--mc-danger-text);
+}
+.weekday {
+  color: var(--mc-book-paper-muted);
+  width: 4ch;
+}
+.num {
+  font-size: 1.1rem;
+  width: 2.5ch;
+}
+.pins {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  justify-content: flex-end;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+}
+.quill {
+  background: transparent;
+  border: 1px solid var(--mc-book-paper-border);
+  color: var(--mc-book-paper-muted);
+  border-radius: var(--mc-radius-sm);
+  min-width: 32px;
+  min-height: 32px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.quill:hover {
+  color: var(--mc-book-paper-fg);
+  border-color: var(--mc-book-paper-fg);
+}
+.empty-page {
+  color: var(--mc-book-paper-muted);
+  font-style: italic;
+}
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-3);
+}
+.manuscript {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.manuscript li button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--mc-book-paper-border);
+  color: var(--mc-book-paper-fg);
+  font-family: var(--mc-font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.manuscript li button:hover {
+  background: var(--mc-book-paper-accent);
+}
+.manuscript li.done button {
+  text-decoration: line-through;
+  color: var(--mc-book-paper-muted);
+}
+.entry-icon {
+  margin-right: 6px;
+}
+.box {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline: 0.15em calc(6px + 0.15em);
+  border: 1px solid currentcolor;
+}
+.postits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-space-2);
+}
+.postit {
+  background: var(--mc-highlight-yellow);
+  color: var(--mc-fg-primary);
+  border: 0;
+  border-radius: 2px;
+  padding: var(--mc-space-2);
+  max-width: 160px;
+  font-family: var(--mc-font-serif);
+  font-size: var(--mc-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--mc-shadow-md);
+  transform: rotate(-2deg);
+}
+.postit:nth-child(even) {
+  transform: rotate(2deg);
+}
+.postit:hover {
+  transform: rotate(0deg) scale(1.03);
+}
+.pin-icon {
+  display: block;
+  margin-bottom: 4px;
+}
+.page-nav,
+.x {
+  min-width: 32px;
+  min-height: 32px;
+}
+/* why: two facing pages do not fit on a phone; the day goes under the week. */
+@media (max-width: 640px) {
+  .spread {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .spine {
+    display: none;
+  }
+  .page.left,
+  .page.right {
+    padding: 20px 16px;
+  }
+  .page.left .page-head {
+    margin-right: 36px;
+  }
+}

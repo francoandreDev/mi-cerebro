@@ -1,0 +1,71 @@
+<mc-entity-editor
+  [crumbs]="crumbs()"
+  [title]="note().title"
+  [titlePlaceholder]="t('notes.placeholderTitle')"
+  [status]="status()"
+  [editable]="editable()"
+  (titleChange)="titleChange.emit($event)"
+>
+  <ng-content select="[entityBanner]" ngProjectAs="[entityBanner]" />
+
+  <mc-editor
+    [value]="note().body"
+    [placeholder]="t('notes.placeholderBody')"
+    [editable]="editable()"
+    [entityId]="note().id"
+    [entityTitle]="note().title"
+    [entityKind]="entityKind"
+    (valueChange)="bodyChange.emit($event)"
+  />
+
+  <ng-container entityData>
+    <mc-entity-field data-tutorial="notes-schedule" [label]="t('entity.field.date')">
+      <mc-entity-date
+        [value]="note().scheduledFor ?? null"
+        [label]="t('notes.scheduledFor')"
+        [editable]="editable()"
+        (valueChange)="scheduledForChange.emit($event)"
+      />
+    </mc-entity-field>
+    <mc-entity-field data-tutorial="notes-tag-picker" [label]="t('entity.field.tags')">
+      <mc-tag-picker
+        [plain]="true"
+        [availableTags]="availableTags()"
+        [selectedIds]="note().tags"
+        [editable]="editable()"
+        (addTag)="addTag.emit($event)"
+        (removeTag)="removeTag.emit($event)"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.connections')">
+      <mc-connections-panel [plain]="true" [entityKind]="entityKind" [entityId]="note().id" />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.reminder')">
+      <mc-entity-reminder
+        [entityKind]="entityKind"
+        [entityId]="note().id"
+        [entityTitle]="note().title"
+        [editable]="editable()"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.versions')">
+      <mc-entity-versions [updatedAt]="updatedAt()" />
+    </mc-entity-field>
+  </ng-container>
+
+  <ng-container entityMenu>
+    @if (editable()) {
+      <mc-menu-item
+        icon="folder"
+        [label]="t('entity.move.action')"
+        (picked)="moveToFolder.emit()"
+      />
+      <mc-menu-item
+        icon="trash"
+        [danger]="true"
+        [label]="t('notes.delete')"
+        (picked)="removeNote.emit()"
+      />
+    }
+  </ng-container>
+</mc-entity-editor>

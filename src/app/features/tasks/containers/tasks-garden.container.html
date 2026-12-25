@@ -1,336 +1,173 @@
 <mc-confirm-dialog
-  [request]="confirm.request()"
-  (confirmed)="confirm.accept()"
-  (cancelled)="confirm.cancel()"
+  [request]="actions.confirm.request()"
+  (confirmed)="actions.confirm.accept()"
+  (cancelled)="actions.confirm.cancel()"
 />
 <mc-folder-action-dialog
-  [state]="folderActionDialog.state()"
-  (chooseRename)="folderActionDialog.chooseRename()"
-  (chooseMove)="folderActionDialog.chooseMove()"
-  (chooseDelete)="folderActionDialog.chooseDelete()"
-  (textSubmitted)="folderActionDialog.submitText($event)"
-  (confirmDelete)="folderActionDialog.confirmDelete()"
-  (cancelled)="folderActionDialog.cancel()"
+  [state]="folderDialog.state()"
+  (chooseRename)="folderDialog.chooseRename()"
+  (chooseMove)="folderDialog.chooseMove()"
+  (chooseDelete)="folderDialog.chooseDelete()"
+  (textSubmitted)="folderDialog.submitText($event)"
+  (confirmDelete)="folderDialog.confirmDelete()"
+  (cancelled)="folderDialog.cancel()"
 />
-<section class="garden" [class.garden--night]="night()" [class.garden--watering]="watering()">
-  <header class="head">
-    <h1 class="title">{{ t('tasks.garden.headerTitle') }}</h1>
-    <form class="compose" data-tutorial="tasks-compose" (submit)="onComposeSubmit($event)">
-      <input
-        name="title"
-        data-quick-add
-        type="text"
-        class="compose-input"
-        autocomplete="off"
-        [placeholder]="t('tasks.garden.newPlaceholder')"
-        [disabled]="creating()"
-      />
-      <button type="submit" class="compose-submit" [disabled]="creating()">
-        + {{ t('tasks.garden.newAction') }}
-      </button>
-    </form>
+<div class="mc-page">
+  <mc-page-header [title]="t('tasks.title')" [count]="total()">
+    <mc-text-field
+      class="compose"
+      icon="plus"
+      data-quick-add
+      data-tutorial="tasks-compose"
+      [clearable]="false"
+      [placeholder]="t('tasks.compose.placeholder')"
+      [(value)]="draft"
+      (submitted)="onCreate($event)"
+    />
+    <mc-segmented
+      data-tutorial="tasks-view-toggle"
+      [label]="t('tasks.view.label')"
+      [options]="views()"
+      [value]="viewMode()"
+      (valueChange)="setView($event)"
+    />
     <button
       type="button"
-      class="filters-toggle"
+      class="mc-btn filter"
+      data-tutorial="tasks-filter"
+      aria-controls="tasks-filters"
+      [class.on]="hasFilter()"
       [attr.aria-expanded]="filtersOpen()"
-      aria-controls="garden-head-controls"
       (click)="filtersOpen.set(!filtersOpen())"
     >
-      {{ t('tasks.garden.filtersToggle') }}
+      {{ t('tasks.filter.open') }}
     </button>
-    <div
-      id="garden-head-controls"
-      class="head-controls"
-      [class.head-controls--open]="filtersOpen()"
+  </mc-page-header>
+
+  @if (filtersOpen()) {
+    <mc-filter-panel
+      id="tasks-filters"
+      [searchPlaceholder]="t('tasks.filter.search')"
+      [tags]="usedTags()"
+      [activeTagIds]="activeTagIds()"
+      [active]="hasFilter()"
+      [(query)]="query"
+      (tagToggled)="toggleTag($event)"
+      (cleared)="clearFilters()"
     >
-      <div class="search">
-        <input
-          type="search"
-          class="search-input"
-          [value]="query()"
-          [attr.aria-label]="t('tasks.garden.searchAria')"
-          [placeholder]="t('tasks.garden.searchPlaceholder')"
-          (input)="onQueryInput($event)"
-        />
-        @if (query()) {
-          <button
-            type="button"
-            class="search-clear"
-            [attr.aria-label]="t('tasks.garden.searchClear')"
-            (click)="onClearQuery()"
-          >
-            ×
-          </button>
-        }
-      </div>
-      <button type="button" class="toggle" [attr.aria-pressed]="night()" (click)="onToggleNight()">
-        {{ night() ? '🌙' : '🌞' }}
-        {{ night() ? t('tasks.garden.toggleNight') : t('tasks.garden.toggleDay') }}
-      </button>
       <button
+        filterOption
         type="button"
-        class="toggle"
-        data-tutorial="tasks-water-toggle"
-        [class.toggle--on]="watering()"
-        [attr.aria-pressed]="watering()"
-        (click)="onToggleWatering()"
+        class="mc-btn mc-btn--quiet"
+        [attr.aria-pressed]="night()"
+        (click)="toggleNight()"
       >
-        🚿 {{ t('tasks.garden.toggleWatering') }}
+        {{ t('tasks.filter.night') }}
       </button>
-      <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.tasks.watering')" />
-      <button
-        type="button"
-        class="toggle"
-        data-tutorial="tasks-view-toggle"
-        [attr.aria-label]="
-          viewMode() === 'garden'
-            ? t('tasks.garden.viewMode.toList')
-            : t('tasks.garden.viewMode.toGarden')
-        "
-        [title]="
-          viewMode() === 'garden'
-            ? t('tasks.garden.viewMode.toList')
-            : t('tasks.garden.viewMode.toGarden')
-        "
-        (click)="onToggleViewMode()"
-      >
-        <mc-icon [name]="viewMode() === 'garden' ? 'list-bullets' : 'grid-four'" />
-      </button>
-      <span class="counts" aria-hidden="true">{{ counts() }}</span>
-      <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.tasks.counts')" />
       @if (devMode) {
-        <button
-          type="button"
-          class="dev-btn"
-          title="dev: envejecer y cosechar una tarea"
-          (click)="onDevAgeOne()"
-        >
-          🌳 dev
+        <button filterOption type="button" class="mc-btn mc-btn--quiet" (click)="onDevAge()">
+          {{ t('tasks.filter.devAge') }}
         </button>
       }
-    </div>
-  </header>
-
-  <details class="legend-fold">
-    <summary class="legend-summary">{{ t('tasks.garden.legend.summary') }}</summary>
-    <ul class="garden-legend" [attr.aria-label]="t('tasks.garden.legend.aria')">
-      <li class="garden-legend-item">
-        <span
-          class="garden-legend-glyph"
-          [innerHTML]="stageGlyph('seed')"
-          aria-hidden="true"
-        ></span>
-        {{ t('tasks.garden.legend.seed') }}
-      </li>
-      <li class="garden-legend-item">
-        <span
-          class="garden-legend-glyph"
-          [innerHTML]="stageGlyph('sprout')"
-          aria-hidden="true"
-        ></span>
-        {{ t('tasks.garden.legend.sprout') }}
-      </li>
-      <li class="garden-legend-item">
-        <span
-          class="garden-legend-glyph"
-          [innerHTML]="stageGlyph('bloom')"
-          aria-hidden="true"
-        ></span>
-        {{ t('tasks.garden.legend.bloom') }}
-      </li>
-      <li class="garden-legend-item">
-        <span
-          class="garden-legend-glyph"
-          [innerHTML]="stageGlyph('wilted')"
-          aria-hidden="true"
-        ></span>
-        {{ t('tasks.garden.legend.wilted') }}
-      </li>
-      <li class="garden-legend-sep" aria-hidden="true"></li>
-      <li class="garden-legend-item">
-        <span aria-hidden="true">❀</span> {{ t('tasks.garden.legend.countToday') }}
-      </li>
-      <li class="garden-legend-item">
-        <span aria-hidden="true">🌱</span> {{ t('tasks.garden.legend.countWeek') }}
-      </li>
-      <li class="garden-legend-item">
-        <span aria-hidden="true">⋄</span> {{ t('tasks.garden.legend.countBacklog') }}
-      </li>
-    </ul>
-  </details>
-
-  <mc-folder-breadcrumb
-    [currentPath]="currentFolder()"
-    [allFolders]="allFolders()"
-    (navigate)="onFolderNavigate($event)"
-    (createSubfolder)="onCreateSubfolder()"
-    (manageFolder)="onManageFolder($event)"
-  />
-
-  @if (viewMode() === 'list') {
-    <div class="task-list" data-tutorial="tasks-list-view">
-      @for (group of listGroups(); track group.key) {
-        <section class="task-list-group">
-          <h2 class="task-list-group-title">{{ group.label }} · {{ group.items.length }}</h2>
-          @if (group.items.length === 0) {
-            <p class="task-list-empty">{{ group.emptyLabel }}</p>
-          } @else {
-            <ul class="task-list-rows">
-              @for (entry of group.items; track entry.summary.id) {
-                <li
-                  class="task-row"
-                  [class.focused]="cursor.focusedId() === entry.summary.id"
-                  [attr.data-task-row]="entry.summary.id"
-                >
-                  <button
-                    type="button"
-                    class="task-row-open"
-                    (click)="onOpen(entry.summary.id, entry.summary.title)"
-                  >
-                    <span class="task-row-title">{{ entry.summary.title || untitledLabel() }}</span>
-                    @if (entry.overdue) {
-                      <span class="task-row-overdue">{{ t('tasks.garden.list.overdue') }}</span>
-                    }
-                  </button>
-                  <button
-                    type="button"
-                    class="task-row-action"
-                    [attr.aria-label]="t('tasks.garden.list.harvest')"
-                    [title]="t('tasks.garden.list.harvest')"
-                    (click)="onHarvest(entry.summary.id)"
-                  >
-                    <mc-icon name="check" />
-                  </button>
-                  <button
-                    type="button"
-                    class="task-row-action task-row-action--danger"
-                    [attr.aria-label]="t('tasks.garden.list.delete')"
-                    [title]="t('tasks.garden.list.delete')"
-                    (click)="onDelete(entry.summary.id)"
-                  >
-                    <mc-icon name="trash" />
-                  </button>
-                </li>
-              }
-            </ul>
-            @if (group.key === 'backlog' && hiddenBacklogCount() > 0) {
-              <button type="button" class="load-more" (click)="onLoadMoreBacklog()">
-                {{ t('tasks.garden.loadMore') }} · {{ loadMoreLabel() }}
-              </button>
-            }
-          }
-        </section>
-      }
-    </div>
-  } @else {
-    <div class="planters" data-tutorial="tasks-planters">
-      <mc-planter
-        stage="bloom"
-        bucket="today"
-        [title]="t('tasks.garden.planterToday')"
-        [emptyLabel]="t('tasks.garden.empty.today')"
-        [count]="pending().today.length"
-        [dragOver]="dnd.overZone() === 'today'"
-        (dragEnter)="dnd.onDragEnter($event)"
-        (dragLeaveBucket)="dnd.onDragLeave($event)"
-        (dropOn)="onDrop($event)"
-      >
-        @for (entry of pending().today; track entry.summary.id) {
-          <mc-plant-card
-            [entry]="entry"
-            stage="bloom"
-            [availableTags]="tags()"
-            [untitledLabel]="untitledLabel()"
-            [wiltDays]="wiltDaysFor(entry.summary)"
-            [lifted]="dnd.draggingId() === entry.summary.id"
-            [justSprouted]="justSproutedId() === entry.summary.id"
-            (open)="onOpen(entry.summary.id, entry.summary.title)"
-            (transplant)="onTransplant($event)"
-            (harvest)="onHarvest($event)"
-            (remove)="onDelete($event)"
-            (dragstart)="dnd.onDragStart($event, entry.summary.id)"
-            (dragend)="dnd.onDragEnd()"
-          />
+      <ul class="legend" [attr.aria-label]="t('tasks.garden.legend.aria')">
+        @for (item of legend; track item.label) {
+          <li>
+            <span class="glyph" [innerHTML]="item.glyph" aria-hidden="true"></span>
+            {{ t(item.label) }}
+          </li>
         }
-        <div basket class="basket-stack" data-tutorial="tasks-basket">
-          <mc-harvest-basket [harvested]="harvested()" />
-          <button type="button" class="patio-link" (click)="onOpenPatio()">
-            {{ t('tasks.garden.openPatio') }} →
-          </button>
-        </div>
-      </mc-planter>
-
-      <mc-planter
-        stage="sprout"
-        bucket="week"
-        [title]="t('tasks.garden.planterWeek')"
-        [emptyLabel]="t('tasks.garden.empty.week')"
-        [count]="pending().week.length"
-        [dragOver]="dnd.overZone() === 'week'"
-        (dragEnter)="dnd.onDragEnter($event)"
-        (dragLeaveBucket)="dnd.onDragLeave($event)"
-        (dropOn)="onDrop($event)"
-      >
-        @for (entry of pending().week; track entry.summary.id) {
-          <mc-plant-card
-            [entry]="entry"
-            stage="sprout"
-            [availableTags]="tags()"
-            [untitledLabel]="untitledLabel()"
-            [wateringMode]="watering()"
-            [watered]="wateredId() === entry.summary.id"
-            [lifted]="dnd.draggingId() === entry.summary.id"
-            [justSprouted]="justSproutedId() === entry.summary.id"
-            (open)="onOpen(entry.summary.id, entry.summary.title)"
-            (transplant)="onTransplant($event)"
-            (harvest)="onHarvest($event)"
-            (remove)="onDelete($event)"
-            (water)="onWater($event, 'week')"
-            (dragstart)="dnd.onDragStart($event, entry.summary.id)"
-            (dragend)="dnd.onDragEnd()"
-          />
-        }
-      </mc-planter>
-
-      <mc-planter
-        stage="seed"
-        bucket="backlog"
-        [title]="t('tasks.garden.planterBacklog')"
-        [emptyLabel]="t('tasks.garden.empty.backlog')"
-        [count]="pending().backlog.length"
-        [dragOver]="dnd.overZone() === 'backlog'"
-        (dragEnter)="dnd.onDragEnter($event)"
-        (dragLeaveBucket)="dnd.onDragLeave($event)"
-        (dropOn)="onDrop($event)"
-      >
-        @for (entry of visibleBacklog(); track entry.summary.id; let i = $index) {
-          <mc-plant-card
-            [entry]="entry"
-            stage="seed"
-            [availableTags]="tags()"
-            [untitledLabel]="untitledLabel()"
-            [wateringMode]="watering()"
-            [watered]="wateredId() === entry.summary.id"
-            [lifted]="dnd.draggingId() === entry.summary.id"
-            [justSprouted]="justSproutedId() === entry.summary.id"
-            [emerging]="i >= emergingFrom()"
-            (open)="onOpen(entry.summary.id, entry.summary.title)"
-            (transplant)="onTransplant($event)"
-            (harvest)="onHarvest($event)"
-            (remove)="onDelete($event)"
-            (water)="onWater($event, 'backlog')"
-            (dragstart)="dnd.onDragStart($event, entry.summary.id)"
-            (dragend)="dnd.onDragEnd()"
-          />
-        }
-        @if (hiddenBacklogCount() > 0) {
-          <button type="button" class="load-more" (click)="onLoadMoreBacklog()">
-            {{ t('tasks.garden.loadMore') }} · {{ loadMoreLabel() }}
-          </button>
-        }
-      </mc-planter>
-    </div>
+      </ul>
+    </mc-filter-panel>
+  }
+  @if (showFolders()) {
+    <mc-folder-breadcrumb
+      [currentPath]="folder()"
+      [allFolders]="folders()"
+      (navigate)="onFolderNavigate($event)"
+      (createSubfolder)="onCreateFolder()"
+      (manageFolder)="onManageFolder($event)"
+    />
   }
 
-  <p class="sr-live" aria-live="polite">{{ announce() }}</p>
-</section>
+  <div
+    class="columns"
+    data-tutorial="tasks-planters"
+    [class.flat]="viewMode() === 'list'"
+    [class.night]="night()"
+  >
+    @for (col of columns(); track col.bucket) {
+      <mc-planter
+        [bucket]="col.bucket"
+        [title]="col.title"
+        [emptyLabel]="col.empty"
+        [count]="col.total"
+        [flat]="viewMode() === 'list'"
+        [dragOver]="dnd.overZone() === col.bucket"
+        (dragEnter)="dnd.onDragEnter(col.bucket)"
+        (dragLeave)="dnd.onDragLeave(col.bucket)"
+        (dropped)="onDrop(col.bucket)"
+      >
+        @for (entry of col.items; track entry.summary.id; let i = $index) {
+          @let id = entry.summary.id;
+          @let tag = tagOf(entry.summary);
+          <mc-plant-card
+            [entry]="entry"
+            [title]="titleOf(entry.summary)"
+            [due]="dueOf(entry)"
+            [tag]="tag"
+            [tagColor]="colorOf(tag)"
+            [wiltDays]="wiltDaysOf(entry.summary)"
+            [canWater]="canWater(col.items, id)"
+            [row]="viewMode() === 'list'"
+            [focused]="cursor.focusedId() === id"
+            [lifted]="dnd.draggingId() === id"
+            [justSprouted]="actions.mark()?.id === id && actions.mark()?.kind === 'sprouted'"
+            [watered]="actions.mark()?.id === id && actions.mark()?.kind === 'watered'"
+            [emerging]="i >= pageSize"
+            (open)="onOpen(id)"
+            (harvest)="onHarvest(id)"
+            (water)="onWater(col.items, id)"
+            (remove)="actions.remove(id)"
+            (transplant)="actions.transplant(id, $event, true)"
+            (dragstart)="dnd.onDragStart($event, id)"
+            (dragend)="dnd.onDragEnd()"
+          />
+        }
+        @if (col.hidden > 0) {
+          <button type="button" class="mc-btn mc-btn--quiet" (click)="showMore()">
+            {{ t('tasks.garden.showMore').replace('{n}', '' + col.hidden) }}
+          </button>
+        }
+        <ng-container soil>
+          @switch (col.bucket) {
+            @case ('today') {
+              <span class="harvested" data-tutorial="tasks-basket">
+                <span
+                  class="glyph"
+                  aria-hidden="true"
+                  [style.color]="harvestColor() || null"
+                  [innerHTML]="flower"
+                ></span>
+                {{ harvestedLabel() }}
+              </span>
+              <a class="patio" routerLink="/tasks/patio">{{ t('tasks.garden.openPatio') }}</a>
+            }
+            @case ('week') {
+              <span class="for-mouse">{{ t('tasks.garden.soil.week') }}</span>
+              <span class="for-touch">{{ t('tasks.garden.soil.weekTouch') }}</span>
+            }
+            @default {
+              {{ t('tasks.garden.soil.later') }}
+            }
+          }
+        </ng-container>
+      </mc-planter>
+    }
+  </div>
+  @if (viewMode() === 'list') {
+    <p class="list-foot">
+      {{ harvestedLabel() }} <a routerLink="/tasks/patio">{{ t('tasks.garden.openPatio') }}</a>
+    </p>
+  }
+  <p class="mc-visually-hidden" aria-live="polite">{{ actions.announce() }}</p>
+</div>

@@ -1,49 +1,63 @@
 :host {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  padding: var(--mc-space-4);
-  gap: var(--mc-space-3);
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(90, 140, 220, 0.12), transparent 55%),
-    radial-gradient(ellipse at 90% 100%, rgba(120, 110, 200, 0.1), transparent 50%),
-    linear-gradient(180deg, #07091c 0%, #02030a 100%);
-  position: relative;
-  isolation: isolate;
 }
-:host::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 78% 32%, rgba(180, 215, 255, 0.45), transparent 60%),
-    radial-gradient(1px 1px at 33% 67%, rgba(255, 255, 255, 0.4), transparent 60%),
-    radial-gradient(1px 1px at 88% 78%, rgba(180, 215, 255, 0.35), transparent 60%);
-  opacity: 0.6;
-  z-index: 0;
+.done {
+  margin-top: 9px;
 }
-:host > * { position: relative; z-index: 1; }
-.meta { display: flex; align-items: center; gap: var(--mc-space-2); flex-wrap: wrap; }
-.meta-icon { color: rgba(180, 215, 255, 0.7); }
-.reminder-toggle {
-  display: inline-flex; align-items: center; gap: var(--mc-space-1);
-  font-size: var(--mc-font-size-sm); color: #eaf3ff; cursor: pointer;
+.gestures,
+.note {
+  margin: 0;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
-.reminder-toggle input:disabled + span { color: rgba(200, 215, 245, 0.4); cursor: default; }
-.reminder-toggle select {
-  background: rgba(10, 18, 40, 0.55);
-  border: 1px solid rgba(170, 215, 255, 0.25);
-  border-radius: var(--mc-radius-sm);
-  color: #eaf3ff; font-size: var(--mc-font-size-sm);
-  padding: 2px 6px;
+.gestures {
+  margin-top: -8px;
 }
-.reminder-toggle select:disabled { opacity: 0.5; cursor: default; }
-.reminder-hint {
-  font-size: var(--mc-font-size-sm);
-  color: rgba(200, 215, 245, 0.5);
-  font-style: italic;
+.note[data-tone='soon'] {
+  color: var(--mc-warning-text);
 }
-.editor { flex: 1; }
+.note[data-tone='overdue'] {
+  color: var(--mc-danger-text);
+}
+.line,
+.stack {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.line {
+  align-items: center;
+}
+.stack {
+  flex-direction: column;
+  gap: 4px;
+}
+.line:has(:disabled) {
+  color: var(--mc-fg-muted);
+}
+input[type='time'],
+select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 8px;
+  font-size: 14px;
+}
+input[type='checkbox'] {
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .done {
+    margin-top: 5px;
+  }
+}
+/* why: right click and Shift + click don't exist on touch; a long press opens the menu. */
+@media (hover: none) {
+  .gestures {
+    display: none;
+  }
+}

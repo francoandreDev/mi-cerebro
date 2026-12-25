@@ -1,0 +1,81 @@
+<!-- why: only a click on the backdrop reaches the dialog itself; Escape already closes it. -->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+<dialog #dialog [attr.aria-label]="title()" (close)="closed.emit()" (click)="onBackdrop($event)">
+  @let data = state();
+  <div class="sheet">
+    <header>
+      <div class="heading">
+        <h2>{{ title() }}</h2>
+        <p class="muted">
+          {{ kindLabel() }}. {{ i18n.t('trash.details.deletedAt') }}:
+          {{ entry().deletedAt | mcDate }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="mc-btn mc-btn--quiet mc-btn--icon"
+        [attr.aria-label]="i18n.t('trash.viewClose')"
+        (click)="closed.emit()"
+      >
+        <mc-icon name="x" />
+      </button>
+    </header>
+
+    @if (data.status === 'loading') {
+      <p class="muted">{{ i18n.t('trash.preview.loading') }}</p>
+    } @else if (data.preview) {
+      @let p = data.preview;
+      @if (data.thumbUrls.length) {
+        <div class="covers">
+          @for (url of data.thumbUrls; track url) {
+            <img [src]="url" alt="" />
+          }
+        </div>
+      }
+      @if (p.excerpt) {
+        <p class="excerpt">{{ p.excerpt }}</p>
+      }
+      @if (p.tags.length) {
+        <div class="tags">
+          @for (tag of p.tags; track tag) {
+            <span class="mc-tag">{{ tag }}</span>
+          }
+        </div>
+      }
+      <dl>
+        @for (fact of p.facts; track fact.labelKey) {
+          <div>
+            <dt>{{ factLabel(fact.labelKey) }}</dt>
+            <dd>{{ factValue(fact.value) }}</dd>
+          </div>
+        }
+        @if (p.createdAt) {
+          <div>
+            <dt>{{ i18n.t('trash.preview.createdAt') }}</dt>
+            <dd>{{ p.createdAt | mcDate: true }}</dd>
+          </div>
+        }
+        @if (p.updatedAt) {
+          <div>
+            <dt>{{ i18n.t('trash.preview.updatedAt') }}</dt>
+            <dd>{{ p.updatedAt | mcDate: true }}</dd>
+          </div>
+        }
+      </dl>
+      @if (!p.excerpt && !p.facts.length && !p.tags.length) {
+        <p class="muted">{{ i18n.t('trash.preview.noContent') }}</p>
+      }
+    } @else {
+      <p class="muted">{{ i18n.t('trash.preview.unavailable') }}</p>
+    }
+
+    <footer>
+      <button type="button" class="mc-btn mc-btn--quiet danger" (click)="purge.emit()">
+        {{ i18n.t('trash.purgeForever') }}
+      </button>
+      <button type="button" class="mc-btn mc-btn--primary" (click)="restore.emit()">
+        {{ i18n.t('trash.restore') }}
+      </button>
+    </footer>
+  </div>
+</dialog>

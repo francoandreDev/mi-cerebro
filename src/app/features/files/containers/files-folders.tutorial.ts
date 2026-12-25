@@ -3,12 +3,9 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: mismo patrón que `goals-folders`/`notes-folders` (§8.86) sobre
-//      `shared/folder-breadcrumb/`. FilesContainer no cablea
-//      `(childDragOver)`/`(childDrop)` en su `<mc-folder-breadcrumb>` (sin
-//      gesto de "soltar sobre subcarpeta" — confirmado contra
-//      files.container.html), así que "abrir subcarpeta" se practica con
-//      click en vez de drag, igual que Goals.
+// why: same shape as the folder flows of goals and notes. The breadcrumb only shows
+//      once a folder exists; before that, a button next to "Colecciones" carries the
+//      same `folder-breadcrumb-add` anchor.
 export const FILES_FOLDERS_TUTORIAL: TutorialDefinition = {
   id: 'files-folders',
   pageId: 'files',
@@ -43,6 +40,7 @@ export const FILES_FOLDERS_TUTORIAL: TutorialDefinition = {
       titleKey: 'files.tutorial.folders.navigate.title',
       bodyKey: 'files.tutorial.folders.navigate.body',
       action: { event: 'click', icon: 'folder' },
+      skipIfMissing: true,
     },
   ],
 };

@@ -24,6 +24,8 @@ Tamaño de lote recomendado: **2-3 temas**. Más que eso, el costo de revisión 
 
 ## Mecánica
 
+Lo normal es trabajar directo en `main` (regla 17). Esto aplica solo cuando varios agentes atacan temas distintos a la vez y sus archivos no se pueden separar; si se pueden, cada uno edita los suyos en `main`, como se hizo en el rediseño 2026-12-25.
+
 - Un **worktree de git por tema** (`git worktree add`), rama propia por worktree.
 - Cada worktree corre de forma aislada: no tocan el mismo `node_modules` instalado si eso genera conflicto de proceso, no comparten dev server.
 - `docs/deferred/index.md` y `docs/proyecto/index.md` son **puntos de contención compartidos** aunque los temas estén desacoplados: si un worktree cierra un tema entero (archivo vacío → se borra y se saca del índice), ese cambio al índice se aísla en su propio commit final para minimizar el conflicto de merge con los otros.

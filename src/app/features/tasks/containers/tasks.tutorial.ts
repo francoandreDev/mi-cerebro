@@ -3,9 +3,6 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado (no reciclado de home-content.ts) — cada step
-//      describe un único gesto. La fecha se asigna en /tasks/:id (otra
-//      ruta), así que ese step queda sin `action`.
 export const TASKS_TUTORIAL: TutorialDefinition = {
   id: 'tasks',
   pageId: 'tasks',
@@ -15,7 +12,7 @@ export const TASKS_TUTORIAL: TutorialDefinition = {
       anchorSelector: '[data-tutorial="tasks-compose"]',
       titleKey: 'tasks.tutorial.compose.title',
       bodyKey: 'tasks.tutorial.compose.body',
-      action: { event: 'submit', icon: 'plus' },
+      action: { event: 'keydown', key: 'Enter', icon: 'plus' },
     },
     {
       anchorSelector: '[data-tutorial="tasks-compose"]',
@@ -25,40 +22,55 @@ export const TASKS_TUTORIAL: TutorialDefinition = {
     },
     {
       anchorSelector: '[data-tutorial="tasks-planters"]',
+      titleKey: 'tasks.tutorial.harvest.title',
+      bodyKey: 'tasks.tutorial.harvest.body',
+      placement: 'bottom',
+      action: {
+        event: 'click',
+        selector: '[data-tutorial="tasks-planters"] mc-check-button',
+        icon: 'check',
+      },
+    },
+    {
+      anchorSelector: '[data-tutorial="tasks-planters"]',
       titleKey: 'tasks.tutorial.transplant.title',
       bodyKey: 'tasks.tutorial.transplant.body',
+      placement: 'bottom',
       action: { event: 'keydown', key: 'ArrowRight', shiftKey: true, icon: 'arrow-right' },
     },
-    // why: el atajo de teclado ya tenía step propio — esto lo complementa
-    //      con la alternativa de mouse, practicable con `action.dragstart`
-    //      (§8.9 roadmap). tier avanzado porque el atajo alcanza para el
-    //      circuito básico.
     {
       anchorSelector: '[data-tutorial="tasks-planters"]',
       titleKey: 'tasks.tutorial.transplantDrag.title',
       bodyKey: 'tasks.tutorial.transplantDrag.body',
+      placement: 'bottom',
       action: { event: 'dragstart', icon: 'arrows-clockwise' },
       tier: 'avanzado',
     },
     {
-      anchorSelector: '[data-tutorial="tasks-basket"]',
-      titleKey: 'tasks.tutorial.harvest.title',
-      bodyKey: 'tasks.tutorial.harvest.body',
-    },
-    // why: la mecánica de riego/marchitamiento vive físicamente en el
-    //      jardín (`onWater()`, botón 🚿), no en /tasks/patio como asumía
-    //      el roadmap original — movida acá (ver desvío documentado en
-    //      roadmap-26-tutoriales.md §8.9).
-    {
-      anchorSelector: '[data-tutorial="tasks-water-toggle"]',
+      anchorSelector: '[data-tutorial="tasks-planters"]',
       titleKey: 'tasks.tutorial.water.title',
       bodyKey: 'tasks.tutorial.water.body',
+      placement: 'bottom',
+      action: {
+        event: 'click',
+        selector: '[data-tutorial="tasks-planters"] .more',
+        icon: 'dots-three-vertical',
+      },
+      tier: 'avanzado',
+    },
+    {
+      anchorSelector: '[data-tutorial="tasks-basket"]',
+      titleKey: 'tasks.tutorial.basket.title',
+      bodyKey: 'tasks.tutorial.basket.body',
+      skipIfMissing: true,
+    },
+    {
+      anchorSelector: '[data-tutorial="tasks-filter"]',
+      titleKey: 'tasks.tutorial.filter.title',
+      bodyKey: 'tasks.tutorial.filter.body',
       action: { event: 'click' },
       tier: 'avanzado',
     },
-    // why: docs/deferred/reminders-goals.md — J/K/Space/E/Del sólo tienen
-    //      sentido sobre un orden visible; este toggle es el punto de
-    //      entrada a ese orden, así que amerita su propio step avanzado.
     {
       anchorSelector: '[data-tutorial="tasks-view-toggle"]',
       titleKey: 'tasks.tutorial.viewToggle.title',

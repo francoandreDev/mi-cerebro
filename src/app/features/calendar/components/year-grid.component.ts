@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 
 import type { CalendarEvent } from '@core/calendar/calendar-event.types';
 
-import { MONTH_NAMES_ES, buildMonthGrid, todayIso } from '../utils/calendar-dates';
+import { MONTH_NAMES_ES, buildMonthGrid } from '../utils/calendar-dates';
 
 interface MiniMonth {
   readonly month: number;
@@ -25,10 +25,16 @@ interface MiniMonth {
               <li
                 class="cell"
                 [class.out]="!c.inMonth"
-                [class.today]="c.iso === today"
+                [class.today]="c.iso === today()"
                 [class.has-events]="c.hasEvents"
               >
-                <button type="button" (click)="pick.emit(c.iso)">{{ c.day }}</button>
+                <button
+                  type="button"
+                  [attr.aria-label]="c.day + ' ' + m.name"
+                  (click)="pick.emit(c.iso)"
+                >
+                  {{ c.day }}
+                </button>
               </li>
             }
           </ol>
@@ -47,7 +53,7 @@ interface MiniMonth {
       padding: 0;
       margin: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: var(--mc-space-3);
     }
     .mini {
@@ -88,7 +94,7 @@ interface MiniMonth {
       background: transparent;
       border: 0;
       color: var(--mc-fg-primary);
-      font-size: 11px;
+      font-size: 12px;
       cursor: pointer;
       border-radius: var(--mc-radius-sm);
       padding: 0;
@@ -97,7 +103,8 @@ interface MiniMonth {
       background: var(--mc-bg-hover);
     }
     .cell.out button {
-      color: var(--mc-fg-dim);
+      color: var(--mc-fg-muted);
+      opacity: 0.6;
     }
     .cell.has-events button {
       background: var(--mc-bg-selected);
@@ -112,10 +119,9 @@ interface MiniMonth {
 export class CalendarYearGridComponent {
   readonly year = input.required<number>();
   readonly events = input<readonly CalendarEvent[]>([]);
+  readonly today = input.required<string>();
   readonly pick = output<string>();
   readonly openMonth = output<number>();
-
-  protected readonly today = todayIso();
 
   private readonly eventDates = computed<ReadonlySet<string>>(() => {
     const set = new Set<string>();

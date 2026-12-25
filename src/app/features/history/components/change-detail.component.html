@@ -1,0 +1,90 @@
+<header>
+  <div class="heading">
+    <h2>{{ title() }}</h2>
+    <p class="when">{{ when() }}</p>
+  </div>
+  @if (restorable().length > 0) {
+    <button
+      type="button"
+      class="mc-btn"
+      data-tutorial="history-restore"
+      [disabled]="restoring()"
+      (click)="restore.emit(restorable())"
+    >
+      {{ restoreLabel() }}
+    </button>
+  }
+</header>
+
+@if (notice(); as n) {
+  <p class="notice" role="status">
+    {{ i18n.t(n === 'restored' ? 'backup.history.restored' : 'backup.history.alreadyThere') }}
+  </p>
+}
+
+@if (detail(); as d) {
+  @for (item of d.items; track item.filepath) {
+    <section data-tutorial="history-diff">
+      @if (headed()) {
+        <div class="item-head">
+          <h3>{{ item.title }}</h3>
+          @if (d.total > 1 && canRestore(item)) {
+            <button
+              type="button"
+              class="mc-btn mc-btn--quiet"
+              [disabled]="restoring()"
+              [attr.aria-label]="
+                i18n.t(
+                  item.status === 'deleted' ? 'backup.history.recover' : 'backup.history.restoreOne'
+                ) +
+                ': ' +
+                item.title
+              "
+              (click)="restore.emit([item])"
+            >
+              {{
+                i18n.t(
+                  item.status === 'deleted' ? 'backup.history.recover' : 'backup.history.restoreOne'
+                )
+              }}
+            </button>
+          }
+        </div>
+      }
+      @for (pair of item.pairs; track $index) {
+        <div class="pair">
+          @if (pair.label) {
+            <p class="label">{{ pair.label }}</p>
+          }
+          @if (item.status !== 'added') {
+            <p class="side before">
+              <strong>{{ i18n.t('backup.history.before') }}</strong>
+              {{ pair.before ?? i18n.t('backup.history.nothing') }}
+            </p>
+          }
+          @if (item.status !== 'deleted') {
+            <p class="side after">
+              <strong>{{ i18n.t('backup.history.after') }}</strong>
+              {{ pair.after ?? i18n.t('backup.history.nothing') }}
+            </p>
+          }
+        </div>
+      } @empty {
+        <p class="muted">{{ emptyText(item) }}</p>
+      }
+      @if (item.status === 'deleted' && item.pairs.length > 0) {
+        <p class="muted">{{ i18n.t('backup.history.deleted') }}</p>
+      }
+    </section>
+  }
+  @if (missing() > 0) {
+    <button type="button" class="mc-btn more" (click)="showAll.emit()">
+      {{ i18n.t('backup.history.moreItems', { n: missing() }) }}
+    </button>
+  }
+  <p class="muted">
+    {{ i18n.t(d.restorable.length > 0 ? 'backup.history.note' : 'backup.history.noteFacet') }}
+  </p>
+} @else {
+  <p class="muted" role="status">{{ i18n.t('backup.history.detailLoading') }}</p>
+}

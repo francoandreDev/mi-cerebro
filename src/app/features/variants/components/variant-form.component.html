@@ -1,0 +1,84 @@
+<!-- why: only a click on the backdrop reaches the dialog itself; Escape already closes it. -->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+<dialog
+  #dialog
+  aria-labelledby="mc-variant-form-title"
+  (close)="closed.emit()"
+  (click)="onBackdrop($event)"
+>
+  <form
+    (submit)="$event.preventDefault(); submit()"
+    (keydown.control.enter)="submit()"
+    (keydown.meta.enter)="submit()"
+  >
+    <h2 id="mc-variant-form-title">{{ i18n.t('backup.variants.create') }}</h2>
+
+    <label class="field">
+      <span>{{ i18n.t('backup.variants.name') }}</span>
+      <input
+        #nameInput
+        type="text"
+        autocomplete="off"
+        [value]="name()"
+        [placeholder]="i18n.t('backup.variants.name.placeholder')"
+        [attr.aria-invalid]="!!error()"
+        aria-describedby="mc-variant-form-error"
+        (input)="name.set(nameInput.value)"
+      />
+    </label>
+    <p class="error" id="mc-variant-form-error" role="alert">
+      @if (error(); as key) {
+        {{ i18n.t(key) }}
+      }
+    </p>
+
+    <fieldset>
+      <legend>{{ i18n.t('backup.variants.form.color') }}</legend>
+      <div class="colors">
+        @for (c of palette; track c.value) {
+          <button
+            type="button"
+            class="swatch"
+            [mcBgColor]="c.value"
+            [attr.aria-pressed]="color() === c.value"
+            [attr.aria-label]="i18n.t(c.label)"
+            (click)="color.set(c.value)"
+          ></button>
+        }
+        <input
+          #custom
+          type="color"
+          [class.chosen]="customColor()"
+          [value]="color()"
+          [attr.aria-label]="i18n.t('backup.variants.form.colorCustom')"
+          (input)="color.set(custom.value)"
+        />
+      </div>
+    </fieldset>
+
+    @if (parents().length > 1) {
+      <label class="field">
+        <span>{{ i18n.t('backup.variants.form.from') }}</span>
+        <select #from [value]="fromId()" (change)="fromId.set(from.value)">
+          @for (p of parents(); track p.id) {
+            <option [value]="p.id" [selected]="p.id === fromId()">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    <p class="hint">{{ i18n.t('backup.variants.form.hint') }}</p>
+
+    <footer>
+      <button type="button" class="mc-btn" [disabled]="busy()" (click)="closed.emit()">
+        {{ i18n.t('backup.variants.cancel') }}
+      </button>
+      <button
+        type="submit"
+        class="mc-btn mc-btn--primary"
+        [disabled]="busy() || !name().trim() || !!error()"
+      >
+        {{ i18n.t('backup.variants.create') }}
+      </button>
+    </footer>
+  </form>
+</dialog>

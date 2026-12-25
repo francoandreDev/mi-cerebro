@@ -3,23 +3,18 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado (no reciclado de home-content.ts). Los atajos del
-//      lector viven en /books/:id/leer (otra ruta, gateada a que exista un
-//      libro) — antes los 4 (PageUp/Down, Alt+←/→, Ctrl+., Ctrl+') estaban
-//      empaquetados en un solo step sin anchor real ni action (anti-patrón
-//      que la propia regla §4.6.15b nombra como lo que evitar). Ahora son 4
-//      steps, cada uno anclado a un elemento real de book-reader.container.html
-//      y practicable con su atajo.
+// why: the reader lives on another route (/books/:id/:chapterId) that needs a book to
+//      exist, so its steps are skipped when their anchor is not on screen.
 export const BOOKS_TUTORIAL: TutorialDefinition = {
   id: 'books',
   pageId: 'books',
   labelKey: 'books.tutorial.flow.essentials',
   steps: [
     {
-      anchorSelector: '[data-tutorial="books-shelf"]',
-      titleKey: 'books.tutorial.upload.title',
-      bodyKey: 'books.tutorial.upload.body',
-      action: { event: 'click', selector: '[data-tutorial="books-new"]', icon: 'plus' },
+      anchorSelector: '[data-tutorial="books-new"]',
+      titleKey: 'books.tutorial.create.title',
+      bodyKey: 'books.tutorial.create.body',
+      action: { event: 'click', icon: 'plus' },
     },
     {
       anchorSelector: '[data-tutorial="books-shelf"]',
@@ -28,15 +23,19 @@ export const BOOKS_TUTORIAL: TutorialDefinition = {
       action: { event: 'dragstart', icon: 'arrows-clockwise' },
     },
     {
-      anchorSelector: '[data-tutorial="books-density"]',
-      titleKey: 'books.tutorial.density.title',
-      bodyKey: 'books.tutorial.density.body',
+      anchorSelector: '[data-tutorial="books-modes"]',
+      titleKey: 'books.tutorial.modes.title',
+      bodyKey: 'books.tutorial.modes.body',
       action: { event: 'click', icon: 'rows' },
-      moreDetail: { bodyKey: 'books.tutorial.density.moreDetail' },
+      moreDetail: { bodyKey: 'books.tutorial.modes.moreDetail' },
     },
-    // why: mención de existencia — el catálogo/índice global es demasiado
-    //      versátil (buscar por cualquier estante) para tener un gesto
-    //      único a practicar, así que se menciona sin `action` (§8.85 2b).
+    {
+      anchorSelector: '[data-tutorial="books-options"]',
+      titleKey: 'books.tutorial.options.title',
+      bodyKey: 'books.tutorial.options.body',
+      action: { event: 'click', icon: 'dots-three-vertical' },
+      tier: 'avanzado',
+    },
     {
       anchorSelector: '[data-tutorial="books-catalog"]',
       titleKey: 'books.tutorial.catalog.title',
@@ -51,7 +50,7 @@ export const BOOKS_TUTORIAL: TutorialDefinition = {
       moreDetail: { bodyKey: 'books.tutorial.open.moreDetail' },
     },
     {
-      anchorSelector: '[data-tutorial="books-reader-pane"]',
+      anchorSelector: '[data-tutorial="books-reader-nav"]',
       titleKey: 'books.tutorial.readerPaging.title',
       bodyKey: 'books.tutorial.readerPaging.body',
       action: { event: 'keydown', key: 'pagedown', icon: 'arrow-down' },
@@ -78,10 +77,6 @@ export const BOOKS_TUTORIAL: TutorialDefinition = {
       action: { event: 'click', icon: 'list-bullets' },
       skipIfMissing: true,
     },
-    // why: gesto avanzado, no básico — dibujar sobre la página convive con
-    //      el flujo normal de escritura pero no hace falta para un primer
-    //      uso real (§4.6.15b). Reusa el sistema de shared/chalk/, ver
-    //      docs/proyecto/features.md.
     {
       anchorSelector: '[data-tutorial="books-editor-draw"]',
       titleKey: 'books.tutorial.readerDraw.title',

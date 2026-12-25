@@ -35,7 +35,8 @@ import type { CommitEntry, HoverPreview, MilestoneEntry } from '../services/hist
 import type { EntityDiff } from '../services/diff.service';
 import type { MilestoneController } from '../services/milestone.controller';
 import { readSS, writeSS } from '../services/session-store';
-import type { EntityFeedRow, GroupKey } from '../containers/history.container';
+import type { EntityFeedRow, GroupKey } from '../containers/history-year.container';
+import { plainSubject } from '../utils/change-row';
 
 const SS_COMPACT_DIFF = 'mc:history:compactDiff';
 const MAX_VISIBLE_KIND_CHIPS = 4;
@@ -170,13 +171,14 @@ export class HistoryCordelComponent {
     return kind ? entityKindIcon(kind) : null;
   }
 
-  // Split the commit message into its subject (first line) and trailer
-  // block (the rest). The h3 only shows the subject so multi-line merge
-  // messages don't crush together; trailers go into a collapsible
+  // The h3 only shows the subject, in plain words; what follows the first
+  // line of a merge message goes into a collapsible
   // section below the header.
+  protected statusKey(status: 'added' | 'modified' | 'deleted'): TranslationKey {
+    return `backup.history.status.${status}`;
+  }
   protected subjectOf(message: string): string {
-    const idx = message.indexOf('\n');
-    return idx === -1 ? message : message.slice(0, idx);
+    return plainSubject(message, this.i18n.t.bind(this.i18n));
   }
   protected bodyOf(message: string): string {
     const idx = message.indexOf('\n');

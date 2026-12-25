@@ -1,0 +1,50 @@
+<section #root>
+  <header>
+    <h2>
+      <a [routerLink]="link()">{{ title() }}</a>
+    </h2>
+    <span class="summary">{{ label() }}</span>
+    <div class="actions">
+      @if (summary().imageCount > 0) {
+        <a
+          class="mc-btn"
+          data-tutorial="images-walk"
+          [routerLink]="link()"
+          [queryParams]="{ vista: '3d' }"
+        >
+          {{ t('images.view.walk') }}
+        </a>
+      }
+      <button
+        type="button"
+        class="mc-btn"
+        data-tutorial="images-add"
+        [disabled]="adding()"
+        [attr.aria-label]="t('images.section.addTo', { title: title() })"
+        (click)="picker.click()"
+      >
+        {{ t('images.section.add') }}
+      </button>
+      <input #picker type="file" accept="image/*" multiple hidden (change)="onPicked($event)" />
+    </div>
+  </header>
+  @if (summary().imageCount === 0) {
+    <p class="empty">{{ t('images.section.empty') }}</p>
+  } @else if (gallery()) {
+    <mc-photo-wall [images]="photos()" [urls]="thumbs()" (open)="onOpen($event)" />
+  } @else {
+    <div class="loading"></div>
+  }
+  @if (hasMore()) {
+    <a class="more" [routerLink]="link()">
+      {{ t('images.section.more', { count: summary().imageCount }) }}
+    </a>
+  }
+</section>
+@if (openPhoto(); as photo) {
+  <mc-image-lightbox
+    [image]="photo"
+    [url]="originals()[photo.id] ?? ''"
+    (dismiss)="openId.set(null)"
+  />
+}

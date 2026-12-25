@@ -10,7 +10,8 @@
   height: min(72vh, 720px);
   min-height: 420px;
   border-radius: var(--mc-radius-md);
-  background: color-mix(in srgb, var(--mc-bg-elevated) 60%, transparent);
+  background: var(--mc-bg-surface);
+  border: 1px solid var(--mc-border-default);
   overflow: hidden;
 }
 

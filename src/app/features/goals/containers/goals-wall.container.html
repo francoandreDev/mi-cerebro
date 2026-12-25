@@ -1,287 +1,138 @@
 <mc-confirm-dialog
-  [request]="confirm.request()"
-  (confirmed)="confirm.accept()"
-  (cancelled)="confirm.cancel()"
+  [request]="actions.confirm.request()"
+  (confirmed)="actions.confirm.accept()"
+  (cancelled)="actions.confirm.cancel()"
 />
 <mc-folder-action-dialog
-  [state]="folderActionDialog.state()"
-  (chooseRename)="folderActionDialog.chooseRename()"
-  (chooseMove)="folderActionDialog.chooseMove()"
-  (chooseDelete)="folderActionDialog.chooseDelete()"
-  (textSubmitted)="folderActionDialog.submitText($event)"
-  (confirmDelete)="folderActionDialog.confirmDelete()"
-  (cancelled)="folderActionDialog.cancel()"
+  [state]="folderDialog.state()"
+  (chooseRename)="folderDialog.chooseRename()"
+  (chooseMove)="folderDialog.chooseMove()"
+  (chooseDelete)="folderDialog.chooseDelete()"
+  (textSubmitted)="folderDialog.submitText($event)"
+  (confirmDelete)="folderDialog.confirmDelete()"
+  (cancelled)="folderDialog.cancel()"
 />
-<section class="wall">
-  <header class="wall-head">
-    <h1 class="wall-title">
-      <mc-icon name="target" class="title-icon" aria-hidden="true" />
-      {{ t('goals.title') }}
-      <span class="count" aria-hidden="true">· {{ summaries().length }}</span>
-    </h1>
-    <form class="new" data-tutorial="goals-create" (submit)="onCreateSubmit($event)">
-      <mc-icon name="plus" class="new-icon" aria-hidden="true" />
-      <input
-        data-quick-add
-        type="text"
-        class="new-input"
-        [value]="newTitle()"
-        [attr.aria-label]="t('goals.wall.newAria')"
-        [placeholder]="t('goals.wall.newPlaceholder')"
-        [disabled]="creating()"
-        autocomplete="off"
-        (input)="onNewTitleInput($event)"
+<div class="mc-page" [class.wide]="wide()">
+  <mc-page-header [title]="t('goals.title')" [count]="phone ? null : goals().length">
+    <mc-text-field
+      class="compose"
+      icon="plus"
+      data-quick-add
+      data-tutorial="goals-create"
+      [clearable]="false"
+      [placeholder]="t('goals.compose.placeholder')"
+      [(value)]="draft"
+      (submitted)="onCreate($event)"
+    />
+    <mc-segmented
+      class="views"
+      data-tutorial="goals-view-toggle"
+      [label]="t('goals.view.label')"
+      [options]="views()"
+      [value]="viewMode()"
+      (valueChange)="setView($event)"
+    />
+    <button
+      type="button"
+      class="mc-btn mc-btn--quiet mc-btn--icon options"
+      data-tutorial="goals-filter"
+      aria-controls="goals-filters"
+      [class.on]="hasFilter()"
+      [attr.aria-expanded]="filtersOpen()"
+      [attr.aria-label]="t('goals.filter.open')"
+      [title]="t('goals.filter.open')"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      <mc-icon name="faders-horizontal" />
+    </button>
+  </mc-page-header>
+
+  @if (filtersOpen()) {
+    <mc-filter-panel
+      id="goals-filters"
+      [searchPlaceholder]="t('goals.filter.search')"
+      [tags]="usedTags()"
+      [activeTagIds]="activeTagIds()"
+      [active]="hasFilter()"
+      [(query)]="query"
+      (tagToggled)="toggleTag($event)"
+      (cleared)="clearFilters()"
+    >
+      <mc-segmented
+        filterOption
+        class="views-phone"
+        [label]="t('goals.view.label')"
+        [options]="views()"
+        [value]="viewMode()"
+        (valueChange)="setView($event)"
       />
       <button
-        type="submit"
-        class="new-submit"
-        [attr.aria-label]="t('goals.wall.newSubmit')"
-        [disabled]="creating() || !newTitle().trim()"
-      >
-        <mc-icon name="arrow-right" />
-      </button>
-    </form>
-    <div class="wall-controls" data-tutorial="goals-filters">
-      <div class="search">
-        <mc-icon name="magnifying-glass" class="search-icon" aria-hidden="true" />
-        <input
-          type="search"
-          class="search-input"
-          [value]="query()"
-          [attr.aria-label]="t('goals.wall.searchAria')"
-          [placeholder]="t('goals.wall.searchPlaceholder')"
-          (input)="onQueryInput($event)"
-        />
-        @if (query()) {
-          <button
-            type="button"
-            class="search-clear mc-hover-wiggle"
-            [attr.aria-label]="t('goals.wall.searchClear')"
-            (click)="onClearQuery()"
-          >
-            <mc-icon name="x" />
-          </button>
-        }
-      </div>
-      <button
+        filterOption
         type="button"
-        class="toggle"
-        data-tutorial="goals-view-toggle"
-        [attr.aria-label]="
-          viewMode() === 'wall' ? t('goals.wall.viewMode.toList') : t('goals.wall.viewMode.toWall')
-        "
-        [title]="
-          viewMode() === 'wall' ? t('goals.wall.viewMode.toList') : t('goals.wall.viewMode.toWall')
-        "
-        (click)="onToggleViewMode()"
-      >
-        <mc-icon [name]="viewMode() === 'wall' ? 'list-bullets' : 'sparkle'" />
-      </button>
-      <button
-        type="button"
-        class="toggle"
+        class="mc-btn mc-btn--quiet"
         data-tutorial="goals-hide-completed"
-        [class.active]="hideCompleted()"
         [attr.aria-pressed]="hideCompleted()"
-        (click)="onToggleHideCompleted()"
+        (click)="hideCompleted.set(!hideCompleted())"
       >
-        <mc-icon [name]="hideCompleted() ? 'eye-slash' : 'eye'" />
-        <span>{{ t('goals.wall.hideCompleted') }}</span>
+        {{ t('goals.filter.hideCompleted') }}
       </button>
-      @if (hasFilter()) {
-        <button
-          type="button"
-          class="clear mc-hover-wiggle"
-          [attr.aria-label]="t('goals.wall.filtersClear')"
-          (click)="onClearFilters()"
-        >
-          <mc-icon name="x" />
-          <span>{{ t('goals.wall.filtersClear') }}</span>
-        </button>
-      }
-    </div>
-  </header>
-
-  <mc-folder-breadcrumb
-    [currentPath]="currentFolder()"
-    [allFolders]="allFolders()"
-    (navigate)="onFolderNavigate($event)"
-    (createSubfolder)="onCreateSubfolder()"
-    (manageFolder)="onManageFolder($event)"
-  />
-
-  @if (availableTags().length) {
-    <div class="tags" role="group" [attr.aria-label]="t('goals.wall.tagsLabel')">
-      @for (tag of availableTags(); track tag.id) {
-        <button
-          type="button"
-          class="tag-button"
-          [class.active]="isTagActive(tag.id)"
-          [attr.aria-pressed]="isTagActive(tag.id)"
-          (click)="onToggleTag(tag.id)"
-        >
-          <mc-tag-chip [tag]="tag" size="small" />
-        </button>
-      }
-    </div>
+    </mc-filter-panel>
+  }
+  @if (showFolders()) {
+    <mc-folder-breadcrumb
+      [currentPath]="folder()"
+      [allFolders]="folders()"
+      (navigate)="onFolderNavigate($event)"
+      (createSubfolder)="onCreateFolder()"
+      (manageFolder)="onManageFolder($event)"
+    />
   }
 
-  @if (empty()) {
-    <p class="wall-empty">{{ t('goals.wall.emptyHint') }}</p>
-  } @else if (viewMode() === 'list') {
-    <div class="goal-list" data-tutorial="goals-list-view">
-      @if (listGoals().length === 0) {
-        <p class="wall-empty">{{ t('goals.wall.noMatch') }}</p>
-      } @else {
-        <ul class="goal-list-rows">
-          @for (goal of listGoals(); track goal.id) {
-            <li
-              class="goal-row"
-              [class.focused]="cursor.focusedId() === goal.id"
-              [attr.data-goal-row]="goal.id"
-            >
-              <button type="button" class="goal-row-open" (click)="openGoal(goal.id)">
-                <span class="goal-row-title">{{ goal.title || untitledLabel() }}</span>
-                @if (goal.completed) {
-                  <span class="goal-row-badge">{{ t('goals.wall.completedBadge') }}</span>
-                }
-              </button>
-              <button
-                type="button"
-                class="goal-row-action"
-                [attr.aria-label]="t('goals.shortcuts.toggleCompleted')"
-                [title]="t('goals.shortcuts.toggleCompleted')"
-                (click)="toggleCompleted(goal.id)"
-              >
-                <mc-icon name="check" />
-              </button>
-              <button
-                type="button"
-                class="goal-row-action goal-row-action--danger"
-                [attr.aria-label]="t('goals.shortcuts.delete')"
-                [title]="t('goals.shortcuts.delete')"
-                (click)="removeGoal(goal.id)"
-              >
-                <mc-icon name="trash" />
-              </button>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-  } @else {
-    <div class="sky" data-tutorial="goals-sky" role="region" [attr.aria-label]="t('goals.title')">
-      <div class="sky-canvas">
-        <svg
-          class="sky-lines"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          @for (link of links(); track link.goalId + '|' + link.a + '|' + link.b) {
-            <line
-              class="link"
-              [class.dim]="link.dim"
-              [attr.x1]="link.x1"
-              [attr.y1]="link.y1"
-              [attr.x2]="link.x2"
-              [attr.y2]="link.y2"
-            />
-          }
-        </svg>
-        <ul class="stars" [attr.aria-label]="t('goals.title')">
-          @for (star of stars(); track star.key) {
-            <li
-              class="star-slot"
-              [style.left.%]="star.x"
-              [style.top.%]="star.y"
-              [class.dim]="star.dim"
-            >
-              <button
-                type="button"
-                class="star"
-                [class.completed]="star.state === 'completed'"
-                [class.overdue]="star.state === 'overdue'"
-                [class.soon]="star.state === 'soon'"
-                [class.pulsing]="star.pulsing"
-                [class.dormant]="star.dormant"
-                [class.done]="star.done"
-                [class.step]="star.stepId !== null"
-                [style.--star-size.px]="star.size"
-                [style.--star-glow.px]="star.glow"
-                [style.--star-opacity]="star.opacity"
-                [class.dragging]="dragCenter()?.goalId === star.goalId"
-                [attr.aria-label]="ariaLabelFor(star)"
-                [attr.aria-pressed]="star.stepId !== null ? star.done : null"
-                (pointerdown)="onStarDown(star, $event)"
-                (pointermove)="onStarMove($event)"
-                (pointerup)="onStarUp(star, $event)"
-              >
-                <svg
-                  class="star-svg"
-                  viewBox="-50 -50 100 100"
-                  preserveAspectRatio="xMidYMid meet"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <circle class="star-halo" cx="0" cy="0" r="26" />
-                  <circle class="star-halo-mid" cx="0" cy="0" r="12" />
-                  <ellipse class="star-spike" rx="44" ry="0.45" cx="0" cy="0" />
-                  <ellipse class="star-spike" rx="0.45" ry="44" cx="0" cy="0" />
-                  <ellipse
-                    class="star-spike star-spike-diag"
-                    rx="22"
-                    ry="0.3"
-                    cx="0"
-                    cy="0"
-                    transform="rotate(45)"
-                  />
-                  <ellipse
-                    class="star-spike star-spike-diag"
-                    rx="22"
-                    ry="0.3"
-                    cx="0"
-                    cy="0"
-                    transform="rotate(-45)"
-                  />
-                  <circle class="star-core" cx="0" cy="0" r="3" />
-                </svg>
-                <span class="star-label">{{ star.title }}</span>
-                @if (star.stepId !== null) {
-                  <span class="star-sublabel" aria-hidden="true">{{ star.goalTitle }}</span>
-                }
-              </button>
-            </li>
-          }
-        </ul>
-        @if (peek.summary(); as summary) {
-          @if (peekAnchor(); as anchor) {
-            <mc-goal-peek-overlay
-              [summary]="summary"
-              [anchorX]="anchor.x"
-              [anchorY]="anchor.y"
-              [today]="today()"
-              (titleChange)="peek.onTitleChange($event)"
-              (completedChange)="peek.onCompletedChange($event)"
-              (deadlineChange)="peek.onDeadlineChange($event)"
-              (priorityChange)="peek.onPriorityChange($event)"
-              (removeGoal)="peek.remove()"
-              (openMap)="peek.openMap()"
-              (closed)="peek.close()"
-            />
-          }
+  <div class="main" data-tutorial="goals-sky">
+    @if (goals().length === 0) {
+      <mc-empty-state
+        class="empty"
+        icon="target"
+        [title]="t('goals.wall.empty')"
+        [text]="t('goals.wall.emptyHint')"
+      />
+    } @else {
+      <div class="goals">
+        @if (matching().length === 0) {
+          <p class="no-match">{{ t('goals.wall.noMatch') }}</p>
+        }
+        @if (viewMode() === 'sky') {
+          <mc-goal-sky
+            role="region"
+            [attr.aria-label]="t('goals.wall.skyAria')"
+            [goals]="goals()"
+            [dimmed]="dimmed()"
+            [selectedId]="selected()?.goal?.id ?? null"
+            (chosen)="choose($event)"
+            (opened)="open($event)"
+            (stepToggled)="onStep($event.goalId, $event.stepId)"
+            (moved)="onMoved($event.goalId, $event.center)"
+          />
+        } @else {
+          <mc-goal-cards
+            [goals]="matching()"
+            [focusedId]="cursor.focusedId()"
+            [selectedId]="showPanel() ? (selected()?.goal?.id ?? null) : null"
+            (chosen)="choose($event)"
+          />
         }
       </div>
-      @if (hasFilter() && allDim()) {
-        <div class="sky-empty">
-          <p>{{ t('goals.wall.noMatch') }}</p>
-          <button type="button" class="clear mc-hover-wiggle" (click)="onClearFilters()">
-            <mc-icon name="x" />
-            <span>{{ t('goals.wall.filtersClear') }}</span>
-          </button>
-        </div>
+      @if (showPanel() && selected(); as view) {
+        <mc-goal-panel
+          class="panel"
+          data-tutorial="goal-panel"
+          [view]="view"
+          [today]="today()"
+          (edit)="actions.edit(view.goal.id, $event)"
+          (opened)="open(view.goal.id)"
+          (removed)="actions.remove(view.goal.id)"
+        />
       }
-    </div>
-  }
-</section>
+    }
+  </div>
+</div>

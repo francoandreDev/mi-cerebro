@@ -1,0 +1,109 @@
+<form (submit)="onSubmit($event)">
+  <header>
+    <h2 class="mc-section-title">{{ i18n.t('today.reminders.detail') }}</h2>
+    <button
+      type="button"
+      class="mc-btn mc-btn--quiet mc-btn--icon"
+      [attr.aria-label]="i18n.t('common.close')"
+      (click)="dismiss.emit()"
+    >
+      <mc-icon name="x" />
+    </button>
+  </header>
+
+  <label class="field">
+    <span>{{ i18n.t('today.reminders.title.label') }}</span>
+    <input
+      #title
+      type="text"
+      autocomplete="off"
+      [value]="draft().title"
+      [disabled]="row().sourced"
+      (input)="patch({ title: title.value })"
+    />
+  </label>
+  <label class="field">
+    <span>{{ i18n.t('today.reminders.due') }}</span>
+    <input
+      #due
+      type="datetime-local"
+      [value]="draft().dueAt"
+      [disabled]="row().sourced"
+      (input)="patch({ dueAt: due.value })"
+    />
+  </label>
+  <label class="field" data-tutorial="reminder-note">
+    <span>{{ i18n.t('reminders.noteLabel') }}</span>
+    <textarea
+      #note
+      rows="2"
+      [value]="draft().note"
+      [placeholder]="i18n.t('reminders.notePlaceholder')"
+      (input)="patch({ note: note.value })"
+    ></textarea>
+  </label>
+  <div class="repeat" data-tutorial="reminder-recurrence">
+    <label class="field">
+      <span>{{ i18n.t('today.reminders.repeat') }}</span>
+      <select #unit (change)="setUnit(unit.value)">
+        @for (option of units; track option.value) {
+          <option [value]="option.value" [selected]="option.value === draft().unit">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (draft().unit !== 'none') {
+      <label class="field every">
+        <span>{{ i18n.t('today.reminders.repeatEvery') }}</span>
+        <input
+          #every
+          type="number"
+          min="1"
+          [value]="draft().every"
+          (change)="setEvery(every.value)"
+        />
+      </label>
+    }
+  </div>
+  <label class="check" data-tutorial="reminder-pause">
+    <input
+      #paused
+      type="checkbox"
+      [checked]="draft().paused"
+      (change)="patch({ paused: paused.checked })"
+    />
+    <span>{{ i18n.t('today.reminders.pause') }}</span>
+  </label>
+  <div class="field">
+    <span>{{ i18n.t('reminders.category.tagsLabel') }}</span>
+    <mc-tag-picker
+      [availableTags]="availableTags()"
+      [selectedIds]="draft().tags"
+      (addTag)="addTag.emit($event)"
+      (removeTag)="removeTag($event)"
+    />
+  </div>
+
+  <footer>
+    <button type="submit" class="mc-btn mc-btn--primary">{{ i18n.t('common.save') }}</button>
+    @if (!row().sourced) {
+      <button
+        type="button"
+        class="mc-btn mc-btn--quiet"
+        data-tutorial="reminder-duplicate"
+        (click)="duplicate.emit()"
+      >
+        {{ i18n.t('reminders.duplicate') }}
+      </button>
+    }
+    <button
+      type="button"
+      class="mc-btn mc-btn--quiet mc-btn--danger"
+      data-tutorial="reminder-delete"
+      (click)="remove.emit()"
+    >
+      {{ i18n.t('common.delete') }}
+    </button>
+  </footer>
+</form>

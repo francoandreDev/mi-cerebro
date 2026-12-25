@@ -35,6 +35,19 @@
   --mc-radius-md: 8px;
   --mc-radius-lg: 12px;
   --mc-radius-pill: 9999px;
+
+  /* Materials: same in both themes — a blackboard and a sheet of paper keep their color. */
+  --mc-chalk-bg: #1f2a25;
+  --mc-chalk-raised: #2b3831;
+  --mc-chalk-hover: #35443c;
+  --mc-chalk-title: #f1f3dc;
+  --mc-chalk-body: #cfd6bd;
+  --mc-chalk-line: #6f7d70;
+  --mc-chalk-mark: #f5d36a;
+  --mc-chalk-danger: #ff8078;
+  --mc-paper-bg: #f3ecdc;
+  --mc-paper-fg: #241d14;
+  --mc-paper-muted: #6b5a43;
 }
 
 // LIGHT — default fallback. Used when no data-theme attr is set
@@ -63,8 +76,8 @@
   --mc-bg-selected: #e6c6a8;
 
   --mc-fg-primary: #1f2328;
-  --mc-fg-muted: #4a5058;
-  --mc-fg-dim: #6a7079;
+  --mc-fg-muted: #3a4047;
+  --mc-fg-dim: #4a5058;
 
   --mc-border-default: #a39b89;
   --mc-border-strong: #7d7565;
@@ -78,6 +91,13 @@
   --mc-state-warning: #9a6700;
   --mc-state-success: #1a7f37;
   --mc-state-info: #0969da;
+
+  // why: the state colors are tuned for fills and borders; as small text over the
+  //      light surfaces they fall under 4.5:1, so text uses these instead.
+  --mc-accent-text: color-mix(in srgb, var(--mc-accent-primary) 62%, #000);
+  --mc-danger-text: #86101c;
+  --mc-warning-text: #5c3d00;
+  --mc-success-text: #0c4a1f;
 
   --mc-focus-ring: rgb(196 70 22 / 0.4);
 
@@ -137,6 +157,11 @@
     --mc-state-success: #3fb950;
     --mc-state-info: #58a6ff;
 
+    --mc-accent-text: var(--mc-accent-primary);
+    --mc-danger-text: #ff8078;
+    --mc-warning-text: #e3b341;
+    --mc-success-text: #56d364;
+
     --mc-focus-ring: rgb(255 122 69 / 0.6);
 
     --mc-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.2);
@@ -191,6 +216,11 @@
   --mc-state-warning: #d29922;
   --mc-state-success: #3fb950;
   --mc-state-info: #58a6ff;
+
+  --mc-accent-text: var(--mc-accent-primary);
+  --mc-danger-text: #ff8078;
+  --mc-warning-text: #e3b341;
+  --mc-success-text: #56d364;
 
   --mc-focus-ring: rgb(255 122 69 / 0.6);
 

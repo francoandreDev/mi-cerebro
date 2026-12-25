@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 
 import { I18nService } from '@core/i18n/i18n.service';
@@ -157,7 +158,9 @@ export class HistoryPanoramaComponent {
       }
       const targetIdx = geo.columns.indexOf(target);
       if (targetIdx < 0) return;
-      const current = this.explorerPos();
+      // why: read without tracking. This effect writes explorerPos, so tracking
+      //      it here made it run again forever and froze the page.
+      const current = untracked(this.explorerPos);
       if (!current) {
         this.explorerPos.set({
           xPct: (target.x / (geo.width || 1)) * 100,
@@ -166,7 +169,7 @@ export class HistoryPanoramaComponent {
         });
         return;
       }
-      this.animateExplorerAlongRidge(targetIdx, geo);
+      untracked(() => this.animateExplorerAlongRidge(targetIdx, geo));
     });
   }
 

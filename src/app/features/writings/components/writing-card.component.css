@@ -1,0 +1,94 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 230px;
+  padding: 22px;
+}
+:host(:hover) {
+  border-color: var(--mc-border-strong);
+}
+h2 {
+  margin: 0;
+  font: 600 24px / 1.15 var(--mc-font-serif);
+}
+.open {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--mc-fg-primary);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+/* why: the whole card opens the writing with one button; "delete" sits above it. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.open:focus-visible::after {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: 2px;
+}
+p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mc-fg-muted);
+  font: 17px / 1.5 var(--mc-font-serif);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+time {
+  text-transform: lowercase;
+}
+.delete {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--mc-bg-elevated);
+  color: var(--mc-fg-muted);
+}
+.delete:hover {
+  color: var(--mc-danger-text);
+}
+@media (hover: hover) {
+  .delete {
+    display: grid;
+    opacity: 0;
+  }
+  :host(:hover) .delete,
+  .delete:focus-visible {
+    opacity: 1;
+  }
+}
+@media (max-width: 640px) {
+  :host {
+    min-height: 0;
+    padding: 18px;
+  }
+}

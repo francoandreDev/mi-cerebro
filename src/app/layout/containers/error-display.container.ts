@@ -22,12 +22,18 @@ import { ErrorToastComponent } from '../components/error-toast.component';
   styles: `
     .toasts {
       position: fixed;
-      bottom: var(--mc-space-4);
+      bottom: calc(var(--mc-bottom-nav-h, 0px) + var(--mc-mini-player-h, 0px) + var(--mc-space-4));
       right: var(--mc-space-4);
       display: flex;
       flex-direction: column;
       gap: var(--mc-space-2);
       z-index: 999;
+    }
+    @media (max-width: 640px) {
+      .toasts {
+        left: var(--mc-space-3);
+        right: var(--mc-space-3);
+      }
     }
   `,
 })

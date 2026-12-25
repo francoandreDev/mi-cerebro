@@ -3,18 +3,15 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: el bookmark del editor es un pin que aparece al pasar el mouse
-//      sobre CUALQUIER párrafo (`bookmark-pin.ext.ts`, TipTap decoration)
-//      — no hay "el" bloque correcto para practicar el gesto, así que va
-//      como mención de existencia sin `action` (§8.85 2b), anclada al
-//      pane del editor (ya usado por el flujo `books`).
+// why: the bookmark pin shows up on whichever paragraph the mouse is over: there is no
+//      single element to point at, so that step only tells about it.
 export const BOOKS_TTS_TUTORIAL: TutorialDefinition = {
   id: 'books-tts',
   pageId: 'books',
   labelKey: 'books.tutorial.flow.tts',
   steps: [
     {
-      anchorSelector: '[data-tutorial="books-editor-tts"]',
+      anchorSelector: '[data-tutorial="books-reader-pane"]',
       titleKey: 'books.tutorial.tts.toggle.title',
       bodyKey: 'books.tutorial.tts.toggle.body',
       action: { event: 'keydown', key: 'r', ctrlOrMeta: true, altKey: true, icon: 'play' },
@@ -23,8 +20,8 @@ export const BOOKS_TTS_TUTORIAL: TutorialDefinition = {
       anchorSelector: '[data-tutorial="books-editor-tts"]',
       titleKey: 'books.tutorial.tts.controls.title',
       bodyKey: 'books.tutorial.tts.controls.body',
-      action: { event: 'click', icon: 'faders-horizontal' },
-      moreDetail: { bodyKey: 'books.tutorial.tts.controls.moreDetail' },
+      action: { event: 'click', icon: 'speaker-high' },
+      skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="books-reader-pane"]',
@@ -32,10 +29,11 @@ export const BOOKS_TTS_TUTORIAL: TutorialDefinition = {
       bodyKey: 'books.tutorial.tts.bookmark.body',
     },
     {
-      anchorSelector: '[data-tutorial="books-reader-export"]',
+      anchorSelector: '[data-tutorial="editor-more"]',
       titleKey: 'books.tutorial.tts.export.title',
       bodyKey: 'books.tutorial.tts.export.body',
       action: { event: 'click', icon: 'download-simple' },
+      placement: 'left',
     },
   ],
 };

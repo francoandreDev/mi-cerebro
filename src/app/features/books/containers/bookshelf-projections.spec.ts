@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
-import { sortNamedFoldersPinnedFirst, toCatalogShelves } from './bookshelf-projections';
+import type { BookSummary } from '../models/book.types';
+import {
+  buildShelves,
+  chapterHits,
+  filterBooks,
+  folderLabel,
+  isInsideFolder,
+  sortNamedFoldersPinnedFirst,
+} from './bookshelf-projections';
 
 const shelf = (folder: string) => ({ folder, books: [] as never[] });
+const book = (id: string, folder: string, title: string, chapters: string[] = []): BookSummary =>
+  ({
+    id,
+    folder,
+    title,
+    chapters: chapters.map((t) => ({ id: `${id}-${t}`, title: t, words: 1 })),
+  }) as unknown as BookSummary;
+
+const BOOKS = [
+  book('a', '', 'Cuaderno de Bolonia', ['Llegada', 'Los pórticos']),
+  book('b', 'novelas', 'El faro apagado', ['Domingo']),
+  book('c', 'novelas/cortas', 'Verano corto'),
+];
 
 describe('sortNamedFoldersPinnedFirst', () => {
   it('keeps alphabetical order when nothing is pinned', () => {
@@ -28,16 +49,41 @@ describe('sortNamedFoldersPinnedFirst', () => {
   });
 });
 
-describe('toCatalogShelves', () => {
-  it('marks shelves as pinned per the given set', () => {
-    const out = toCatalogShelves(
-      [shelf('Ensayos'), shelf('Poesía')],
-      (f) => f,
-      new Set(['Poesía']),
+describe('buildShelves', () => {
+  it('puts the unshelved books first and keeps empty folders as shelves', () => {
+    const out = buildShelves(
+      BOOKS,
+      ['estudio', 'novelas', 'novelas/cortas'],
+      new Set(['novelas']),
+      'Sin estante',
     );
-    expect(out).toEqual([
-      { folder: 'Ensayos', label: 'Ensayos', books: [], pinned: false },
-      { folder: 'Poesía', label: 'Poesía', books: [], pinned: true },
+    expect(out.map((s) => [s.label, s.books.length, s.pinned])).toEqual([
+      ['Sin estante', 1, false],
+      ['Novelas', 1, true],
+      ['Estudio', 0, false],
+      ['Novelas / Cortas', 1, false],
     ]);
+  });
+});
+
+describe('search', () => {
+  it('finds a book by its title or by a chapter, ignoring accents', () => {
+    expect(filterBooks(BOOKS, 'FARO').map((b) => b.id)).toEqual(['b']);
+    expect(filterBooks(BOOKS, 'porticos').map((b) => b.id)).toEqual(['a']);
+    expect(filterBooks(BOOKS, '  ')).toHaveLength(3);
+  });
+
+  it('lists the matching chapters with their book', () => {
+    const hits = chapterHits(BOOKS, 'pórt');
+    expect(hits.map((h) => [h.book.id, h.chapter.title])).toEqual([['a', 'Los pórticos']]);
+    expect(chapterHits(BOOKS, '')).toEqual([]);
+  });
+});
+
+describe('folders', () => {
+  it('labels nested folders and tells which ones hang from another', () => {
+    expect(folderLabel('novelas/cortas', '-')).toBe('Novelas / Cortas');
+    expect(isInsideFolder('novelas/cortas', 'novelas')).toBe(true);
+    expect(isInsideFolder('novelas-viejas', 'novelas')).toBe(false);
   });
 });

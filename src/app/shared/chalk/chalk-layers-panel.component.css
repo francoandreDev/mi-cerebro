@@ -165,5 +165,5 @@ h3 {
   cursor: not-allowed;
 }
 .icon.danger:hover {
-  color: var(--mc-danger, #d04a4a);
+  color: var(--mc-danger-text);
 }

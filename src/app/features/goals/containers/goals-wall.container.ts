@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -10,68 +11,58 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { ErrorService } from '@core/errors/error.service';
-import { withReauthIfNeeded } from '@core/errors/with-reauth';
 import { handleCreateFolder, openFolderActionDialog } from '@core/folders/folder-crud';
 import { FoldersService } from '@core/folders/folders.service';
-import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { entitySlugSegment } from '@core/routing/entity-slug';
 import { SettingsService } from '@core/settings/settings.service';
-import type { Tag } from '@core/tags/tag.types';
 import { TagsService } from '@core/tags/tags.service';
-import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
 import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { FolderActionDialogController } from '@shared/folder-action-dialog/folder-action-dialog.controller';
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
 import { IconComponent } from '@shared/icon/icon.component';
-import { TagChipComponent } from '@shared/tags/tag-chip.component';
-import { RowNavController } from '@shared/utils/row-nav.controller';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
+import { FilterPanelComponent } from '@shared/ui/filter-panel.component';
+import { PageHeaderComponent } from '@shared/ui/page-header.component';
+import { SegmentedComponent } from '@shared/ui/segmented.component';
+import { TextFieldComponent } from '@shared/ui/text-field.component';
 import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
+import { RowNavController } from '@shared/utils/row-nav.controller';
 
-import { GoalPeekOverlayComponent } from '../components/goal-peek-overlay.component';
-import type { GoalSummary } from '../models/goal.types';
+import { GoalCardsComponent } from '../components/goal-cards.component';
+import { GoalPanelComponent } from '../components/goal-panel.component';
+import { GoalSkyComponent } from '../components/goal-sky.component';
+import type { Point } from '../models/goal-layout';
+import { type GoalView, byDeadline, goalView } from '../models/goal-view';
 import { GoalsService } from '../services/goals.service';
-import { GoalPeekController } from './goal-peek.controller';
+import { GoalWallActions } from './goal-wall.actions';
 import { registerGoalsFoldersTutorial } from './goals-folders.tutorial';
+import { type GoalViewMode, isPhone, readView, saveView } from './goals-wall.prefs';
 import { registerGoalsTutorial } from './goals.tutorial';
-import {
-  buildConstellationLinks,
-  buildStars,
-  constellationCenter,
-  normTitle,
-  type StarVm,
-} from './goal-wall-layout.utils';
 
-const VIEW_KEY = 'mc.goals.wall.viewMode';
-type ViewMode = 'wall' | 'list';
-const readView = (): ViewMode => {
-  try {
-    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'wall';
-  } catch {
-    return 'wall';
-  }
-};
-const persistView = (v: ViewMode): void => {
-  try {
-    localStorage.setItem(VIEW_KEY, v);
-  } catch {
-    /* ignore quota */
-  }
-};
+// Room for the sky or the list with the panel at its side; below it the panel wraps.
+const SIDE_BY_SIDE = 720;
+
+const norm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 @Component({
   selector: 'mc-goals-wall',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ConfirmDialogComponent,
-    IconComponent,
-    TagChipComponent,
-    GoalPeekOverlayComponent,
-    FolderBreadcrumbComponent,
+    EmptyStateComponent,
+    FilterPanelComponent,
     FolderActionDialogComponent,
+    FolderBreadcrumbComponent,
+    GoalCardsComponent,
+    GoalPanelComponent,
+    GoalSkyComponent,
+    IconComponent,
+    PageHeaderComponent,
+    SegmentedComponent,
+    TextFieldComponent,
   ],
   templateUrl: './goals-wall.container.html',
   styleUrl: './goals-wall.container.css',
@@ -79,21 +70,92 @@ const persistView = (v: ViewMode): void => {
 export class GoalsWallContainer {
   private readonly goalsService = inject(GoalsService);
   private readonly tagsService = inject(TagsService);
-  private readonly workspace = inject(WorkspaceService);
   private readonly foldersService = inject(FoldersService);
+  private readonly settings = inject(SettingsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly errors = inject(ErrorService);
   private readonly i18n = inject(I18nService);
-  private readonly settings = inject(SettingsService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  protected readonly actions = new GoalWallActions();
+  protected readonly folderDialog = new FolderActionDialogController();
+
+  protected readonly draft = signal('');
+  protected readonly query = signal('');
+  protected readonly activeTagIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly hideCompleted = signal(false);
+  protected readonly filtersOpen = signal(false);
+  protected readonly viewMode = signal<GoalViewMode>(readView());
+  protected readonly phone = isPhone();
+  protected readonly wide = signal(true);
+  protected readonly views = computed(() => [
+    { value: 'sky', label: this.t('goals.view.sky') },
+    { value: 'list', label: this.t('goals.view.list') },
+  ]);
+
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  protected readonly folder = computed(() => this.params().get('folder') ?? '');
+  protected readonly folders = this.goalsService.folders;
+  // why: without folders the trail would only say "Raíz"; it stays inside the options
+  //      until there is something to navigate.
+  protected readonly showFolders = computed(
+    () => this.filtersOpen() || this.folder() !== '' || this.folders().length > 0,
+  );
+
+  protected readonly usedTags = computed(() => {
+    const used = new Set(this.goalsService.summaries().flatMap((s) => s.tags));
+    return this.tagsService.tags().filter((t) => used.has(t.id));
+  });
+  protected readonly hasFilter = computed(
+    () => this.query().trim() !== '' || this.activeTagIds().size > 0 || this.hideCompleted(),
+  );
+
+  protected readonly goals = computed<readonly GoalView[]>(() => {
+    const clock = {
+      now: new Date(),
+      timezone: this.settings.timezone(),
+      dormantDays: this.settings.state().goals.dormantThresholdDays,
+    };
+    return this.goalsService
+      .summaries()
+      .filter((s) => s.folder === this.folder())
+      .sort(byDeadline)
+      .map((s) => goalView(s, clock, (key, params) => this.i18n.t(key, params)));
+  });
+  protected readonly matching = computed(() => {
+    const q = norm(this.query().trim());
+    const tags = this.activeTagIds();
+    return this.goals().filter(
+      ({ goal }) =>
+        norm(goal.title).includes(q) &&
+        (tags.size === 0 || goal.tags.some((id) => tags.has(id))) &&
+        !(this.hideCompleted() && goal.completed),
+    );
+  });
+  protected readonly dimmed = computed(() => {
+    const shown = new Set(this.matching().map((v) => v.goal.id));
+    return new Set(this.goals().flatMap((v) => (shown.has(v.goal.id) ? [] : [v.goal.id])));
+  });
+
+  private readonly picked = signal<string | null>(null);
+  protected readonly selected = computed(
+    () => this.goals().find((v) => v.goal.id === this.picked()) ?? this.matching()[0] ?? null,
+  );
+  // why: a panel that wrapped under the whole list would open off-screen; there a goal
+  //      opens its page instead.
+  protected readonly showPanel = computed(() => this.wide() || this.viewMode() === 'sky');
+  protected readonly today = computed(() =>
+    new Date().toLocaleDateString('sv-SE', { timeZone: this.settings.timezone() }),
+  );
 
   private readonly rowNav = new RowNavController(
     {
-      rowIds: () => this.listGoals().map((g) => g.id),
-      onToggle: (id) => void this.toggleCompleted(id),
-      onOpen: (id) => void this.openGoal(id),
-      onDelete: (id) => this.removeGoal(id),
+      rowIds: () => this.matching().map((v) => v.goal.id),
+      onToggle: (id) => void this.actions.edit(id, (g) => ({ ...g, completed: !g.completed })),
+      onOpen: (id) => this.open(id),
+      onDelete: (id) => this.actions.remove(id),
     },
     {
       next: 'goals.shortcuts.next',
@@ -105,290 +167,74 @@ export class GoalsWallContainer {
     'goals',
   );
   protected readonly cursor = this.rowNav.cursor;
-  protected readonly viewMode = signal<ViewMode>(readView());
 
   constructor() {
     registerGoalsTutorial();
-    registerQuickAddShortcut('goals');
     registerGoalsFoldersTutorial();
-    const unregister = this.rowNav.register();
-    this.destroyRef.onDestroy(unregister);
+    registerQuickAddShortcut('goals');
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(this.rowNav.register());
     effect(() => {
       const id = this.cursor.focusedId();
       if (!id) return;
-      queueMicrotask(() => {
-        document
-          .querySelector(`[data-goal-row="${CSS.escape(id)}"]`)
-          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      });
+      this.picked.set(id);
+      queueMicrotask(() =>
+        this.host
+          .querySelector(`[data-goal-id="${CSS.escape(id)}"]`)
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      );
     });
-  }
-
-  protected readonly tags = this.tagsService.tags;
-  protected readonly summaries = this.goalsService.summaries;
-  protected readonly query = signal<string>('');
-
-  private readonly params = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
-  protected readonly currentFolder = computed(() => this.params().get('folder') ?? '');
-  protected readonly allFolders = this.goalsService.folders;
-
-  private readonly inCurrentFolder = computed<readonly GoalSummary[]>(() =>
-    this.summaries().filter((s) => s.folder === this.currentFolder()),
-  );
-  protected readonly activeTagIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly hideCompleted = signal<boolean>(false);
-  protected readonly creating = signal<boolean>(false);
-  protected readonly newTitle = signal<string>('');
-
-  protected readonly today = signal<string>(new Date().toISOString().slice(0, 10));
-
-  // why: §13 — 1er click sobre cualquier estrella de una constelación enfoca
-  //      la meta y abre un peek con título/plazo/progreso/prioridad editables.
-  //      Sólo cuando la meta ya está enfocada, un 2do click hace el toggle
-  //      del step (o navega si es solitaria). Click fuera/Esc cierra el peek.
-  //      Extraído a GoalPeekController (§4.4 límite duro de 300 líneas).
-  protected readonly confirm = new ConfirmController();
-  protected readonly folderActionDialog = new FolderActionDialogController();
-  protected readonly peek = new GoalPeekController(this.goalsService.summaries, (title, onAccept) =>
-    this.confirm.ask(
-      {
-        title: this.t('goals.confirm.delete.title'),
-        message: this.t('goals.deleteConfirm').replace(
-          '{title}',
-          title || this.t('goals.untitledTitle'),
-        ),
-        confirmLabel: this.t('goals.confirm.delete.confirm'),
-        cancelLabel: this.t('goals.confirm.cancel'),
-        tone: 'danger',
-      },
-      onAccept,
-    ),
-  );
-  // why: drag de constelación entera en el wall. dragCenter es el centro
-  //      en vivo durante el arrastre; se persiste en `goal.wallCenter` al soltar.
-  protected readonly dragCenter = signal<{ goalId: string; x: number; y: number } | null>(null);
-  private dragRef: {
-    id: string;
-    ox: number;
-    oy: number;
-    sx: number;
-    sy: number;
-    w: number;
-    h: number;
-    moved: boolean;
-  } | null = null;
-
-  private centerOf(s: { id: string; wallCenter?: { x: number; y: number } }): {
-    cx: number;
-    cy: number;
-  } {
-    const d = this.dragCenter();
-    if (d && d.goalId === s.id) return { cx: d.x, cy: d.y };
-    if (s.wallCenter) return { cx: s.wallCenter.x, cy: s.wallCenter.y };
-    return constellationCenter(s.id);
-  }
-
-  protected readonly peekAnchor = computed<{ x: number; y: number } | null>(() => {
-    const s = this.peek.summary();
-    if (!s) return null;
-    const { cx, cy } = this.centerOf(s);
-    return { x: cx, y: cy };
-  });
-
-  protected readonly untitledLabel = computed(() => this.t('goals.untitledTitle'));
-
-  protected readonly availableTags = computed<readonly Tag[]>(() => {
-    const used = new Set<string>();
-    for (const s of this.summaries()) for (const id of s.tags) used.add(id);
-    return this.tags().filter((t) => used.has(t.id));
-  });
-
-  protected readonly empty = computed(() => this.inCurrentFolder().length === 0);
-
-  protected readonly hasFilter = computed(
-    () => this.query().trim() !== '' || this.activeTagIds().size > 0 || this.hideCompleted(),
-  );
-
-  protected readonly stars = computed<readonly StarVm[]>(() =>
-    buildStars(
-      this.inCurrentFolder(),
-      { query: this.query(), tagIds: this.activeTagIds(), hideCompleted: this.hideCompleted() },
-      this.today(),
-      (goal) => this.centerOf(goal),
-      { untitled: this.untitledLabel(), stepPlaceholder: this.t('goals.steps.placeholder') },
-      this.settings.state().goals.dormantThresholdDays,
-      Date.now(),
-    ),
-  );
-
-  protected readonly links = computed(() => buildConstellationLinks(this.stars()));
-
-  // why: J/K cursor + list-mode order — `summaries()` is already sorted by
-  //      GoalsService's comparator (not-completed first, then
-  //      GoalSummary.position), the same order the service maintains for
-  //      the entity tree — mirrors it instead of inventing a wall-specific
-  //      one (see docs/deferred/reminders-goals.md).
-  protected readonly listGoals = computed<readonly GoalSummary[]>(() => {
-    const q = normTitle(this.query().trim());
-    const tagIds = this.activeTagIds();
-    const hideCompleted = this.hideCompleted();
-    return this.inCurrentFolder().filter((g) => {
-      if (q && !normTitle(g.title).includes(q)) return false;
-      if (tagIds.size > 0 && !g.tags.some((id) => tagIds.has(id))) return false;
-      if (hideCompleted && g.completed) return false;
-      return true;
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) this.wide.set(entry.contentRect.width - 56 >= SIDE_BY_SIDE);
     });
-  });
-
-  protected readonly allDim = computed(
-    () => this.stars().length > 0 && this.stars().every((s) => s.dim),
-  );
+    observer.observe(this.host);
+    destroyRef.onDestroy(() => observer.disconnect());
+  }
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
   }
 
-  protected onStarDown(star: StarVm, ev: PointerEvent): void {
-    if (ev.button !== 0) return;
-    const t = ev.currentTarget as Element;
-    t.setPointerCapture(ev.pointerId);
-    const canvas = t.closest('.sky-canvas') as HTMLElement | null;
-    const r = (canvas ?? document.body).getBoundingClientRect();
-    const goal = this.summaries().find((s) => s.id === star.goalId);
-    const { cx, cy } = this.centerOf(goal ?? { id: star.goalId });
-    this.dragRef = {
-      id: star.goalId,
-      ox: cx,
-      oy: cy,
-      sx: ev.clientX,
-      sy: ev.clientY,
-      w: r.width,
-      h: r.height,
-      moved: false,
-    };
+  protected async onCreate(raw: string): Promise<void> {
+    const id = await this.actions.create(raw, this.folder());
+    if (!id) return;
+    this.draft.set('');
+    this.choose(id);
   }
-  protected onStarMove(ev: PointerEvent): void {
-    const d = this.dragRef;
-    if (!d) return;
-    const dx = ev.clientX - d.sx,
-      dy = ev.clientY - d.sy;
-    if (!d.moved && Math.hypot(dx, dy) < 5) return;
-    d.moved = true;
-    this.dragCenter.set({
-      goalId: d.id,
-      x: Math.max(8, Math.min(92, d.ox + (dx / d.w) * 100)),
-      y: Math.max(8, Math.min(92, d.oy + (dy / d.h) * 100)),
-    });
+  protected choose(id: string): void {
+    if (this.showPanel()) this.picked.set(id);
+    else this.open(id);
   }
-  protected async onStarUp(star: StarVm, ev: PointerEvent): Promise<void> {
-    const d = this.dragRef;
-    if (!d || d.id !== star.goalId) return;
-    const pos = this.dragCenter();
-    this.dragRef = null;
-    this.dragCenter.set(null);
-    if (d.moved && pos) {
-      try {
-        await this.workspace.ensureWritable();
-        await this.goalsService.patch(star.goalId, { wallCenter: { x: pos.x, y: pos.y } });
-      } catch (e) {
-        this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
-      }
-      return;
-    }
-    await this.onStarTap(star, ev);
+  protected open(id: string): void {
+    const title = this.goalsService.summaries().find((s) => s.id === id)?.title ?? '';
+    void this.router.navigate(['/goals', entitySlugSegment(title, id)]);
   }
-  private async onStarTap(star: StarVm, ev: PointerEvent): Promise<void> {
-    if (ev.shiftKey) {
-      this.peek.close();
-      await this.router.navigate([
-        '/goals',
-        entitySlugSegment(this.goalTitle(star.goalId), star.goalId),
-      ]);
-      return;
-    }
-    if (this.peek.goalId() !== star.goalId) {
-      this.peek.open(star.goalId);
-      return;
-    }
-    if (star.stepId === null) {
-      this.peek.close();
-      await this.router.navigate([
-        '/goals',
-        entitySlugSegment(this.goalTitle(star.goalId), star.goalId),
-      ]);
-      return;
-    }
-    try {
-      await this.workspace.ensureWritable();
-      await this.goalsService.toggleStep(star.goalId, star.stepId);
-    } catch (e) {
-      this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
-    }
+  protected onStep(goalId: string, stepId: string): void {
+    void this.actions.edit(goalId, (g) => ({
+      ...g,
+      steps: g.steps.map((s) => (s.id === stepId ? { ...s, done: !s.done } : s)),
+    }));
+  }
+  protected onMoved(goalId: string, wallCenter: Point): void {
+    void this.actions.edit(goalId, (g) => ({ ...g, wallCenter }));
   }
 
-  private goalTitle(id: string): string {
-    return this.summaries().find((s) => s.id === id)?.title ?? '';
+  protected setView(mode: string): void {
+    this.viewMode.set(mode === 'list' ? 'list' : 'sky');
+    saveView(this.viewMode());
   }
-
-  protected onQueryInput(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
-  }
-  protected onClearQuery(): void {
-    this.query.set('');
-  }
-  protected onToggleTag(id: string): void {
+  protected toggleTag(id: string): void {
     this.activeTagIds.update((set) => {
       const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
   }
-  protected onToggleHideCompleted(): void {
-    this.hideCompleted.update((v) => !v);
-  }
-  protected onClearFilters(): void {
+  protected clearFilters(): void {
     this.query.set('');
     this.activeTagIds.set(new Set());
     this.hideCompleted.set(false);
-  }
-  protected isTagActive(id: string): boolean {
-    return this.activeTagIds().has(id);
-  }
-  protected onNewTitleInput(event: Event): void {
-    this.newTitle.set((event.target as HTMLInputElement).value);
-  }
-
-  protected async onCreateSubmit(event: Event): Promise<void> {
-    event.preventDefault();
-    if (this.creating()) return;
-    const title = this.newTitle().trim();
-    if (!title) return;
-    this.creating.set(true);
-    try {
-      await this.workspace.ensureWritable();
-      const goal = await this.goalsService.create(title, this.currentFolder());
-      this.newTitle.set('');
-      await this.router.navigate(['/goals', entitySlugSegment(goal.title, goal.id)]);
-    } catch (e) {
-      this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
-    } finally {
-      this.creating.set(false);
-    }
-  }
-
-  protected ariaLabelFor(star: StarVm): string {
-    const dormantSuffix = star.dormant ? ` · ${this.t('goals.wall.dormantBadge')}` : '';
-    if (star.stepId === null)
-      return this.t('goals.wall.openAria').replace('{title}', star.goalTitle) + dormantSuffix;
-    const key: TranslationKey = star.done
-      ? 'goals.wall.toggleStepUndone'
-      : 'goals.wall.toggleStepDone';
-    return (
-      this.t(key).replace('{step}', star.title).replace('{goal}', star.goalTitle) + dormantSuffix
-    );
   }
 
   protected onFolderNavigate(path: string): void {
@@ -398,70 +244,19 @@ export class GoalsWallContainer {
       queryParamsHandling: 'merge',
     });
   }
-
-  protected onCreateSubfolder(): void {
+  protected onCreateFolder(): void {
     handleCreateFolder(
       'goal',
       this.foldersService,
       this.i18n,
-      this.folderActionDialog,
-      (e) => this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize())),
-      this.currentFolder(),
+      this.folderDialog,
+      (e) => this.actions.report(e),
+      this.folder(),
     );
   }
-
   protected onManageFolder(path: string): void {
-    openFolderActionDialog(
-      `goal:${path}`,
-      this.foldersService,
-      this.i18n,
-      this.folderActionDialog,
-      (e) => this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize())),
-    );
-  }
-
-  protected onToggleViewMode(): void {
-    const next: ViewMode = this.viewMode() === 'wall' ? 'list' : 'wall';
-    this.viewMode.set(next);
-    persistView(next);
-  }
-
-  protected async openGoal(id: string): Promise<void> {
-    await this.router.navigate(['/goals', entitySlugSegment(this.goalTitle(id), id)]);
-  }
-
-  protected async toggleCompleted(id: string): Promise<void> {
-    const summary = this.summaries().find((s) => s.id === id);
-    if (!summary) return;
-    try {
-      await this.workspace.ensureWritable();
-      await this.goalsService.patch(id, { completed: !summary.completed });
-    } catch (e) {
-      this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
-    }
-  }
-
-  protected removeGoal(id: string): void {
-    const title = this.goalTitle(id);
-    this.confirm.ask(
-      {
-        title: this.t('goals.confirm.delete.title'),
-        message: this.t('goals.deleteConfirm').replace(
-          '{title}',
-          title || this.t('goals.untitledTitle'),
-        ),
-        confirmLabel: this.t('goals.confirm.delete.confirm'),
-        cancelLabel: this.t('goals.confirm.cancel'),
-        tone: 'danger',
-      },
-      async () => {
-        try {
-          await this.workspace.ensureWritable();
-          await this.goalsService.deleteToTrash(id);
-        } catch (e) {
-          this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
-        }
-      },
+    openFolderActionDialog(`goal:${path}`, this.foldersService, this.i18n, this.folderDialog, (e) =>
+      this.actions.report(e),
     );
   }
 }

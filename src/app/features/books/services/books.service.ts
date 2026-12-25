@@ -23,6 +23,7 @@ import { WritingStatsService } from '@core/writing-stats/writing-stats.service';
 import { toSlug, withSuffix } from '@shared/utils/slug';
 import { countWords } from '@shared/utils/word-count';
 
+import { numberPages } from './book-pages';
 import { buildChapterPreview } from './chapter-preview';
 
 import {
@@ -39,16 +40,9 @@ import {
   type BookChapterEntry,
   type BookSummary,
   type Chapter,
-  type ChapterImageRef,
-  type ChapterPreview,
+  type ChapterRef,
   type ChapterSummary,
 } from '../models/book.types';
-
-// why: estimación de páginas para capítulos que nunca pasaron por el editor.
-//      250 palabras/página es el estándar de libros impresos (folio).
-const PAGES_PER_WORD_DIVISOR = 250;
-const estimatePageCount = (words: number): number =>
-  Math.max(1, Math.ceil(words / PAGES_PER_WORD_DIVISOR));
 
 const TRASH_DIR = '.mi-cerebro';
 const TRASH_SUBDIR = 'trash';
@@ -70,7 +64,9 @@ export class BooksService {
   private readonly errors = inject(ErrorService);
 
   private readonly idToLoc = new Map<string, BookLocation>();
-  private readonly chapterCountById = new Map<string, number>();
+  // why: titles and word counts already read by the boot walk — the shelf needs
+  //      them (search by chapter, "seguir leyendo", list) without more disk reads.
+  private readonly chapterRefs = new Map<string, readonly ChapterRef[]>();
   private readonly summariesSignal = signal<readonly BookSummary[]>([]);
   readonly summaries = this.summariesSignal.asReadonly();
   private readonly foldersSignal = signal<readonly string[]>([]);
@@ -140,7 +136,7 @@ export class BooksService {
   async refresh(): Promise<readonly BookSummary[]> {
     const root = await this.booksDir();
     this.idToLoc.clear();
-    this.chapterCountById.clear();
+    this.chapterRefs.clear();
     const summaries: BookSummary[] = [];
     const folders: string[] = [];
     const indexDocs: SearchDoc[] = [];
@@ -189,10 +185,8 @@ export class BooksService {
     };
     await this.fs.writeFileAtomic(bookDir, BOOK_META_FILE, JSON.stringify(book, null, 2));
     this.idToLoc.set(book.id, { folder, slug });
-    this.chapterCountById.set(book.id, 0);
-    this.summariesSignal.update((curr) =>
-      sortByPosition([...curr, this.toSummary(book, folder, 0)]),
-    );
+    this.chapterRefs.set(book.id, []);
+    this.summariesSignal.update((curr) => sortByPosition([...curr, this.toSummary(book, folder)]));
     if (folder !== '' && !this.foldersSet().has(folder)) {
       this.foldersSignal.update((curr) => [...curr, folder]);
     }
@@ -213,10 +207,9 @@ export class BooksService {
     await this.fs.writeFileAtomic(dir, BOOK_META_FILE, JSON.stringify(updated, null, 2));
     const loc = this.idToLoc.get(book.id);
     if (loc) {
-      const count = this.chapterCountById.get(book.id) ?? 0;
       this.summariesSignal.update((curr) =>
         sortByPosition(
-          curr.map((s) => (s.id === book.id ? this.toSummary(updated, loc.folder, count) : s)),
+          curr.map((s) => (s.id === book.id ? this.toSummary(updated, loc.folder) : s)),
         ),
       );
     }
@@ -259,7 +252,7 @@ export class BooksService {
       }
     }
     this.idToLoc.delete(id);
-    this.chapterCountById.delete(id);
+    this.chapterRefs.delete(id);
     this.summariesSignal.update((curr) => curr.filter((s) => s.id !== id));
     await this.search.remove(id);
     for (const ch of chapters) await this.search.remove(ch.id);
@@ -315,9 +308,9 @@ export class BooksService {
     await this.fs.writeFileAtomic(newBookDir, BOOK_META_FILE, JSON.stringify(newBook, null, 2));
 
     this.idToLoc.set(newBookId, { folder: loc.folder, slug });
-    this.chapterCountById.set(newBookId, newChapters.length);
+    this.chapterRefs.set(newBookId, newChapters.map(toChapterRef));
     this.summariesSignal.update((curr) =>
-      sortByPosition([...curr, this.toSummary(newBook, loc.folder, newChapters.length)]),
+      sortByPosition([...curr, this.toSummary(newBook, loc.folder)]),
     );
     const chapterTexts = newChapters.map((c) => `${c.title} ${extractPlainText(c.body)}`);
     await this.search.upsert(this.toSearchDoc(newBook, chapterTexts));
@@ -398,16 +391,9 @@ export class BooksService {
 
   async listChapters(bookId: string): Promise<readonly ChapterSummary[]> {
     const chaptersDir = await this.chaptersDir(bookId);
-    interface Draft {
-      readonly id: string;
-      readonly title: string;
-      readonly updatedAt: string;
-      readonly words: number;
-      readonly preview: ChapterPreview;
-      readonly pageCount: number;
-      readonly pageCountEstimated: boolean;
-      readonly image: ChapterImageRef;
-    }
+    type Draft = Omit<ChapterSummary, 'pageCount' | 'pageStart' | 'pageEnd'> & {
+      readonly measuredPages: number | null;
+    };
     const map = new Map<string, Draft>();
     const idToFile = new Map<string, string>();
     let skipped = 0;
@@ -423,7 +409,7 @@ export class BooksService {
           updatedAt: ch.updatedAt,
           words,
           preview: buildChapterPreview(plain),
-          pageCount: ch.pageCount ?? estimatePageCount(words),
+          measuredPages: ch.pageCount ?? null,
           pageCountEstimated: ch.pageCount === undefined,
           image: ch.image ?? { kind: 'auto' },
         });
@@ -444,14 +430,8 @@ export class BooksService {
       }
     }
     for (const ch of map.values()) draftsOrdered.push(ch);
-    let cursor = 1;
-    const ordered: ChapterSummary[] = draftsOrdered.map((d) => {
-      const pageStart = cursor;
-      const pageEnd = cursor + Math.max(1, d.pageCount) - 1;
-      cursor = pageEnd + 1;
-      return { ...d, pageStart, pageEnd };
-    });
-    this.chapterCountById.set(bookId, ordered.length);
+    const ordered = numberPages(draftsOrdered);
+    this.chapterRefs.set(bookId, ordered.map(toChapterRef));
     this.chapterFileCache.set(bookId, idToFile);
     return ordered;
   }
@@ -503,6 +483,7 @@ export class BooksService {
     const cache = this.chapterFileCache.get(bookId) ?? new Map<string, string>();
     cache.set(chapter.id, filename);
     this.chapterFileCache.set(bookId, cache);
+    this.chapterRefs.set(bookId, [...(this.chapterRefs.get(bookId) ?? []), toChapterRef(chapter)]);
     const book = await this.readBook(bookId);
     const updated: Book = {
       ...book,
@@ -535,6 +516,11 @@ export class BooksService {
       updatedAt: new Date().toISOString(),
     };
     await this.fs.writeFileAtomic(chaptersDir, filename, JSON.stringify(updated, null, 2));
+    const refs = this.chapterRefs.get(chapter.bookId) ?? [];
+    this.chapterRefs.set(
+      chapter.bookId,
+      refs.map((r) => (r.id === chapter.id ? toChapterRef(updated) : r)),
+    );
     const book = await this.readBook(chapter.bookId);
     const bookStats = applyWritingDelta(book.stats ?? emptyWritingStats(), delta, todayKey);
     await this.saveBook({ ...book, stats: bookStats, updatedAt: updated.updatedAt });
@@ -543,12 +529,25 @@ export class BooksService {
     return updated;
   }
 
+  // why: the measured page count is a by-product of looking at the chapter, not an
+  //      edit — it must not touch `updatedAt`, the stats or the search index.
+  async savePageCount(chapter: Chapter): Promise<void> {
+    const chaptersDir = await this.chaptersDir(chapter.bookId);
+    const filename = await this.findChapterFile(chapter.bookId, chaptersDir, chapter.id);
+    await this.fs.writeFileAtomic(chaptersDir, filename, JSON.stringify(chapter, null, 2));
+  }
+
   async removeChapter(bookId: string, chapterId: string): Promise<void> {
     const chaptersDir = await this.chaptersDir(bookId);
     const filename = await this.findChapterFile(bookId, chaptersDir, chapterId);
     await this.fs.removeEntry(chaptersDir, filename);
     const cache = this.chapterFileCache.get(bookId);
     if (cache) cache.delete(chapterId);
+    const refs = this.chapterRefs.get(bookId) ?? [];
+    this.chapterRefs.set(
+      bookId,
+      refs.filter((r) => r.id !== chapterId),
+    );
     const book = await this.readBook(bookId);
     await this.saveBook({
       ...book,
@@ -607,21 +606,22 @@ export class BooksService {
           this.idToLoc.set(book.id, { folder, slug: name });
           booksById.set(book.id, book);
           const chaptersDir = await this.fs.getOrCreateDir(sub, CHAPTERS_DIR);
-          let count = 0;
+          const refs: ChapterRef[] = [];
           const chTexts: string[] = [];
           for await (const fn of this.fs.listFiles(chaptersDir, CHAPTER_FILE_SUFFIX)) {
             try {
               const chRaw = await this.fs.readJson<Chapter>(chaptersDir, fn);
               const ch = await this.migrations.migrate<Chapter>(BOOK_KIND, chRaw);
-              count++;
-              chTexts.push(`${ch.title} ${extractPlainText(ch.body)}`);
+              const text = extractPlainText(ch.body);
+              refs.push({ id: ch.id, title: ch.title, words: countWords(text) });
+              chTexts.push(`${ch.title} ${text}`);
               indexDocs.push(this.toChapterSearchDoc(ch));
             } catch {
               skipped.count++;
             }
           }
-          this.chapterCountById.set(book.id, count);
-          summaries.push(this.toSummary(book, folder, count));
+          this.chapterRefs.set(book.id, refs);
+          summaries.push(this.toSummary(book, folder));
           indexDocs.push(this.toSearchDoc(book, chTexts));
         } catch (cause) {
           skipped.count++;
@@ -778,19 +778,23 @@ export class BooksService {
     throw new AppError(ERROR_CODES.FS_001, { severity: 'error' });
   }
 
-  private toSummary(book: Book, folder: string, chapterCount: number): BookSummary {
+  private toSummary(book: Book, folder: string): BookSummary {
+    const chapters = inReadingOrder(this.chapterRefs.get(book.id) ?? [], book.order);
+    const bookmark = book.bookmark;
     return {
       id: book.id,
       title: book.title,
       updatedAt: book.updatedAt,
       tags: book.tags,
       folder,
-      chapterCount,
+      chapterCount: chapters.length,
       position: book.position ?? '',
       cover: book.cover ?? { kind: 'auto' },
       back: book.back ?? { kind: 'auto' },
       accent: book.accent ?? null,
       subtitle: book.subtitle ?? '',
+      chapters,
+      bookmark: bookmark && chapters.some((c) => c.id === bookmark.chapterId) ? bookmark : null,
     };
   }
 
@@ -825,6 +829,21 @@ export class BooksService {
     return tagIds.filter((id) => this.tags.byId(id) !== undefined);
   }
 }
+
+const toChapterRef = (ch: Chapter | ChapterSummary): ChapterRef => ({
+  id: ch.id,
+  title: ch.title,
+  words: ch.words ?? 0,
+});
+
+const inReadingOrder = (
+  refs: readonly ChapterRef[],
+  order: readonly string[],
+): readonly ChapterRef[] => {
+  const byId = new Map(refs.map((r) => [r.id, r] as const));
+  const listed = order.flatMap((id) => byId.get(id) ?? []);
+  return [...listed, ...refs.filter((r) => !order.includes(r.id))];
+};
 
 const compareLegacy = (a: BookSummary, b: BookSummary): number =>
   b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);

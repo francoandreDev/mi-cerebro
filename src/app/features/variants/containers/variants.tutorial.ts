@@ -3,59 +3,62 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado (no reciclado de home-content.ts). Activar/volver y
-//      merge/borrar pasan en el drawer de detalle (dentro del canvas, sin
-//      anchor propio) — quedan sin `action`, describen el gesto real.
-//      §8.11 (re-scoped por 8.85): filtro de búsqueda y refresh de
-//      actividad se suman como `moreDetail` sobre el step `select` (no
-//      merecen step propio, son gestos sueltos sobre un anchor ya
-//      cubierto); la leyenda es una mención de existencia — step sin
-//      `action` porque el popover es demasiado situacional para practicarse.
 export const VARIANTS_TUTORIAL: TutorialDefinition = {
   id: 'variants',
   pageId: 'variants',
   labelKey: 'variants.tutorial.flow.essentials',
   steps: [
     {
+      anchorSelector: '[data-tutorial="variants-map"]',
+      titleKey: 'variants.tutorial.map.title',
+      bodyKey: 'variants.tutorial.map.body',
+      placement: 'bottom',
+    },
+    {
       anchorSelector: '[data-tutorial="variants-create"]',
       titleKey: 'variants.tutorial.create.title',
       bodyKey: 'variants.tutorial.create.body',
-      action: { event: 'click', icon: 'plus' },
+      placement: 'bottom',
+      moreDetail: { bodyKey: 'variants.tutorial.create.moreDetail' },
     },
     {
-      anchorSelector: '[data-tutorial="variants-create"]',
-      titleKey: 'variants.tutorial.confirm.title',
-      bodyKey: 'variants.tutorial.confirm.body',
-      action: { event: 'keydown', key: 'Enter', ctrlOrMeta: true, icon: 'check' },
-    },
-    {
-      anchorSelector: '[data-tutorial="variants-canvas"]',
-      titleKey: 'variants.tutorial.select.title',
-      bodyKey: 'variants.tutorial.select.body',
-      action: { event: 'click', icon: 'git-branch' },
-      moreDetail: { bodyKey: 'variants.tutorial.select.moreDetail' },
-    },
-    {
-      anchorSelector: '[data-tutorial="variants-canvas"]',
+      // why: these buttons only exist once there is a second variant.
+      anchorSelector: '[data-tutorial="variants-switch"]',
       titleKey: 'variants.tutorial.switch.title',
       bodyKey: 'variants.tutorial.switch.body',
+      placement: 'top',
+      skipIfMissing: true,
     },
     {
-      anchorSelector: '[data-tutorial="variants-canvas"]',
-      titleKey: 'variants.tutorial.merge.title',
-      bodyKey: 'variants.tutorial.merge.body',
-    },
-    {
-      anchorSelector: '[data-tutorial="variants-legend"]',
-      titleKey: 'variants.tutorial.legend.title',
-      bodyKey: 'variants.tutorial.legend.body',
-      tier: 'avanzado',
+      anchorSelector: '[data-tutorial="variants-compare"]',
+      titleKey: 'variants.tutorial.compare.title',
+      bodyKey: 'variants.tutorial.compare.body',
+      placement: 'top',
+      skipIfMissing: true,
     },
   ],
 };
 
-export function registerVariantsTutorial(): void {
+// why: same id as the old "drawer" flow, so whoever already saw it is not asked again.
+export const VARIANTS_MANAGE_TUTORIAL: TutorialDefinition = {
+  id: 'variants-drawer',
+  pageId: 'variants',
+  labelKey: 'variants.tutorial.flow.manage',
+  steps: [
+    {
+      anchorSelector: '[data-tutorial="variants-more"]',
+      titleKey: 'variants.tutorial.more.title',
+      bodyKey: 'variants.tutorial.more.body',
+      placement: 'top',
+      skipIfMissing: true,
+      moreDetail: { bodyKey: 'variants.tutorial.more.moreDetail' },
+    },
+  ],
+};
+
+export function registerVariantsTutorials(): void {
   const tutorials = inject(TutorialService);
-  const dispose = tutorials.register(VARIANTS_TUTORIAL, { autoStartIfUnseen: true });
-  inject(DestroyRef).onDestroy(dispose);
+  const destroyRef = inject(DestroyRef);
+  destroyRef.onDestroy(tutorials.register(VARIANTS_TUTORIAL, { autoStartIfUnseen: true }));
+  destroyRef.onDestroy(tutorials.register(VARIANTS_MANAGE_TUTORIAL, { autoStartIfUnseen: false }));
 }

@@ -5,6 +5,15 @@
 export interface ParsedQuickAdd {
   readonly title: string;
   readonly dueAt: string;
+  /** False when nothing in the text named a moment and `dueAt` is the default. */
+  readonly hasDate: boolean;
+  /** True when the text named an hour, not just a day. */
+  readonly hasTime: boolean;
+}
+
+interface DueHint {
+  readonly dueAt: string;
+  readonly hasTime: boolean;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -41,8 +50,11 @@ const parseTime = (token: string): { h: number; m: number } | null => {
   const ampm = parseAmPm(t);
   if (ampm) return ampm;
   const hm = /^(\d{1,2}):(\d{2})$/.exec(t);
-  if (hm) return { h: Number(hm[1]), m: Number(hm[2]) };
-  const hOnly = /^(\d{1,2})h?$/.exec(t);
+  if (hm) {
+    const time = { h: Number(hm[1]), m: Number(hm[2]) };
+    return time.h <= 23 && time.m <= 59 ? time : null;
+  }
+  const hOnly = /^(\d{1,2})(?:hs?)?$/.exec(t);
   if (!hOnly) return null;
   const h = Number(hOnly[1]);
   return h >= 0 && h <= 23 ? { h, m: 0 } : null;
@@ -55,7 +67,7 @@ const nextWeekday = (from: Date, target: number): Date => {
   return d;
 };
 
-const parseRelative = (tokens: readonly string[]): Date | null => {
+const parseRelative = (tokens: readonly string[], from: Date): Date | null => {
   // "en 2h", "en 30m", "en 2 dias"
   if (tokens[0] !== 'en' || tokens.length < 2) return null;
   const joined = tokens.slice(1).join(' ');
@@ -63,7 +75,7 @@ const parseRelative = (tokens: readonly string[]): Date | null => {
   if (!m || m[1] === undefined || m[2] === undefined) return null;
   const n = Number(m[1]);
   const unit = m[2];
-  const now = new Date();
+  const now = new Date(from);
   if (/^(h|hs?|hora|horas)$/.test(unit)) now.setHours(now.getHours() + n);
   else if (/^(m|min|minutos)$/.test(unit)) now.setMinutes(now.getMinutes() + n);
   else now.setDate(now.getDate() + n);
@@ -81,6 +93,14 @@ const DAY_OFFSETS: Record<string, number> = {
 // "viernes que viene" means the same as "viernes" (next occurrence) — the
 // suffix is just emphasis, so it's stripped before the weekday lookup.
 const stripQueViene = (dayKey: string): string => dayKey.replace(/\s+que viene$/, '');
+
+// why: people write "para el sábado" and "mañana a las 9"; the connectors carry no
+//      date, so they are dropped on both ends before looking the day up.
+const stripConnectors = (dayKey: string): string =>
+  dayKey
+    .replace(/(^|\s)a las?$/, '')
+    .replace(/^para(\s+|$)/, '')
+    .replace(/^(el|este)\s+(?!proximo mes)/, '');
 
 const SATURDAY = 6;
 
@@ -130,24 +150,33 @@ const applyDayKey = (base: Date, rawDayKey: string): boolean => {
   return true;
 };
 
-export const parseDueHint = (hint: string, now: Date = new Date()): string | null => {
-  const cleaned = stripAccents(hint).toLowerCase().trim();
+const readHint = (hint: string, now: Date): DueHint | null => {
+  const cleaned = stripAccents(hint)
+    .toLowerCase()
+    .trim()
+    .replace(/(\d)\s+(hs?|am|pm)$/, '$1$2');
   if (!cleaned) return null;
 
   const tokens = cleaned.split(/\s+/);
-  const rel = parseRelative(tokens);
-  if (rel) return toLocalIso(rel);
+  const rel = parseRelative(tokens, now);
+  if (rel) return { dueAt: toLocalIso(rel), hasTime: !/\d\s*d/.test(cleaned) };
 
   const last = tokens[tokens.length - 1] ?? '';
   const time = parseTime(last);
-  const dayKey = (time ? tokens.slice(0, -1) : tokens).join(' ');
+  const dayKey = stripConnectors((time ? tokens.slice(0, -1) : tokens).join(' '));
+  if (!time && !dayKey) return null;
 
   const base = new Date(now);
   base.setSeconds(0, 0);
   if (!applyDayKey(base, dayKey)) return null;
   base.setHours(time?.h ?? 9, time?.m ?? 0, 0, 0);
-  return toLocalIso(base);
+  // why: an hour on its own means the next time the clock shows it.
+  if (dayKey === '' && base.getTime() <= now.getTime()) base.setDate(base.getDate() + 1);
+  return { dueAt: toLocalIso(base), hasTime: time !== null };
 };
+
+export const parseDueHint = (hint: string, now: Date = new Date()): string | null =>
+  readHint(hint, now)?.dueAt ?? null;
 
 const DEFAULT_OFFSET_MS = 60 * 60 * 1000;
 
@@ -156,32 +185,45 @@ const defaultDueAt = (now: Date): string => toLocalIso(new Date(now.getTime() + 
 // why: without an explicit `@` marker, try the trailing words of the title
 //      as a date/time phrase before giving up — "Pagar alquiler viernes"
 //      should work same as "Pagar alquiler @viernes". Greedy from longest
-//      to shortest trailing slice (cap 4 words) so "9" alone doesn't eat a
+//      to shortest trailing slice (cap 7 words) so "9" alone doesn't eat a
 //      title that happens to end in a number unrelated to a date, and a
 //      suffix is only consumed when parseDueHint actually recognizes it —
 //      an unmatched trailing word (e.g. a plain title with no date at all)
 //      leaves the full original title untouched.
-const MAX_TRAILING_HINT_WORDS = 4;
+const MAX_TRAILING_HINT_WORDS = 7;
+
+// why: without a day or an "a las", a number or "pasado" closing a title is far more
+//      often content ("Leer capítulo 3", "el año pasado") than a moment.
+const AMBIGUOUS_ALONE = /^(\d{1,2}|pasado)$/i;
+
+// why: "Resumen de hoy" and "Fotos desde el viernes" talk about the day, they don't
+//      schedule anything; cutting it off would leave a title hanging on "de".
+const DANGLING = /(^|\s)(desde|de|del|sobre|entre|con|y|o|que|como|por|según|ni|es)$/i;
+// why: these do set a date, but the title only reads well with the whole phrase.
+const DEADLINE = /(^|\s)(antes del?|hasta)$/i;
 
 const parseTrailingHint = (raw: string, now: Date): ParsedQuickAdd | null => {
   const tokens = raw.trim().split(/\s+/);
   if (tokens.length < 2) return null;
   const maxLen = Math.min(MAX_TRAILING_HINT_WORDS, tokens.length - 1);
   for (let len = maxLen; len >= 1; len--) {
-    const hint = tokens.slice(tokens.length - len).join(' ');
-    const dueAt = parseDueHint(hint, now);
-    if (dueAt) return { title: tokens.slice(0, tokens.length - len).join(' '), dueAt };
+    const words = tokens.slice(tokens.length - len).join(' ');
+    if (AMBIGUOUS_ALONE.test(words)) continue;
+    const hint = readHint(words, now);
+    if (!hint) continue;
+    const title = tokens.slice(0, tokens.length - len).join(' ');
+    if (DEADLINE.test(title)) return { title: tokens.join(' '), hasDate: true, ...hint };
+    if (!DANGLING.test(title)) return { title, hasDate: true, ...hint };
   }
   return null;
 };
 
 export const parseQuickAdd = (raw: string, now: Date = new Date()): ParsedQuickAdd => {
+  const undated = { dueAt: defaultDueAt(now), hasDate: false, hasTime: false };
   const at = raw.lastIndexOf('@');
   if (at >= 0) {
-    const title = raw.slice(0, at).trim();
-    const hint = raw.slice(at + 1).trim();
-    const parsed = parseDueHint(hint, now);
-    return { title, dueAt: parsed ?? defaultDueAt(now) };
+    const hint = readHint(raw.slice(at + 1), now);
+    return { title: raw.slice(0, at).trim(), ...(hint ? { hasDate: true, ...hint } : undated) };
   }
-  return parseTrailingHint(raw, now) ?? { title: raw.trim(), dueAt: defaultDueAt(now) };
+  return parseTrailingHint(raw, now) ?? { title: raw.trim(), ...undated };
 };

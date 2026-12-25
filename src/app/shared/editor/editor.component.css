@@ -5,83 +5,46 @@
      the theme doesn't define the variable. */
   --comment-accent: var(--mc-fg-muted, #6b7280);
 }
-.branch-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mc-space-1, 4px);
-  margin: 0 0 var(--mc-space-2) 0;
-  padding: var(--mc-space-1, 4px) var(--mc-space-2);
-  border-radius: var(--mc-radius-sm, 4px);
-  font-size: 0.85em;
-  font-weight: 600;
-  width: fit-content;
-}
-.branch-badge-draft {
-  color: #d97706;
-  background: rgba(251, 191, 36, 0.12);
-  border: 1px solid rgba(217, 119, 6, 0.4);
-}
-.branch-badge-comment {
-  color: var(--comment-accent);
-  background: rgba(107, 114, 128, 0.12);
-  border: 1px solid var(--comment-accent);
-}
-.milestone-badge {
-  margin: 0 0 var(--mc-space-2) 0;
-  font-size: 0.78em;
-  color: var(--mc-fg-muted, #6b7280);
-}
 .shell {
   position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-}
-.shell.has-popover .editor-host {
-  flex: 1;
-  min-width: 0;
 }
 .index-popover {
-  position: absolute;
-  top: var(--mc-space-2);
-  right: var(--mc-space-2);
-  z-index: 20;
-  max-height: calc(100% - var(--mc-space-3) * 2);
-  width: 320px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-  border-radius: var(--mc-radius-md);
-  background: var(--mc-bg-surface);
-}
-mc-drafts-panel.index-popover {
-  width: min(720px, calc(100% - var(--mc-space-3) * 2));
-}
-.editor-host {
-  flex: 1;
-  min-height: 200px;
-  padding: var(--mc-space-3);
+  position: fixed;
+  inset: 72px var(--mc-space-4) auto auto;
+  margin: 0;
+  height: auto;
+  max-height: calc(100dvh - 96px);
+  width: min(320px, calc(100vw - 32px));
   border: 1px solid var(--mc-border-default);
   border-radius: var(--mc-radius-md);
-  background: var(--mc-bg-elevated);
+  background: var(--mc-bg-surface);
+  box-shadow: var(--mc-shadow-lg);
+}
+mc-drafts-panel.index-popover {
+  width: min(720px, calc(100vw - 32px));
+}
+.editor-host {
+  position: relative;
+  min-height: 200px;
   color: var(--mc-fg-primary);
+  caret-color: var(--mc-accent-primary);
 }
-.editor-host:focus-within {
-  border-color: var(--mc-accent-primary);
-  outline: 2px solid var(--mc-accent-primary);
-  outline-offset: -2px;
+.editor-host.is-empty:has(li)::before {
+  padding-left: 1.4em;
 }
-.editor-host.draft-session {
-  border-color: #d97706;
-  outline: 2px dashed #d97706;
-  outline-offset: -2px;
-  background: rgba(251, 191, 36, 0.05);
-}
-.editor-host.draft-session::before {
-  content: '';
+.editor-host.is-empty::before {
+  content: attr(data-placeholder);
   position: absolute;
-  inset: 0;
+  color: var(--mc-fg-muted);
+  font-size: 17px;
+  line-height: 1.7;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.4);
-  border-radius: var(--mc-radius-md);
+}
+/* why: proposing writes to another branch — the text itself has to look
+   different while it lasts, not only the status line above it. */
+.editor-host.draft-session {
+  outline: 2px dashed var(--mc-state-warning);
+  outline-offset: 10px;
 }
 
 /* why: "vista pizarra completa" (docs/deferred/lists-images.md) — estilos
@@ -95,11 +58,16 @@ mc-drafts-panel.index-popover {
   color: #f4f1ea;
   font-family: 'Caveat', sans-serif;
   font-size: 1.25em;
-  border-color: #1f382c;
+  padding: var(--mc-space-4);
+  border: 1px solid #1f382c;
+  border-radius: var(--mc-radius-md);
+  caret-color: #f4f1ea;
+}
+:host.chalkboard-style .editor-host.is-empty::before {
+  color: #d5dccf;
 }
 :host.chalkboard-style .editor-host:focus-within {
   border-color: #f4f1ea;
-  outline-color: #f4f1ea;
 }
 :host.chalkboard-style .editor-host :is(h2, h3, h4) {
   color: #fff9e6;

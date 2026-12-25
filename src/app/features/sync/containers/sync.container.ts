@@ -1,10 +1,3 @@
-// /sync page: Push todo / Fetch todo for every variant × 3 facets,
-// rendered as a pneumatic-tube console.
-// Errors bubble through ErrorService so the modal/toast renders the
-// NET-004/005 code; the console reads `lastPushOutcomes` /
-// `lastFetchOutcomes` after the call, so partial failures are still
-// browsable per-tube.
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,8 +6,8 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { ErrorService } from '@core/errors/error.service';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -22,43 +15,33 @@ import type { TranslationKey } from '@core/i18n/i18n.types';
 import { SettingsService } from '@core/settings/settings.service';
 import { AutoPushService } from '@core/versioning/auto-push.service';
 import { RemoteService } from '@core/versioning/remote.service';
-import {
-  FACETS,
-  localDateKey,
-  type Facet,
-  type RefSyncOutcome,
-  type RefSyncStatus,
-} from '@core/versioning/remote.types';
-import { stripHeadsPrefix } from '@core/versioning/variants.io';
+import { localDateKey, type RemoteConfig } from '@core/versioning/remote.types';
 import { VariantsService } from '@core/versioning/variants.service';
-import { GlossaryHintComponent } from '@shared/glossary-hint/glossary-hint.component';
-import { IconComponent } from '@shared/icon/icon.component';
-import { McDatePipe } from '@shared/pipes/mc-date.pipe';
+import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
+import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
+import { MenuButtonComponent, type MenuOption } from '@shared/menu-button/menu-button.component';
+import { McShortDatePipe } from '@shared/pipes/mc-date.pipe';
+import { BackupHeaderComponent } from '@shared/ui/backup-header.component';
 
+import { GithubSetupComponent } from '../components/github-setup.component';
+import { GithubVariantsComponent } from '../components/github-variants.component';
+import { buildCopyRows } from '../utils/copy-rows.utils';
 import { registerSyncTutorial } from './sync.tutorial';
 
-export type TubeStatus = RefSyncStatus | 'idle' | 'divergent';
-
-interface Tube {
-  readonly variantId: string;
-  readonly facet: Facet;
-  readonly ref: string;
-  readonly status: TubeStatus;
-  readonly error?: string;
-  readonly lastSyncAt: string | null;
-}
-
-interface ConsoleRow {
-  readonly variantId: string;
-  readonly variantName: string;
-  readonly tubes: readonly Tube[];
-}
+const TICK_MS = 15_000;
+const SKIP_NOTICE_MS = 4_000;
 
 @Component({
   selector: 'mc-sync',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, McDatePipe, IconComponent, GlossaryHintComponent],
+  imports: [
+    BackupHeaderComponent,
+    ConfirmDialogComponent,
+    GithubSetupComponent,
+    GithubVariantsComponent,
+    McShortDatePipe,
+    MenuButtonComponent,
+  ],
   templateUrl: './sync.container.html',
   styleUrl: './sync.container.css',
 })
@@ -70,185 +53,176 @@ export class SyncContainer {
   private readonly errors = inject(ErrorService);
   private readonly autoPush = inject(AutoPushService);
 
-  // why: throttle remaining and skip spark need to re-evaluate on a
-  //      wall-clock cadence — signal ticks every 15s (throttle is minutes).
+  // why: the countdown and "today" depend on the wall clock, not on a signal.
   private readonly nowTick = signal(Date.now());
-  private readonly skipSparkSignal = signal(false);
-  protected readonly skipSpark = this.skipSparkSignal.asReadonly();
+  private readonly saving = signal(false);
 
-  protected readonly versioningSettings = computed(() => this.settings.state().versioning);
+  protected readonly confirm = new ConfirmController();
+  protected readonly changing = signal(false);
+  protected readonly skipNotice = signal(false);
 
-  protected readonly isConfigured = this.remote.isConfigured;
+  protected readonly versioning = computed(() => this.settings.state().versioning);
+  protected readonly config = this.remote.config;
+  protected readonly showSetup = computed(() => !this.remote.isConfigured() || this.changing());
   protected readonly isPushing = this.remote.isPushing;
   protected readonly isFetching = this.remote.isFetching;
+  protected readonly busy = computed(() => this.isPushing() || this.isFetching() || this.saving());
   protected readonly hasDivergence = this.remote.hasDivergence;
+  protected readonly lastPushAt = this.remote.lastPushAt;
   protected readonly lastBulkAt = this.remote.lastBulkAt;
-  protected readonly lastPushOutcomes = this.remote.lastPushOutcomes;
-  protected readonly lastFetchOutcomes = this.remote.lastFetchOutcomes;
 
-  protected readonly divergentRefs = this.remote.divergentRefs;
-  protected readonly facets = FACETS;
-  protected readonly syncMuted = computed(() => this.settings.state().sync.muted);
+  protected readonly variantNames = computed(() =>
+    this.variants
+      .file()
+      .variants.filter((v) => !v.pendingDelete)
+      .map((v) => v.name),
+  );
 
-  // why: "N envíos hoy" (docs/deferred/sync.md) — re-derived off nowTick
-  //      so the counter honestly resets to 0 right at local midnight
-  //      instead of showing yesterday's count until the next push.
-  protected readonly dispatchesToday = computed(() => {
-    this.nowTick();
-    const dc = this.remote.dispatchCount();
-    if (!dc || dc.date !== localDateKey(new Date())) return 0;
-    return dc.count;
+  protected readonly rows = computed(() =>
+    buildCopyRows(
+      this.variants.file().variants,
+      this.remote.lastPushOutcomes(),
+      this.remote.lastFetchOutcomes(),
+      this.remote.divergentRefs().map((d) => d.ref),
+    ),
+  );
+
+  // why: the core stamps the last upload even when every part failed.
+  protected readonly allFailed = computed(() => {
+    const last = this.remote.lastPushOutcomes();
+    return !!last?.length && last.every((o) => o.status === 'error');
   });
 
-  protected readonly consoleRows = computed<readonly ConsoleRow[]>(() => {
-    const file = this.variants.file();
-    const active = file.variants.filter((v) => !v.pendingDelete);
-    const pushBy = indexOutcomes(this.lastPushOutcomes());
-    const fetchBy = indexOutcomes(this.lastFetchOutcomes());
-    const bulkAt = this.lastBulkAt();
-    const divergent = new Set(this.divergentRefs().map((d) => d.ref));
-    return active.map((v) => ({
-      variantId: v.id,
-      variantName: v.name,
-      tubes: FACETS.map<Tube>((facet) => {
-        const ref = stripHeadsPrefix(v.refs[facet]);
-        const o = pushBy.get(ref) ?? fetchBy.get(ref);
-        const isDivergent = divergent.has(ref);
-        const status: TubeStatus = isDivergent ? 'divergent' : (o?.status ?? 'idle');
-        return {
-          variantId: v.id,
-          facet,
-          ref,
-          status,
-          ...(o?.error ? { error: o.error } : {}),
-          lastSyncAt: o ? bulkAt : null,
-        };
-      }),
-    }));
-  });
-
-  // Time remaining (ms) until the auto-push throttle window closes. Positive
-  // → hourglass counts down; null when disabled / no prior push / already
-  // ready. Derived only from real state (lastPushAt + settings), never faked.
-  protected readonly throttleRemainingMs = computed<number | null>(() => {
-    const cfg = this.versioningSettings();
-    if (!cfg.pushAfterAutocommit) return null;
-    const last = this.remote.lastPushAt();
+  protected readonly summary = computed<string | null>(() => {
+    const last = this.remote.lastPushOutcomes() ?? this.remote.lastFetchOutcomes();
     if (!last) return null;
-    const windowMs = cfg.pushThrottleMinutes * 60_000;
-    const remaining = windowMs - (this.nowTick() - new Date(last).getTime());
-    return remaining > 0 ? remaining : null;
+    const errors = last.filter((o) => o.status === 'error').length;
+    return errors === 0
+      ? this.t('backup.github.summary.ok')
+      : this.t('backup.github.summary.partial', { errors, total: last.length });
   });
 
-  protected readonly throttleRemainingLabel = computed<string>(() => {
-    const ms = this.throttleRemainingMs();
-    if (ms === null) return '';
-    const totalSec = Math.ceil(ms / 1000);
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    return `${m}:${s.toString().padStart(2, '0')}`;
+  protected readonly uploadsToday = computed(() => {
+    this.nowTick();
+    const count = this.remote.dispatchCount();
+    return count?.date === localDateKey(new Date()) ? count.count : 0;
   });
+
+  /** Minutes and seconds until an automatic upload is allowed again; null when it already is. */
+  protected readonly waitLabel = computed<string | null>(() => {
+    const cfg = this.versioning();
+    const last = this.lastPushAt();
+    if (!cfg.pushAfterAutocommit || !last) return null;
+    const left = cfg.pushThrottleMinutes * 60_000 - (this.nowTick() - new Date(last).getTime());
+    if (left <= 0) return null;
+    const seconds = Math.ceil(left / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  });
+
+  protected readonly moreOptions = computed<readonly MenuOption[]>(() => [
+    {
+      key: 'push-active',
+      label: this.t('backup.github.more.active'),
+      disabled: this.busy() || this.hasDivergence(),
+    },
+    {
+      key: 'sound',
+      label: this.t('backup.github.more.sound'),
+      checked: !this.settings.state().sync.muted,
+    },
+    { key: 'change', label: this.t('backup.github.more.change'), separator: true },
+    { key: 'clear', label: this.t('backup.github.more.clear'), danger: true },
+  ]);
 
   constructor() {
     registerSyncTutorial();
     const destroyRef = inject(DestroyRef);
-    const interval = setInterval(() => this.nowTick.set(Date.now()), 15_000);
+    const interval = setInterval(() => this.nowTick.set(Date.now()), TICK_MS);
     destroyRef.onDestroy(() => clearInterval(interval));
-    let sparkTimer: ReturnType<typeof setTimeout> | null = null;
-    // why: MCB-NET-008 (auto-push skipped, another push in-flight) surfaces
-    //      as a fleeting spark over the crank. Effect fires when the skip
-    //      timestamp changes; timeout clears the visual after 1600ms.
-    effect(() => {
-      const at = this.autoPush.lastSkipAt();
-      if (at === null) return;
-      this.skipSparkSignal.set(true);
-      if (sparkTimer !== null) clearTimeout(sparkTimer);
-      sparkTimer = setTimeout(() => this.skipSparkSignal.set(false), 1600);
-    });
-    destroyRef.onDestroy(() => {
-      if (sparkTimer !== null) clearTimeout(sparkTimer);
-    });
+    this.watchSkippedUploads(destroyRef);
   }
-
-  protected facetLabel(facet: Facet): string {
-    return this.t(`versioning.history.facet.${facet}`);
-  }
-
-  // Which honest flight animation (if any) applies to this tube right now.
-  // `push` / `fetch` only while a bulk op is actually in flight; divergent
-  // and error tubes stay static so the halo/collision can be read.
-  protected tubeFlight(tube: Tube): 'push' | 'fetch' | null {
-    if (tube.status === 'divergent' || tube.status === 'error') return null;
-    if (this.isPushing()) return 'push';
-    if (this.isFetching()) return 'fetch';
-    return null;
-  }
-
-  protected tubeStatusLabel(status: TubeStatus): string {
-    if (status === 'divergent') return this.t('sync.status.divergent');
-    return this.statusLabel(status);
-  }
-
-  protected readonly summary = computed(() => {
-    const last = this.lastPushOutcomes() ?? this.lastFetchOutcomes();
-    if (!last) return { kind: 'never' as const };
-    const errors = last.filter((o) => o.status === 'error').length;
-    if (errors === 0) return { kind: 'allOk' as const, count: last.length };
-    return { kind: 'partial' as const, errors, total: last.length };
-  });
 
   protected t(key: TranslationKey, params?: Record<string, string | number>): string {
     return this.i18n.t(key, params);
   }
 
-  protected statusLabel(status: RefSyncStatus | 'idle'): string {
-    switch (status) {
-      case 'ok':
-        return this.t('sync.status.ok');
-      case 'up-to-date':
-        return this.t('sync.status.upToDate');
-      case 'error':
-        return this.t('sync.status.error');
-      case 'absent':
-        return this.t('sync.status.absent');
-      case 'idle':
-        return this.t('sync.status.idle');
+  protected async connect(config: RemoteConfig, upload: boolean): Promise<void> {
+    this.saving.set(true);
+    try {
+      await this.remote.configure(config);
+      if (upload) await this.remote.pushAll();
+      this.changing.set(false);
+    } catch (e) {
+      // why: once the connection is stored, the status screen is where a failed
+      //      upload can be read part by part and tried again.
+      this.changing.set(false);
+      this.errors.report(e);
+    } finally {
+      this.saving.set(false);
     }
   }
 
-  protected async pushAll(): Promise<void> {
+  protected async run(action: 'pushAll' | 'fetchAll' | 'pushActiveMain'): Promise<void> {
     try {
-      await this.remote.pushAll();
+      await this.remote[action]();
     } catch (e) {
       this.errors.report(e);
+    } finally {
+      this.nowTick.set(Date.now());
     }
   }
 
-  protected async fetchAll(): Promise<void> {
-    try {
-      await this.remote.fetchAll();
-    } catch (e) {
-      this.errors.report(e);
-    }
+  protected onMore(key: string): void {
+    if (key === 'push-active') void this.run('pushActiveMain');
+    else if (key === 'sound') this.settings.setSyncMuted(!this.settings.state().sync.muted);
+    else if (key === 'change') this.changing.set(true);
+    else if (key === 'clear') this.askClear();
   }
 
-  protected onTogglePushAfter(event: Event): void {
+  protected onAutoToggle(event: Event): void {
     this.settings.setPushAfterAutocommit((event.target as HTMLInputElement).checked);
   }
 
-  protected onThrottleInput(event: Event): void {
-    const v = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(v)) this.settings.setPushThrottleMinutes(v);
+  protected onWaitChange(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const minutes = Number(field.value);
+    if (field.value.trim() !== '' && Number.isFinite(minutes)) {
+      this.settings.setPushThrottleMinutes(minutes);
+    }
+    field.value = String(this.versioning().pushThrottleMinutes);
   }
 
-  protected toggleSyncMuted(): void {
-    this.settings.setSyncMuted(!this.syncMuted());
+  private askClear(): void {
+    this.confirm.ask(
+      {
+        title: this.t('backup.github.clear.title'),
+        message: this.t('backup.github.clear.message'),
+        confirmLabel: this.t('backup.github.clear.confirm'),
+        cancelLabel: this.t('backup.github.clear.cancel'),
+        tone: 'danger',
+      },
+      async () => {
+        try {
+          await this.remote.clear();
+        } catch (e) {
+          this.errors.report(e);
+        }
+      },
+    );
   }
-}
 
-function indexOutcomes(outcomes: readonly RefSyncOutcome[] | null): Map<string, RefSyncOutcome> {
-  const m = new Map<string, RefSyncOutcome>();
-  if (!outcomes) return m;
-  for (const o of outcomes) m.set(o.ref, o);
-  return m;
+  // why: an automatic upload skipped because another one was running
+  //      (MCB-NET-008) shows up as a short notice, not as an error.
+  private watchSkippedUploads(destroyRef: DestroyRef): void {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const seenAtStart = untracked(this.autoPush.lastSkipAt);
+    effect(() => {
+      const at = this.autoPush.lastSkipAt();
+      if (at === null || at === seenAtStart) return;
+      this.skipNotice.set(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => this.skipNotice.set(false), SKIP_NOTICE_MS);
+    });
+    destroyRef.onDestroy(() => clearTimeout(timer));
+  }
 }

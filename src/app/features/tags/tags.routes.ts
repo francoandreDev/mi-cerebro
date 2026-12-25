@@ -1,16 +1,12 @@
 import type { Routes } from '@angular/router';
 
 import { entityReadyResolver } from '@core/fs/entity-ready.guard';
+import { optionalIdMatcher } from '@core/routing/optional-id.matcher';
 
 export const tagsRoutes: Routes = [
   {
-    path: '',
+    matcher: optionalIdMatcher,
     loadComponent: () => import('./containers/tags.container').then((m) => m.TagsContainer),
-  },
-  {
-    path: ':id',
-    loadComponent: () =>
-      import('./containers/tag-detail.container').then((m) => m.TagDetailContainer),
     resolve: { ready: entityReadyResolver },
   },
 ];

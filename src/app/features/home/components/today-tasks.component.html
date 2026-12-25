@@ -1,0 +1,38 @@
+<h2 class="mc-section-title">
+  <a routerLink="/tasks">{{ i18n.t('today.tasks.title') }}</a>
+  @if (pending() > 0) {
+    <span class="mc-count"> {{ pending() }}</span>
+  }
+</h2>
+@if (rows().length === 0) {
+  <p class="empty">{{ i18n.t('today.tasks.empty') }}</p>
+} @else {
+  <ul>
+    @for (row of rows(); track row.task.id) {
+      <li class="row" [class.done]="row.task.done">
+        <mc-check-button
+          [checked]="row.task.done"
+          [label]="row.checkLabel"
+          (toggled)="doneChange.emit({ task: row.task, done: $event })"
+        />
+        <button type="button" class="title mc-ellipsis" (click)="open.emit(row.task)">
+          {{ row.title }}
+        </button>
+        @for (tag of row.tags; track tag.id) {
+          <mc-tag-chip class="tag" [tag]="tag" [plain]="true" />
+        }
+        @if (row.task.overdue) {
+          <span class="late">
+            <span class="long">{{ row.task.dueDate | mcShortDate: 'left' }}</span>
+            <span class="short">{{ i18n.t('today.tasks.overdue') }}</span>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+  @if (hidden() > 0) {
+    <button type="button" class="more" (click)="expanded.set(!expanded())">
+      {{ expanded() ? i18n.t('today.less') : i18n.t('today.more', { n: hidden() }) }}
+    </button>
+  }
+}

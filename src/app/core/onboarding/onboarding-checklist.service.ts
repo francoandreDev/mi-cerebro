@@ -62,7 +62,7 @@ export class OnboardingChecklistService {
         titleKey: 'home.onboarding.flow.title',
         descriptionKey: 'home.onboarding.flow.description',
         icon: 'sparkle',
-        route: '/',
+        route: '/guide',
         done: HOME_FLOW_TUTORIAL_IDS.some((id) => hasSeenTutorial(id)),
       },
     ];

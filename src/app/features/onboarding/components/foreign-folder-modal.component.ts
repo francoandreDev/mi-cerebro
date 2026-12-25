@@ -20,11 +20,11 @@ import { IconComponent } from '@shared/icon/icon.component';
         <span class="folder mc-mono">{{ folderName() }}</span>
       </p>
       <div class="actions">
-        <button type="button" class="secondary mc-hover-grow" (click)="chooseOther.emit()">
+        <button type="button" class="mc-btn" (click)="chooseOther.emit()">
           <mc-icon name="folder" />
           <span>{{ t('common.chooseAnother') }}</span>
         </button>
-        <button type="button" class="primary mc-hover-grow" (click)="confirm.emit()">
+        <button type="button" class="mc-btn mc-btn--primary" (click)="confirm.emit()">
           <mc-icon name="check" />
           <span>{{ t('onboarding.foreign.initHere') }}</span>
         </button>
@@ -49,8 +49,7 @@ import { IconComponent } from '@shared/icon/icon.component';
       border-radius: var(--mc-radius-lg);
       box-shadow: var(--mc-shadow-lg);
       padding: var(--mc-space-5);
-      min-width: 360px;
-      max-width: 560px;
+      width: min(480px, 100% - 36px);
     }
     .title {
       font-size: var(--mc-font-size-xl);
@@ -70,37 +69,15 @@ import { IconComponent } from '@shared/icon/icon.component';
     .folder {
       display: block;
       margin-top: var(--mc-space-2);
+      overflow-wrap: anywhere;
       color: var(--mc-fg-primary);
       font-size: var(--mc-font-size-sm);
     }
     .actions {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: var(--mc-space-2);
-    }
-    .primary,
-    .secondary {
-      padding: var(--mc-space-2) var(--mc-space-4);
-      border-radius: var(--mc-radius-md);
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .primary {
-      background: var(--mc-accent-primary);
-      color: var(--mc-accent-fg);
-    }
-    .primary:hover {
-      background: var(--mc-accent-hover);
-    }
-    .secondary {
-      background: transparent;
-      color: var(--mc-fg-primary);
-      border: 1px solid var(--mc-border-default);
-    }
-    .secondary:hover {
-      background: var(--mc-bg-surface);
     }
   `,
 })

@@ -29,6 +29,8 @@ export interface Settings {
     //      down to the target + a couple after); the user only chooses
     //      how far in advance to start being nudged.
     readonly leadMinutes: number;
+    // why: optional so files written before it stay valid; absent = 'reminders'.
+    readonly doves?: DoveFlight;
   };
   readonly theme: {
     readonly override: ThemeOverride;
@@ -41,6 +43,9 @@ export interface Settings {
     readonly muted: boolean;
   };
 }
+
+/** Where the messenger dove may fly when a reminder fires. */
+export type DoveFlight = 'always' | 'reminders' | 'never';
 
 export type BgSatLevel = 'low' | 'mid' | 'high';
 

@@ -82,7 +82,10 @@ export class MusicLibraryService {
     if (backfilled) lib = { schemaVersion: MUSIC_LIBRARY_SCHEMA_VERSION, tracks: backfilled };
     const sorted = [...lib.tracks].sort((a, b) => a.originalName.localeCompare(b.originalName));
     this.tracksSignal.set(sorted);
-    await this.search.rebuildKind(TRACK_KIND, sorted.map((t) => this.toSearchDoc(t)));
+    await this.search.rebuildKind(
+      TRACK_KIND,
+      sorted.map((t) => this.toSearchDoc(t)),
+    );
     return sorted;
   }
 

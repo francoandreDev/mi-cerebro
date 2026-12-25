@@ -1,150 +1,74 @@
 :host {
-  display: block;
+  display: flex;
+  flex: 1 1 230px;
   min-width: 0;
-  height: 100%;
 }
-
+:host(.wide) {
+  flex: 2 1 320px;
+}
 .planter {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: var(--mc-space-2);
-  height: 100%;
-  padding: var(--mc-space-3);
-  background: var(--mc-garden-planter-wood-bg);
-  border: 2px solid var(--mc-garden-planter-wood-fg);
-  border-radius: var(--mc-radius-md);
-  color: var(--mc-garden-planter-wood-fg);
-  position: relative;
-  transition: box-shadow 160ms ease;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--mc-border-default);
+  border-radius: 12px;
+  background: var(--mc-bg-surface);
 }
-
-.planter--over {
+.planter.over {
+  border-color: var(--mc-accent-primary);
   box-shadow: 0 0 0 2px var(--mc-focus-ring);
 }
-
-/* DnD orgánico: terrones cayendo mientras se arrastra algo encima */
-.planter--over .soil {
-  animation: soil-crumble 480ms ease-in-out infinite;
-}
-
-@keyframes soil-crumble {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.2);
-  }
-}
-
-.planter--over::after {
-  content: '·  ·  ·';
-  position: absolute;
-  bottom: 16px;
-  z-index: 1;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--mc-font-size-xs);
-  letter-spacing: 2px;
-  color: var(--mc-garden-soil-dirty);
-  animation: clods-fall 650ms ease-in infinite;
-  pointer-events: none;
-}
-
-@keyframes clods-fall {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -6px);
-  }
-  40% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-}
-
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--mc-space-2);
-}
-
-.title {
-  margin: 0;
-  font-size: var(--mc-font-size-md);
-  font-family: var(--mc-font-mono);
-  letter-spacing: 0.04em;
-  color: var(--mc-garden-planter-wood-fg);
-  text-transform: uppercase;
-}
-
-.count {
-  font-family: var(--mc-font-mono);
-  color: var(--mc-garden-planter-wood-fg);
-  opacity: 0.7;
-}
-
 .bed {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--mc-space-2);
-  overflow-y: auto;
-  min-height: 0;
-  padding: var(--mc-space-2);
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
 }
-
 .empty {
   margin: 0;
-  padding: var(--mc-space-3) 0;
-  color: var(--mc-garden-planter-wood-fg);
-  opacity: 0.65;
-  font-style: italic;
-  font-size: var(--mc-font-size-sm);
-  text-align: center;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
 }
-
 .soil {
-  height: 14px;
-  border-radius: 0 0 var(--mc-radius-sm) var(--mc-radius-sm);
-  background-image: repeating-linear-gradient(
-    90deg,
-    transparent 0 4px,
-    rgba(0, 0, 0, 0.18) 4px 5px
-  );
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 16px;
+  border-top: 4px solid var(--mc-garden-soil-fertile);
+  background: var(--mc-garden-planter-wood-bg);
+  color: var(--mc-garden-petal-default);
+  font-size: 14px;
+}
+.soil--week {
+  border-top-color: var(--mc-garden-soil-dirty);
+}
+.soil--backlog {
+  border-top-color: var(--mc-garden-soil-dry);
 }
 
-.soil--fertile {
-  background-color: var(--mc-garden-soil-fertile);
+:host(.flat) {
+  flex: none;
 }
-
-.soil--dirty {
-  background-color: var(--mc-garden-soil-dirty);
+:host(.flat) .planter {
+  border-color: transparent;
+  border-radius: 8px;
+  background: transparent;
 }
-
-.soil--dry {
-  background-color: var(--mc-garden-soil-dry);
+:host(.flat) .planter.over {
+  border-color: var(--mc-accent-primary);
 }
-
-.basket-slot {
-  min-height: 0;
+:host(.flat) .bed {
+  gap: 0;
+  padding: 0;
 }
-
-.basket-slot:empty {
-  display: none;
+:host(.flat) .mc-section-title {
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--mc-border-default);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .planter {
-    transition: none;
-  }
-  .planter--over .soil {
-    animation: none;
-  }
-  .planter--over::after {
-    content: none;
-    animation: none;
-  }
+:host(.flat) .empty {
+  padding: 12px 8px;
 }

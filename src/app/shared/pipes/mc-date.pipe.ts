@@ -1,6 +1,7 @@
 import { Pipe, inject, type PipeTransform } from '@angular/core';
 
 import { SettingsService } from '@core/settings/settings.service';
+import { shortDate, type ShortDateMode } from '@shared/utils/short-date';
 
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -16,6 +17,20 @@ export class McDatePipe implements PipeTransform {
     if (!relative) return absolute;
     const rel = relativeEs(anchor, new Date());
     return rel ? `${absolute} (${rel})` : absolute;
+  }
+}
+
+// why: impure like mcDate — the text depends on the clock and on the timezone setting.
+@Pipe({ name: 'mcShortDate', standalone: true, pure: false })
+export class McShortDatePipe implements PipeTransform {
+  private readonly settings = inject(SettingsService);
+
+  transform(
+    value: string | Date | number | null | undefined,
+    mode: ShortDateMode = 'stamp',
+  ): string {
+    if (value === null || value === undefined || value === '') return '';
+    return shortDate(value, mode, new Date(), this.settings.timezone());
   }
 }
 

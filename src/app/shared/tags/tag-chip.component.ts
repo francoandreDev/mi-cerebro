@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { I18nService } from '@core/i18n/i18n.service';
 import type { Tag } from '@core/tags/tag.types';
 import { resolveTagColor } from '@core/theme/theme-palette';
 import { ThemeService } from '@core/theme/theme.service';
@@ -10,43 +11,36 @@ import { BgColorDirective } from '@shared/directives/bg-color.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BgColorDirective],
   template: `
-    @if (dotClickable()) {
-      <span class="chip" [class.small]="size() === 'small'" [class.compact]="compact()">
+    <span
+      class="chip"
+      [class.small]="size() === 'small'"
+      [class.compact]="compact()"
+      [class.plain]="plain()"
+    >
+      @if (dotClickable()) {
         <button
           type="button"
           class="dot dot-btn"
           [mcBgColor]="color()"
-          [attr.aria-label]="'change color for ' + label()"
+          [attr.aria-label]="i18n.t('tags.chip.recolor', { label: label() })"
+          [title]="i18n.t('tags.chip.recolor', { label: label() })"
           (click)="dotClick.emit()"
         ></button>
-        <span class="label">{{ label() }}</span>
-        @if (removable()) {
-          <button
-            type="button"
-            class="remove"
-            [attr.aria-label]="'remove ' + label()"
-            (click)="remove.emit()"
-          >
-            ×
-          </button>
-        }
-      </span>
-    } @else {
-      <span class="chip" [class.small]="size() === 'small'" [class.compact]="compact()">
+      } @else {
         <span class="dot" [mcBgColor]="color()"></span>
-        <span class="label">{{ label() }}</span>
-        @if (removable()) {
-          <button
-            type="button"
-            class="remove"
-            [attr.aria-label]="'remove ' + label()"
-            (click)="remove.emit()"
-          >
-            ×
-          </button>
-        }
-      </span>
-    }
+      }
+      <span class="label">{{ label() }}</span>
+      @if (removable()) {
+        <button
+          type="button"
+          class="remove"
+          [attr.aria-label]="i18n.t('tags.chip.remove', { label: label() })"
+          (click)="remove.emit()"
+        >
+          ×
+        </button>
+      }
+    </span>
   `,
   styles: `
     :host {
@@ -71,6 +65,14 @@ import { BgColorDirective } from '@shared/directives/bg-color.directive';
     .chip.compact .label {
       max-width: 9ch;
     }
+    .chip.plain {
+      gap: 6px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--mc-fg-muted);
+      font-size: 13px;
+    }
     .dot {
       display: inline-block;
       width: 8px;
@@ -79,13 +81,17 @@ import { BgColorDirective } from '@shared/directives/bg-color.directive';
       flex-shrink: 0;
     }
     .dot-btn {
+      position: relative;
+      min-height: 0;
       border: 0;
       padding: 0;
       cursor: pointer;
     }
-    .dot-btn:focus-visible {
-      outline: 2px solid var(--mc-focus-ring, currentColor);
-      outline-offset: 1px;
+    /* why: the dot stays 8px like everywhere else; only its hit area grows. */
+    .dot-btn::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
     }
     .label {
       white-space: nowrap;
@@ -97,12 +103,15 @@ import { BgColorDirective } from '@shared/directives/bg-color.directive';
       border: 0;
       color: var(--mc-fg-muted);
       cursor: pointer;
-      padding: 0 2px;
+      min-width: 24px;
+      min-height: 24px;
+      margin: -4px -6px -4px 0;
+      padding: 0;
       font-size: 1em;
       line-height: 1;
     }
     .remove:hover {
-      color: var(--mc-state-danger);
+      color: var(--mc-danger-text);
     }
   `,
 })
@@ -111,11 +120,14 @@ export class TagChipComponent {
   readonly fallbackLabel = input<string>('?');
   readonly size = input<'normal' | 'small'>('normal');
   readonly compact = input<boolean>(false);
+  /** Dot plus muted text, no pill — for lists and data columns. */
+  readonly plain = input<boolean>(false);
   readonly removable = input<boolean>(false);
   readonly dotClickable = input<boolean>(false);
   readonly remove = output<void>();
   readonly dotClick = output<void>();
 
+  protected readonly i18n = inject(I18nService);
   private readonly theme = inject(ThemeService);
 
   protected readonly label = computed(() => this.tag()?.label ?? this.fallbackLabel());

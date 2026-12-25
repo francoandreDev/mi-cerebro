@@ -45,7 +45,7 @@ export class RemindersCadenceService {
   //      else the global `settings.reminders.leadMinutes` (unchanged
   //      behavior for every non-goal reminder and every goal without an
   //      override).
-  private leadMinutesFor(sourceKind: ReminderSourceKind | null, sourceId: string | null): number {
+  leadMinutesFor(sourceKind: ReminderSourceKind | null, sourceId: string | null): number {
     const globalLead = this.settings.state().reminders.leadMinutes;
     const goal =
       sourceId === null ? undefined : this.goals.summaries().find((g) => g.id === sourceId);

@@ -1,437 +1,116 @@
+/* The paper: two facing pages (one when it gets narrow) on which the chapter flows
+   in columns. The text itself is styled in styles/_book-editor.scss. */
 :host {
-  display: flex;
-  flex: 1;
+  display: block;
   min-width: 0;
   min-height: 0;
-  justify-content: center;
-  align-items: stretch;
-  background: var(--mc-bg-base);
-  /* why: tokens locales del "papel". Mismo patrón que book-open.container.
-     En modo oscuro caen a la superficie del tema; en modo claro se pisan
-     con cream/sepia para que el capítulo se sienta una hoja real de libro
-     en lugar del beige gris del tema claro general. */
-  --mc-book-paper-bg: var(--mc-bg-surface);
-  --mc-book-paper-fg: var(--mc-fg-primary);
-  --mc-book-paper-muted: var(--mc-fg-muted);
-  --mc-book-paper-border: var(--mc-border-default);
-  --mc-book-paper-accent: var(--mc-bg-elevated);
-  /* why: SOLO scroll vertical. Si dejamos horizontal el navegador
-     auto-scrollea para seguir el cursor cuando entra en una columna
-     fuera del viewport del spread, y se ve el contenido "siguiendo"
-     al cursor incluso dentro de una página visible. */
-  /* clip > hidden: bloquea también scroll programático
-     (caret-into-view), no solo el del usuario. */
-  overflow-x: clip;
-  overflow-y: auto;
-  overflow-anchor: none;
 }
-/* why: typewriter mode's scroll-padding lives here too for consistency with
-   writing-editor-pane.component.css, but in practice it rarely does
-   anything visible in the reader — the spread paginates horizontally via a
-   `transform` on `.pages` (see bandWidth/currentSpread in the .ts), not
-   vertical scroll, so there's usually no vertical overflow for the caret to
-   scroll within. Kept anyway: a single very tall block (e.g. a huge pasted
-   table) that temporarily overflows a spread's fixed height still benefits
-   from it, and the toggle's dimming effect (mc-typewriter-dim) works here
-   regardless of pagination. */
-:host.typewriter-mode {
-  scroll-padding-block: 40vh;
-}
-
-:host-context(:root[data-theme='light']) {
-  --mc-book-paper-bg: #f7efdc;
-  --mc-book-paper-fg: #2a1c0c;
-  --mc-book-paper-muted: #6e5430;
-  --mc-book-paper-border: rgba(110, 70, 30, 0.35);
-  --mc-book-paper-accent: rgba(110, 70, 30, 0.08);
-}
-@media (prefers-color-scheme: light) {
-  :host-context(:root:not([data-theme='dark'])) {
-    --mc-book-paper-bg: #f7efdc;
-    --mc-book-paper-fg: #2a1c0c;
-    --mc-book-paper-muted: #6e5430;
-    --mc-book-paper-border: rgba(110, 70, 30, 0.35);
-    --mc-book-paper-accent: rgba(110, 70, 30, 0.08);
-  }
-}
-
-.book-frame {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--mc-space-3);
-  width: 100%;
-  max-width: min(880px, 92vw);
-  margin: var(--mc-space-3) auto;
-  padding: 0 var(--mc-space-2);
-  font-family: var(--mc-font-serif);
-}
-
-.page-nav {
-  background: transparent;
-  border: 1px solid var(--mc-border-default);
-  color: var(--mc-fg-muted);
-  font-family: var(--mc-font-serif);
-  font-size: 2rem;
-  line-height: 1;
-  width: 36px;
-  height: 80px;
-  border-radius: var(--mc-radius-md);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-.page-nav:hover:not(:disabled) {
-  background: var(--mc-bg-elevated);
-  color: var(--mc-fg-primary);
-  border-color: var(--mc-accent-primary);
-}
-.page-nav:disabled {
-  opacity: 0.25;
-  cursor: not-allowed;
-}
-
-.book {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-2);
-  min-width: 0;
-}
-
-.ui-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--mc-space-2);
-  font-family: var(--mc-font-sans);
-}
-.ui-bar .spacer {
-  flex: 1;
-}
-.primary {
-  background: var(--mc-accent-primary);
-  color: var(--mc-accent-fg, var(--mc-bg-base));
-  border: none;
-  padding: var(--mc-space-1) var(--mc-space-3);
-  border-radius: var(--mc-radius-md);
-  cursor: pointer;
-  font-size: var(--mc-font-size-sm);
-  font-weight: 600;
-}
-.status {
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-}
-.status[data-status='saving'] {
-  color: var(--mc-accent-primary);
-}
-.status[data-status='unsaved'] {
-  color: var(--mc-fg-warning, #d97706);
-}
-.focus-toggle {
-  background: transparent;
-  border: 1px solid var(--mc-border-default);
-  color: var(--mc-fg-muted);
-  font-size: var(--mc-font-size-sm);
-  padding: var(--mc-space-1) var(--mc-space-2);
-  border-radius: var(--mc-radius-md);
-  cursor: pointer;
-  line-height: 1;
-}
-.focus-toggle:hover {
-  color: var(--mc-fg-primary);
-  border-color: var(--mc-accent-primary);
-}
-.focus-toggle.active {
-  color: var(--mc-accent-fg, var(--mc-bg-base));
-  background: var(--mc-accent-primary);
-  border-color: var(--mc-accent-primary);
-}
-
-/* why: mc-editor's own toolbar is display:none inside the book pagination
-   (see _book-editor.scss) — these two mirror its bullet/ordered list
-   buttons in the pane's own chrome instead. */
-.list-toggle {
-  background: transparent;
-  border: 1px solid var(--mc-border-default);
-  color: var(--mc-fg-muted);
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  font-size: 1rem;
-  border-radius: var(--mc-radius-md);
-  cursor: pointer;
-  line-height: 1;
-}
-.list-toggle:hover {
-  color: var(--mc-fg-primary);
-  border-color: var(--mc-accent-primary);
-}
-.list-toggle.active {
-  color: var(--mc-accent-fg, var(--mc-bg-base));
-  background: var(--mc-accent-primary);
-  border-color: var(--mc-accent-primary);
-}
-.list-toggle:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.list-toggle:disabled:hover {
-  color: var(--mc-fg-muted);
-  border-color: var(--mc-border-default);
-}
-
-/* Libro abierto: alto fijo, clipping horizontal. Las columnas
-   internas son las "páginas". */
+/* why: clip and not hidden: a hidden box can still be scrolled by the browser to
+   follow the caret, and the columns would drift from the transform. */
 .spread {
   position: relative;
-  height: min(78vh, 880px);
-  background: var(--mc-book-paper-bg);
-  color: var(--mc-book-paper-fg);
-  border-radius: 4px;
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.15),
-    0 14px 36px rgba(0, 0, 0, 0.32);
+  container-type: inline-size;
+  height: 100%;
   overflow: clip;
+  border-radius: 6px;
+  background: var(--mc-bg-surface);
 }
-
-/* Lomo: banda vertical centrada, fija respecto al spread. */
-.spine {
+/* why: column-fill auto fills one page before starting the next, and whatever does
+   not fit goes on in columns to the right, brought into view by the transform. */
+.pages {
+  width: 100%;
+  height: 100%;
+  padding: 34px 38px;
+  column-count: 2;
+  column-fill: auto;
+  column-gap: 76px;
+  transform: translateX(var(--mc-pages-x, 0));
+}
+.crease {
   position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 36px;
-  transform: translateX(-50%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 28%,
-    rgba(0, 0, 0, 0.24) 50%,
-    rgba(0, 0, 0, 0.08) 72%,
-    transparent 100%
-  );
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--mc-bg-base);
   pointer-events: none;
-  z-index: 3;
-  transition: width 0.4s ease;
 }
-.spread.turning-forward .spine,
-.spread.turning-backward .spine {
-  width: 64px;
+.opener {
+  margin-bottom: 18px;
+  text-align: center;
+  break-inside: avoid;
+  break-after: avoid;
 }
-
-/* Slots de dibujo: mitad izq/der del spread, partidos por el lomo (36px).
-   Anclados al spread (tamaño estable), no a .pages (que reflowa) — ver
-   docs/proyecto/features.md, "dibujo a mano alzada en libros". */
+.roman {
+  color: var(--mc-fg-muted);
+  font: 16px / 1.4 var(--mc-font-serif);
+}
+.title {
+  field-sizing: content;
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mc-fg-primary);
+  font: 600 30px / 1.2 var(--mc-font-serif);
+  text-align: center;
+  resize: none;
+}
+.title:hover:not(:read-only) {
+  border-color: var(--mc-border-default);
+}
+.title:focus {
+  outline: none;
+  border-color: var(--mc-accent-primary);
+  box-shadow: none;
+}
+/* why: the drawing layer covers the whole page; out of drawing mode it must let the
+   mouse through or the text under it cannot be selected. */
 .page-slot {
   position: absolute;
   top: 0;
   bottom: 0;
   z-index: 2;
+  width: 50%;
+  pointer-events: none;
+}
+.page-slot mc-chalk-surface {
+  pointer-events: none;
+}
+.page-slot.drawing,
+.page-slot.drawing mc-chalk-surface {
+  pointer-events: auto;
 }
 .page-slot.left {
   left: 0;
-  right: calc(50% + 18px);
 }
 .page-slot.right {
-  left: calc(50% + 18px);
   right: 0;
 }
-.draw-toolbar {
-  position: absolute;
-  top: var(--mc-space-2);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 6;
+@container (max-width: 600px) {
+  .pages {
+    padding: 26px 26px 12px;
+    column-count: 1;
+    transition: transform 0.22s ease;
+  }
+  .crease {
+    display: none;
+  }
+  .page-slot {
+    width: 100%;
+  }
 }
-
-/* Columnas. column-fill: auto rellena columna 1 antes de la 2 y
-   crea más columnas a la derecha cuando hay contenido. Nosotros
-   trasladamos .pages para mostrar 2 columnas (1 spread) a la vez. */
-.pages {
-  height: 100%;
-  padding: clamp(36px, 5.5vh, 64px) clamp(28px, 4.5vw, 56px);
-  column-count: 2;
-  column-fill: auto;
-  column-gap: clamp(56px, 7vw, 104px);
-  transform: translateX(var(--mc-pages-x, 0));
-  transition: transform 0.5s cubic-bezier(0.45, 0, 0.15, 1);
-  will-change: transform;
+@media (max-width: 640px) {
+  .spread {
+    border-radius: 0;
+    background: transparent;
+  }
 }
-
-/* Sombra de "página levantándose" cuando damos vuelta. Es un
-   gradient lateral que aparece junto al lomo durante la
-   transición y se desvanece al terminar. */
-.spread::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 80px;
-  transform: translateX(-50%);
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0.25) 0%,
-    rgba(0, 0, 0, 0.08) 60%,
-    transparent 100%
-  );
-  opacity: 0;
-  pointer-events: none;
-  z-index: 4;
-  transition: opacity 0.25s ease;
-}
-.spread.turning-forward::after,
-.spread.turning-backward::after {
-  opacity: 1;
-}
-
-/* Opener: vive en el flujo natural (NO column-span: all), por lo
-   que cae centrado en la página 1 (columna izquierda). */
-.opener {
-  text-align: center;
-  margin-bottom: 1.6em;
-  break-inside: avoid;
-  break-after: avoid;
-}
-.roman {
-  font-variant: small-caps;
-  letter-spacing: 0.2em;
-  color: var(--mc-book-paper-muted);
-  font-size: var(--mc-font-size-sm);
-  margin-bottom: 0.3em;
-}
-.title-row {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: var(--mc-space-1);
-  width: 100%;
-}
-.title-input {
-  background: transparent;
-  border: none;
-  color: var(--mc-book-paper-fg);
-  font-family: var(--mc-font-serif);
-  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  padding: var(--mc-space-1) 0;
-  text-align: center;
-  min-width: 0;
-  flex: 1;
-  border-bottom: 1px dashed transparent;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-.opener.editable .title-input {
-  border-bottom-color: var(--mc-book-paper-border);
-}
-.opener.editable .title-input:hover {
-  border-bottom-color: var(--mc-book-paper-muted);
-  background: var(--mc-book-paper-accent);
-}
-.title-input:focus {
-  outline: none;
-  border-bottom: 1px solid var(--mc-accent-primary);
-  background: var(--mc-book-paper-accent);
-}
-.title-edit {
-  background: transparent;
-  border: 0;
-  color: var(--mc-fg-muted);
-  cursor: pointer;
-  font-size: 0.9rem;
-  padding: 0 var(--mc-space-1);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-.opener.editable:hover .title-edit,
-.title-edit:focus {
-  opacity: 1;
-}
-.title-edit:hover {
-  color: var(--mc-fg-primary);
-}
-.rule {
-  display: block;
-  height: 1px;
-  width: 60px;
-  margin: var(--mc-space-2) auto 0;
-  background: var(--mc-book-paper-muted);
-  opacity: 0.5;
-}
-
-/* Tipografía: ver styles/_book-editor.scss. Vive en global para
-   garantizar el match con el ProseMirror sin scoping de Angular. */
-
-.ui-foot {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding-top: var(--mc-space-1);
-  color: var(--mc-book-paper-muted);
-  font-family: var(--mc-font-sans);
-  font-size: var(--mc-font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-.foot-side {
-  text-align: left;
-}
-.kbd-hint {
-  text-align: right;
-  font-size: var(--mc-font-size-xs);
-  letter-spacing: 0.04em;
-}
-.folio {
-  font-family: var(--mc-font-serif);
-  font-variant: small-caps;
-  letter-spacing: 0.18em;
-  opacity: 0.9;
-}
-
-/* Modo foco. */
-.book-frame.focus-mode .ui-bar,
-.book-frame.focus-mode .ui-foot,
-.book-frame.focus-mode .page-nav {
-  opacity: 0.25;
-  transition: opacity 0.2s ease;
-}
-.book-frame.focus-mode .ui-bar:hover,
-.book-frame.focus-mode .ui-foot:hover,
-.book-frame.focus-mode .page-nav:hover {
-  opacity: 1;
-}
-/* why: en foco aprovechamos parte del espacio que dejan los rails
-   pero sin exagerar — un libro mucho más ancho deja columnas de
-   ~110ch (líneas largas) y, peor, con texto corto la columna 2
-   queda vacía porque toda la primera página alcanza. ~1000px
-   mantiene columnas a ~85ch y aumenta la probabilidad de que el
-   spread se llene parejo. La altura del spread NO se toca por la
-   misma razón. */
-.book-frame.focus-mode {
-  max-width: min(1400px, 94vw);
-}
-.book-frame.focus-mode .spread {
-  height: min(84vh, 980px);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
-}
-.book-frame.focus-mode .spine {
-  opacity: 0.4;
-}
-
-/* --- Page-turn 3D flip --- */
-
-/* why: mientras la animación corre, el live .pages no debe transicionar
-   solo. Hacemos un snap atómico de --mc-pages-x al final del flip. */
-.spread.is-turning .pages {
-  transition: none;
+@media (prefers-reduced-motion: reduce) {
+  .pages {
+    transition: none;
+  }
 }
 
 .flip-root {
@@ -441,17 +120,16 @@
   perspective: 2400px;
   perspective-origin: 50% 50%;
   z-index: 5;
+  overflow: hidden;
+  border-radius: inherit;
 }
 .flip-underlay,
 .flip-page {
   position: absolute;
   top: 0;
   bottom: 0;
-  /* width y left/right los setea el componente con el pageWidth real
-     (margen exterior + columna). El canalón/lomo queda fuera y no
-     rota con la página. */
   overflow: hidden;
-  background: var(--mc-book-paper-bg);
+  background: var(--mc-bg-surface);
 }
 .flip-underlay {
   z-index: 1;
@@ -461,9 +139,6 @@
   backface-visibility: hidden;
   will-change: transform;
 }
-/* why: highlight/sombra animados sobre la hoja en vuelo. Un gradient
-   diagonal que cambia su posición e intensidad sugiere la curva del
-   papel sin necesidad de mesh 3D real. */
 .flip-page::before {
   content: '';
   position: absolute;
@@ -490,9 +165,7 @@
     rgba(0, 0, 0, 0) 100%
   );
 }
-/* Pivote: borde INTERNO (lado del lomo) de la página, no el centro
-   del lomo. Así la columna se levanta desde donde empieza, y el
-   canalón queda quieto. */
+/* Turns on the inner edge of the page, so the crease stays still. */
 .flip-page.right {
   transform-origin: 0% 50%;
 }
@@ -500,16 +173,13 @@
   transform-origin: 100% 50%;
 }
 .flip-snapshot {
-  pointer-events: none;
-  user-select: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
 }
 
-/* why: el flip ya no es un rotateY rígido. Sumamos un skewY que crece
-   hacia el medio y vuelve a 0, para que la hoja "flexe" como papel
-   real en vez de moverse como un panel acrílico. El ::before anima un
-   highlight diagonal que refuerza la lectura de curva. */
+/* A skew that grows and fades makes the sheet bend like paper. */
 
-/* Forward: la página derecha gira de derecha a izquierda */
 .flip-root.forward .flip-page.leaving {
   animation: mc-flip-leave-fwd 420ms cubic-bezier(0.42, 0, 0.68, 1) forwards;
 }
@@ -552,7 +222,6 @@
   }
 }
 
-/* Backward: la página izquierda gira de izquierda a derecha */
 .flip-root.backward .flip-page.leaving {
   animation: mc-flip-leave-back 420ms cubic-bezier(0.42, 0, 0.68, 1) forwards;
 }
@@ -596,40 +265,24 @@
 }
 
 @keyframes mc-flip-shade-leave {
-  0% { opacity: 0; }
-  40% { opacity: 0.85; }
-  100% { opacity: 0.55; }
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.55;
+  }
 }
 @keyframes mc-flip-shade-arrive {
-  0% { opacity: 0.55; }
-  60% { opacity: 0.75; }
-  100% { opacity: 0; }
-}
-
-/* why: a 2 columnas fijas, por debajo de ~700px cada columna queda tan
-   angosta que el texto se parte palabra por palabra (ilegible). Mobile
-   pasa a 1 columna — cada "página" ocupa el ancho completo del spread y
-   el flip pasa a ser de página completa en vez de media hoja. La
-   generalización de colW en updateMetrics() (chapter-editor-pane.component.ts)
-   ya no asume 2 columnas, así que el flip sigue midiendo bien con n=1. */
-@media (max-width: 700px) {
-  .book-frame {
-    padding: 0 var(--mc-space-1);
+  0% {
+    opacity: 0.55;
   }
-  .page-nav {
-    width: 28px;
-    height: 52px;
-    font-size: 1.4rem;
+  60% {
+    opacity: 0.75;
   }
-  .pages {
-    column-count: 1;
-    column-gap: 0;
-    padding: clamp(24px, 6vw, 36px) clamp(20px, 6vw, 32px);
-  }
-  /* why: sin 2 columnas no hay gutter central que marcar — el lomo y su
-     sombra de "página levantándose" dejan de tener sentido visual. */
-  .spine,
-  .spread::after {
-    display: none;
+  100% {
+    opacity: 0;
   }
 }

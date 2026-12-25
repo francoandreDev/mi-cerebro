@@ -1,0 +1,199 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Each view fills what is left and scrolls inside its own columns. */
+mc-history-panorama,
+mc-history-strata,
+mc-history-cordel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+@media (max-width: 800px) {
+  :host,
+  mc-history-panorama,
+  mc-history-strata,
+  mc-history-cordel {
+    flex: none;
+  }
+}
+
+.head {
+  padding: 16px;
+  border-bottom: 1px solid var(--mc-border, rgba(0, 0, 0, 0.08));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-space-2);
+}
+.title-icon {
+  color: var(--mc-accent-primary);
+}
+
+/* Control de zoom semántico — 3 niveles secuenciales (cordillera → estratos
+ * → cordel). Cada botón dibuja su propia "barra" llena en la posición que
+ * le corresponde, a la ⟨█▁▁⟩/⟨▁█▁⟩/⟨▁▁█⟩ que pide la spec. Deshabilitado
+ * cuando el nivel todavía no fue desbloqueado (flujo secuencial, no salto
+ * libre). El label a la derecha siempre nombra el nivel activo. */
+.zoom-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mc-fg-primary) 4%, transparent);
+}
+.zoom-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.zoom-level:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--mc-fg-primary) 8%, transparent);
+}
+.zoom-level.active {
+  background: var(--mc-accent-primary);
+  border-color: var(--mc-accent-primary);
+}
+.zoom-level:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.zoom-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.zoom-bar {
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--mc-fg-primary);
+  opacity: 0.35;
+}
+.zoom-bar.filled {
+  height: 12px;
+  opacity: 1;
+  background: var(--mc-fg-primary);
+}
+.zoom-level.active .zoom-bar {
+  background: var(--mc-bg-base);
+  opacity: 0.5;
+}
+.zoom-level.active .zoom-bar.filled {
+  opacity: 1;
+}
+.zoom-current-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mc-fg-primary);
+  opacity: 0.75;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+/* Vista secundaria — toggle independiente del continuum de zoom, no un
+ * cuarto nivel dentro de él (ver docs/deferred/versionado.md). */
+.constellation-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mc-fg-primary) 18%, transparent);
+  background: transparent;
+  color: var(--mc-fg-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+.constellation-toggle:hover {
+  background: color-mix(in srgb, var(--mc-fg-primary) 8%, transparent);
+}
+.constellation-toggle.active {
+  background: #12182b;
+  border-color: #12182b;
+  color: #ffd76a;
+}
+
+/* Leyenda siempre visible de los 3 niveles de zoom — antes sólo el nivel
+ * activo tenía nombre visible (`.zoom-current-label`); los otros dos sólo
+ * se explicaban vía title/aria-label del botón, que exige hover/foco.
+ * Fila chica bajo el header, nunca escondida detrás de una interacción. */
+.zoom-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 6px 16px;
+  list-style: none;
+  border-bottom: 1px solid var(--mc-border-subtle, rgba(0, 0, 0, 0.06));
+  background: color-mix(in srgb, var(--mc-fg-primary) 2%, transparent);
+}
+.zoom-legend-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--mc-font-size-xs);
+  color: var(--mc-fg-secondary, var(--mc-fg-primary));
+  opacity: 0.7;
+}
+.zoom-legend-item strong {
+  font-size: var(--mc-font-size-xs);
+  font-weight: 700;
+  color: var(--mc-fg-primary);
+}
+.zoom-legend-item.active {
+  opacity: 1;
+}
+.zoom-legend-item.active strong {
+  color: var(--mc-accent-primary);
+}
+
+/* Sin tratamiento responsive propio hasta ahora (docs/deferred/responsive.md
+ * "History — rediseño mobile"): `.head` ya wrappea, pero el label del zoom
+ * activo + el toggle de constelación empujaban el ancho en ~375px. */
+@media (max-width: 480px) {
+  .head {
+    padding: 12px;
+    gap: 8px;
+  }
+  .zoom-current-label {
+    display: none;
+  }
+  .zoom-level {
+    padding: 6px 8px;
+  }
+  .constellation-toggle {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .zoom-legend {
+    padding: 6px 12px;
+    gap: 4px 10px;
+  }
+}

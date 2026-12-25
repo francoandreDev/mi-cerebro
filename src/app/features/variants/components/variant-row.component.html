@@ -1,0 +1,72 @@
+<span class="dot" [mcBgColor]="variant().color"></span>
+<div class="text">
+  @if (renaming()) {
+    <form class="rename" (submit)="$event.preventDefault(); saveName(nameInput.value)">
+      <input
+        #nameInput
+        type="text"
+        [value]="variant().name"
+        [attr.aria-label]="i18n.t('backup.variants.name')"
+        (keydown.escape)="renaming.set(false)"
+      />
+      <button type="submit" class="mc-btn mc-btn--primary">
+        {{ i18n.t('backup.variants.save') }}
+      </button>
+      <button type="button" class="mc-btn mc-btn--quiet" (click)="renaming.set(false)">
+        {{ i18n.t('backup.variants.cancel') }}
+      </button>
+    </form>
+  } @else {
+    <h3 class="mc-ellipsis">{{ variant().name }}</h3>
+    <p>{{ summary() }}</p>
+  }
+</div>
+@if (!renaming()) {
+  <div class="ops">
+    @if (!variant().protected) {
+      <button
+        type="button"
+        class="mc-btn"
+        data-tutorial="variants-compare"
+        [disabled]="busy()"
+        [attr.aria-label]="i18n.t('backup.variants.compareAria', { name: variant().name })"
+        (click)="compare.emit()"
+      >
+        {{ i18n.t('backup.variants.compare') }}
+      </button>
+    }
+    @if (!active()) {
+      <button
+        type="button"
+        class="mc-btn"
+        data-tutorial="variants-switch"
+        [disabled]="busy()"
+        [attr.aria-label]="i18n.t('backup.variants.switchAria', { name: variant().name })"
+        (click)="switchTo.emit()"
+      >
+        {{ i18n.t('backup.variants.switch') }}
+      </button>
+    }
+    @if (!variant().protected) {
+      <mc-menu-button
+        variant="quiet"
+        icon="dots-three-vertical"
+        data-tutorial="variants-more"
+        [iconOnly]="true"
+        [label]="i18n.t('backup.variants.more', { name: variant().name })"
+        [options]="options()"
+        [disabled]="busy()"
+        (choose)="choose($event)"
+      />
+      <input
+        #colorInput
+        class="color"
+        type="color"
+        tabindex="-1"
+        aria-hidden="true"
+        [value]="variant().color"
+        (change)="recolor.emit(colorInput.value)"
+      />
+    }
+  </div>
+}

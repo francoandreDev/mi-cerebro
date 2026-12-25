@@ -10,6 +10,18 @@ export interface MusicShortcutHandlers {
   readonly togglePlaylistsView: () => void;
 }
 
+// why: the shortcut service claims Space for the whole page, which would leave a
+//      keyboard user unable to press the button they are standing on.
+const pressOrToggle = (event: KeyboardEvent, toggle: () => void): void => {
+  const target = event.target;
+  const control =
+    target instanceof HTMLElement && target.matches(':focus-visible')
+      ? target.closest<HTMLElement>('button, a, summary')
+      : null;
+  if (control) control.click();
+  else toggle();
+};
+
 export const registerMusicShortcuts = (handlers: MusicShortcutHandlers): void => {
   const shortcuts = inject(ShortcutsService);
   const destroyRef = inject(DestroyRef);
@@ -18,7 +30,7 @@ export const registerMusicShortcuts = (handlers: MusicShortcutHandlers): void =>
       combo: ' ',
       labelKey: 'music.shortcuts.playPause',
       scope: 'editable-safe',
-      handler: handlers.togglePlay,
+      handler: (event) => pressOrToggle(event, handlers.togglePlay),
     },
     {
       combo: 'n',

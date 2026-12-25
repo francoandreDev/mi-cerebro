@@ -65,6 +65,15 @@ export const buildMonthGrid = (year: number, month: number): readonly MonthDay[]
   return cells;
 };
 
+// why: the month view gives every row to its events, so weeks that belong entirely to
+//      the next month are dropped; the year view keeps six rows to line its months up.
+export const buildMonthWeeks = (year: number, month: number): readonly MonthDay[] => {
+  const cells = buildMonthGrid(year, month);
+  let length = cells.length;
+  while (length > 7 && !cells[length - 7]?.inMonth) length -= 7;
+  return cells.slice(0, length);
+};
+
 export const MONTH_NAMES_ES = [
   'Enero',
   'Febrero',
@@ -80,7 +89,23 @@ export const MONTH_NAMES_ES = [
   'Diciembre',
 ] as const;
 
-export const WEEKDAY_SHORT_ES = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+export const WEEKDAY_SHORT_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const;
+
+const WEEKDAY_ES = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado',
+] as const;
+
+/** "Viernes 25" */
+export const weekdayAndDay = (iso: string): string => {
+  const d = parseIsoDay(iso);
+  return d ? `${WEEKDAY_ES[d.getDay()]} ${d.getDate()}` : iso;
+};
 
 export interface WeekDay {
   readonly iso: string;
@@ -99,5 +124,5 @@ export const buildWeekDays = (mondayIso: string): readonly WeekDay[] =>
 export const formatDayMonth = (iso: string): string => {
   const d = parseIsoDay(iso);
   if (!d) return iso;
-  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+  return `${d.getDate()} de ${MONTH_NAMES_ES[d.getMonth()]?.toLowerCase()}`;
 };

@@ -224,6 +224,19 @@ describe('VersioningService — ensureRepo() OPFS migration', () => {
     expect(log).toHaveLength(1);
   });
 
+  it('leaves interrupted writes out of the versions', async () => {
+    await seedLegacyRepo(realRoot);
+    const versioning = TestBed.inject(VersioningService);
+    await versioning.ensureRepo();
+    const fs = new GitFsAdapter(realRoot, nativeFs);
+    await fs.promises.writeFile('/notes/n1.json.tmp', '{');
+
+    expect(await versioning.commitAll('auto')).toBeNull();
+    await fs.promises.writeFile('/notes/n2.json', '{"id":"n2"}');
+    const oid = await versioning.commitAll('auto');
+    expect(await versioning.changedPaths(oid!)).toEqual(['notes/n2.json']);
+  });
+
   it('is idempotent — a second ensureRepo() does not re-copy or error', async () => {
     const { oid } = await seedLegacyRepo(realRoot);
     const versioning = TestBed.inject(VersioningService);

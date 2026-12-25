@@ -8,233 +8,147 @@
   (cancelled)="folderActionDialog.cancel()"
 />
 
-<header class="header">
-  <h1><mc-icon name="books" class="title-icon" /> {{ t('books.title') }}</h1>
-  <div class="ops">
-    <div class="search-wrap">
-      <mc-icon name="magnifying-glass" class="search-icon" />
-      <input
-        type="search"
-        class="filter"
-        [placeholder]="t('books.shelf.filter')"
-        [attr.aria-label]="t('books.shelf.filter')"
-        [value]="query()"
-        (input)="onQuery($event)"
-      />
-      @if (query() !== '') {
-        <button
-          type="button"
-          class="search-clear"
-          [attr.aria-label]="t('books.shelf.clearFilter')"
-          [title]="t('books.shelf.clearFilter')"
-          (click)="clearQuery()"
-        >
-          ✕
-        </button>
-      }
-    </div>
-    @if (mode() === 'shelf') {
-      <button
-        type="button"
-        class="ghost mc-hover-grow"
-        data-tutorial="books-density"
-        [class.active]="density() === 'compact'"
-        [attr.aria-pressed]="density() === 'compact'"
-        [attr.aria-label]="
-          density() === 'compact' ? t('books.shelf.densityNormal') : t('books.shelf.densityCompact')
-        "
-        [title]="
-          density() === 'compact' ? t('books.shelf.densityNormal') : t('books.shelf.densityCompact')
-        "
-        (click)="toggleDensity()"
-      >
-        <mc-icon name="rows" />
-      </button>
-    }
-    <button
-      type="button"
-      class="ghost mc-hover-grow"
-      [attr.aria-label]="t(nextModeLabel())"
-      [title]="t(nextModeLabel())"
-      (click)="toggleMode()"
-    >
-      <mc-icon [name]="nextModeIcon()" />
-    </button>
-    <button
-      type="button"
-      class="primary mc-hover-grow"
-      data-tutorial="books-new"
-      (click)="createBook()"
-    >
-      <mc-icon name="plus" />
-      <span>{{ t('books.new') }}</span>
-    </button>
-  </div>
-</header>
-
-<mc-folder-breadcrumb
-  [currentPath]="currentFolder()"
-  [allFolders]="allFolders()"
-  (navigate)="onFolderNavigate($event)"
-  (createSubfolder)="onCreateSubfolder()"
-  (manageFolder)="onManageFolder($event)"
-  (childDragOver)="onDragOverChildFolder($event)"
-  (childDrop)="onDropOnChildFolder($event)"
-/>
-
-@if (summaries().length === 0) {
-  <div class="empty">
-    <mc-icon name="books" class="empty-icon mc-anim-float" />
-    <p>{{ t('books.shelf.empty') }}</p>
-    <button type="button" class="primary mc-hover-grow" (click)="createBook()">
-      <mc-icon name="plus" />
-      <span>{{ t('books.shelf.emptyCta') }}</span>
-    </button>
-  </div>
-} @else if (views().length === 0) {
-  <p class="empty-soft">
-    <mc-icon name="magnifying-glass" class="mc-anim-pulse" />
-    <span>{{ t('books.shelf.filterNoMatch') }}</span>
-  </p>
-} @else if (mode() === 'shelf') {
-  <div class="bookcase" aria-label="Estantería de libros">
-    <div class="bookcase-top" aria-hidden="true"></div>
-    <div class="shelves" data-tutorial="books-shelf">
-      <div class="shelf shelf-index">
-        <div class="shelf-head">
-          <span class="shelf-label shelf-label-root">{{ t('books.catalog.indexLabel') }}</span>
-        </div>
-        <div class="bookend left" aria-hidden="true"></div>
-        <div class="row">
-          <button
-            type="button"
-            class="slot slot-index"
-            data-tutorial="books-catalog"
-            [attr.aria-label]="t('books.catalog.openIndex')"
-            (click)="openCatalog()"
-          >
-            <mc-book-volume
-              bookId="__catalog__"
-              [title]="t('books.catalog.indexBookTitle')"
-              [subtitle]="t('books.catalog.indexBookSubtitle')"
-              [untitledLabel]="t('books.catalog.indexBookTitle')"
-              tallness="tall"
-              [chapterCount]="0"
-              accent="#a06a36"
-              [density]="density()"
-            />
-            <span class="caption" aria-hidden="true">
-              <span class="caption-title">{{ t('books.catalog.indexBookTitle') }}</span>
-              <span class="caption-meta">{{ t('books.catalog.openIndex') }}</span>
-            </span>
-          </button>
-        </div>
-        <div class="bookend right" aria-hidden="true"></div>
-        <div class="plank">
-          <span class="plank-grain" aria-hidden="true"></span>
-          <span class="plank-edge" aria-hidden="true"></span>
-        </div>
-      </div>
-      <div class="shelf">
-        <div class="shelf-head">
-          <span class="shelf-label shelf-label-root">{{ shelfLabel(currentFolder()) }}</span>
-          <span class="shelf-count">{{ currentShelfBooks().length }}</span>
-        </div>
-        <div class="bookend left" aria-hidden="true"></div>
-        <div
-          class="row"
-          [class.drag-over]="dragOverCurrent() && draggingId() !== null"
-          (dragover)="onDragOverCurrentShelf($event)"
-          (dragleave)="onDragLeaveCurrentShelf()"
-          (drop)="onDropOnCurrentShelf($event)"
-        >
-          @if (currentShelfBooks().length === 0) {
-            <div class="shelf-empty">{{ t('books.shelf.emptyShelfHint') }}</div>
-          }
-          @for (v of currentShelfBooks(); track v.summary.id) {
-            <button
-              type="button"
-              class="slot"
-              [class.opening]="opening() === v.summary.id"
-              [class.dimmed]="opening() !== null && opening() !== v.summary.id"
-              [class.dragging]="draggingId() === v.summary.id"
-              [attr.aria-label]="v.summary.title || t('books.untitledTitle')"
-              draggable="true"
-              (click)="openBook(v.summary.id, v.summary.title)"
-              (dragstart)="onDragStart(v.summary.id, $event)"
-              (dragend)="onDragEnd()"
-              (drop)="onDropOnSlot(v.summary.id, $event)"
-            >
-              <mc-book-volume
-                [bookId]="v.summary.id"
-                [title]="v.summary.title"
-                [subtitle]="v.summary.subtitle"
-                [untitledLabel]="t('books.untitledTitle')"
-                [tallness]="v.tallness"
-                [chapterCount]="v.summary.chapterCount"
-                [accent]="v.summary.accent"
-                [density]="density()"
-              />
-              <span class="caption" aria-hidden="true">
-                <span class="caption-title">{{ v.summary.title || t('books.untitledTitle') }}</span>
-                <span class="caption-meta">{{ v.tooltip }}</span>
-              </span>
-            </button>
-          }
-        </div>
-        <div class="bookend right" aria-hidden="true"></div>
-        <div class="plank">
-          <span class="plank-grain" aria-hidden="true"></span>
-          <span class="plank-edge" aria-hidden="true"></span>
-        </div>
-      </div>
-    </div>
-    <div class="bookcase-bottom" aria-hidden="true"></div>
-  </div>
-} @else if (mode() === 'tree') {
-  <mc-bookshelf-tree
-    [shelves]="catalogShelves()"
-    [untitledLabel]="t('books.untitledTitle')"
-    [draggingId]="draggingId()"
-    (openBook)="onTreeOpenBook($event)"
-    (openFolder)="onTreeOpenFolder($event)"
-    (togglePin)="toggleFolderPin($event)"
-    (dragStart)="onDragStart($event.id, $event.event)"
-    (dragEnd)="onDragEnd()"
-    (dropOnBook)="onTreeDropOnBook($event.targetId, $event.event)"
-    (dropOnFolder)="onTreeDropOnFolder($event.folder, $event.event)"
+<mc-page-header [title]="t('books.title')" [count]="summaries().length">
+  <mc-text-field class="search" [placeholder]="t('books.shelf.filter')" [(value)]="query" />
+  <mc-segmented
+    data-tutorial="books-modes"
+    [label]="t('books.shelf.modes')"
+    [options]="modes"
+    [value]="mode()"
+    (valueChange)="setMode($event)"
   />
+  <button type="button" class="mc-btn" data-tutorial="books-catalog" (click)="openCatalog()">
+    {{ t('books.catalog.open') }}
+  </button>
+  <button
+    type="button"
+    class="mc-btn mc-btn--primary"
+    data-tutorial="books-new"
+    (click)="createBook(currentFolder())"
+  >
+    <mc-icon name="plus" />
+    {{ t('books.new') }}
+  </button>
+  <mc-menu-button
+    class="options"
+    variant="quiet"
+    icon="dots-three-vertical"
+    data-tutorial="books-options"
+    [iconOnly]="true"
+    [label]="t('books.shelf.options')"
+    [options]="shelfOptions()"
+    (choose)="onShelfOption($event)"
+  />
+</mc-page-header>
+
+@if (currentFolder() !== '') {
+  <nav class="crumbs" [attr.aria-label]="t('folders.breadcrumbLabel')">
+    <button type="button" class="all" (click)="onFolderNavigate('')">
+      {{ t('books.catalog.allShelves') }}
+    </button>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ shelfLabel(currentFolder()) }}</span>
+  </nav>
 }
+
+@if (summaries().length === 0 && folders().length === 0) {
+  <mc-empty-state
+    class="mc-panel empty"
+    icon="books"
+    data-tutorial="books-shelf"
+    [title]="t('books.shelf.empty')"
+    [text]="t('books.shelf.emptyText')"
+  >
+    <button type="button" class="mc-btn mc-btn--primary" (click)="createBook('')">
+      <mc-icon name="plus" />
+      {{ t('books.shelf.emptyCta') }}
+    </button>
+  </mc-empty-state>
+} @else {
+  @if (query().trim() !== '') {
+    @if (hits().length > 0) {
+      <section class="hits" [attr.aria-label]="t('books.shelf.chapterHits')">
+        <h2 class="mc-section-title">{{ t('books.shelf.chapterHits') }}</h2>
+        <ul>
+          @for (hit of hits(); track hit.chapter.id) {
+            <li>
+              <button type="button" (click)="openChapter(hit.book, hit.chapter)">
+                <span class="hit-title">{{
+                  hit.chapter.title || t('books.chapters.untitled')
+                }}</span>
+                <span class="hit-book">{{ hit.book.title || t('books.untitledTitle') }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (resume(); as r) {
+    <mc-continue-reading
+      [book]="r.book"
+      [point]="r.point"
+      (resumed)="openChapter(r.book, r.point.chapter)"
+    />
+  }
+
+  @if (visibleBooks().length === 0 && query().trim() !== '') {
+    <mc-empty-state
+      class="mc-panel empty"
+      icon="magnifying-glass"
+      [title]="t('books.shelf.filterNoMatch')"
+    />
+  } @else {
+    @switch (mode()) {
+      @case ('list') {
+        <mc-bookshelf-list [shelves]="shownShelves()" (openBook)="goToBook($event)" />
+      }
+      @case ('tree') {
+        <mc-bookshelf-tree
+          [shelves]="shownShelves()"
+          [untitledLabel]="t('books.untitledTitle')"
+          [draggingId]="draggingId()"
+          (openBook)="goToBook($event)"
+          (openFolder)="onTreeOpenFolder($event)"
+          (togglePin)="toggleFolderPin($event)"
+          (dragStart)="onDragStart($event.id, $event.event)"
+          (dragEnd)="draggingId.set(null)"
+          (dropOnBook)="onDropOnBook($event.targetId, $event.event)"
+          (dropOnFolder)="onDropOnFolder($event.folder, $event.event)"
+        />
+      }
+      @default {
+        <div
+          class="bookcase"
+          role="group"
+          data-tutorial="books-shelf"
+          [attr.aria-label]="t('books.shelf.aria')"
+        >
+          @for (shelf of shownShelves(); track shelf.folder) {
+            <mc-bookshelf-shelf
+              [shelf]="shelf"
+              [density]="density()"
+              [draggingId]="draggingId()"
+              [openingId]="opening()"
+              (openBook)="takeOut($event)"
+              (action)="onShelfAction(shelf.folder, $event)"
+              (dragStart)="onDragStart($event.id, $event.event)"
+              (dragEnd)="draggingId.set(null)"
+              (dropOnBook)="onDropOnBook($event.targetId, $event.event)"
+              (dropOnShelf)="onDropOnFolder(shelf.folder, $event)"
+            />
+          }
+        </div>
+      }
+    }
+  }
+}
+
 @if (catalogOpen()) {
   <mc-book-catalog-overlay
-    [shelves]="catalogShelves()"
+    [shelves]="allShelves()"
     [untitledLabel]="t('books.untitledTitle')"
-    (dismiss)="closeCatalog()"
+    (dismiss)="catalogOpen.set(false)"
     (pick)="onCatalogSelect($event)"
     (togglePin)="toggleFolderPin($event)"
   />
-} @else if (mode() === 'list') {
-  <ul class="list">
-    @for (v of currentShelfBooks(); track v.summary.id) {
-      <li>
-        <button type="button" class="row-btn" (click)="openBook(v.summary.id, v.summary.title)">
-          <span class="bullet">
-            <mc-book-volume
-              [bookId]="v.summary.id"
-              [title]="''"
-              [untitledLabel]="''"
-              [tallness]="'short'"
-              [chapterCount]="v.summary.chapterCount"
-              [accent]="v.summary.accent"
-              density="micro"
-            />
-          </span>
-          <span class="row-title">
-            {{ v.summary.title || t('books.untitledTitle') }}
-          </span>
-          <span class="row-meta">{{ v.tooltip }}</span>
-        </button>
-      </li>
-    }
-  </ul>
 }

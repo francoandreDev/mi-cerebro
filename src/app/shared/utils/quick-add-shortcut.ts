@@ -5,7 +5,9 @@ import { ShortcutsService } from '@core/shortcuts/shortcuts.service';
 const QUICK_ADD_SELECTOR = '[data-quick-add]';
 
 export function focusQuickAdd(): void {
-  const el = document.querySelector<HTMLElement>(QUICK_ADD_SELECTOR);
+  const marked = document.querySelector<HTMLElement>(QUICK_ADD_SELECTOR);
+  // why: on mc-text-field the attribute lands on the host, which isn't focusable.
+  const el = marked?.matches('input, textarea') ? marked : marked?.querySelector('input');
   if (!el) return;
   el.focus();
   el.scrollIntoView?.({ block: 'nearest' });

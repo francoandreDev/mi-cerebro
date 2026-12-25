@@ -1,8 +1,3 @@
-<mc-confirm-dialog
-  [request]="confirm.request()"
-  (confirmed)="confirm.accept()"
-  (cancelled)="confirm.cancel()"
-/>
 <mc-folder-action-dialog
   [state]="folderActionDialog.state()"
   (chooseRename)="folderActionDialog.chooseRename()"
@@ -12,150 +7,88 @@
   (confirmDelete)="folderActionDialog.confirmDelete()"
   (cancelled)="folderActionDialog.cancel()"
 />
-<div class="wall-wrap">
-  <header class="wall-head">
-    <h2>{{ t('files.title') }}</h2>
+<div class="mc-page" [class.has-id]="showsOne()">
+  <mc-page-header [title]="t('files.title')" [count]="fileCount()">
+    <mc-text-field class="search" [placeholder]="t('files.search')" [(value)]="query" />
+    <button type="button" class="mc-btn" data-tutorial="files-new" (click)="onCreateCollection()">
+      {{ t('files.wall.newCollection') }}
+    </button>
     <button
       type="button"
-      class="primary mc-hover-grow"
-      data-tutorial="files-new"
-      (click)="onCreateCollection()"
+      class="mc-btn mc-btn--primary"
+      data-tutorial="files-add"
+      [disabled]="selected() !== null && !pane()?.writable()"
+      (click)="picker.click()"
     >
       <mc-icon name="plus" />
-      <span>{{ t('files.wall.newCollection') }}</span>
+      {{ t('files.items.add') }}
     </button>
-  </header>
+    <input #picker type="file" multiple hidden (change)="onPicked(picker)" />
+  </mc-page-header>
 
-  <mc-folder-breadcrumb
-    [currentPath]="currentFolder()"
-    [allFolders]="allFolders()"
-    (navigate)="onFolderNavigate($event)"
-    (createSubfolder)="onCreateSubfolder()"
-    (manageFolder)="onManageFolder($event)"
-  />
-
-  <div class="wall-board" data-tutorial="files-wall">
-    @if (visibleCollections().length === 0) {
-      <div class="wall-empty">
-        <p>{{ t('files.wall.empty') }}</p>
-        <button type="button" class="primary mc-hover-grow" (click)="onCreateCollection()">
-          <mc-icon name="plus" />
-          <span>{{ t('files.wall.newCollection') }}</span>
-        </button>
-      </div>
-    } @else {
-      <div class="wall-canvas" #canvas>
-        <svg class="thread-layer" aria-hidden="true">
-          @for (line of threadLines(); track line.key) {
-            <line [attr.x1]="line.x1" [attr.y1]="line.y1" [attr.x2]="line.x2" [attr.y2]="line.y2" />
-          }
-        </svg>
-        <ul class="wall-grid">
-          @for (summary of visibleCollections(); track summary.id; let i = $index) {
-            <li
-              class="wall-slot"
-              #slot
-              draggable="true"
-              [class.dragging]="draggingCollectionId() === summary.id"
-              [class.drag-target]="
-                draggingCollectionId() !== null && draggingCollectionId() !== summary.id
-              "
-              (dragstart)="onLockerDragStart($event, summary.id)"
-              (dragover)="onLockerDragOver($event, summary.id)"
-              (drop)="onLockerDrop($event, summary.id)"
-              (dragend)="onLockerDragEnd()"
+  @if (summaries().length === 0 && allFolders().length === 0) {
+    <mc-empty-state
+      icon="paperclip"
+      [title]="t('files.empty.title')"
+      [text]="t('files.empty.text')"
+    />
+  } @else {
+    <div class="columns">
+      <div class="list" data-tutorial="files-wall">
+        <div class="list-head">
+          <h2 class="mc-section-title">{{ t('files.collections') }}</h2>
+          @if (allFolders().length === 0) {
+            <button
+              type="button"
+              class="new-folder"
+              data-tutorial="folder-breadcrumb-add"
+              [attr.aria-label]="t('media.newFolder')"
+              [title]="t('media.newFolder')"
+              (click)="onCreateSubfolder()"
             >
-              <mc-file-locker
-                [summary]="summary"
-                [availableTags]="tags()"
-                [untitledLabel]="t('files.untitledTitle')"
-                [number]="i + 1"
-                [isOpen]="active()?.id === summary.id"
-                [theme]="resolvedTheme()"
-                (open)="onOpenCollection(summary.id, summary.title)"
-              />
-            </li>
-            @if (active() && active()!.id === summary.id && inlineMode()) {
-              <li class="wall-drawer" aria-live="polite">
-                <ng-container
-                  *ngTemplateOutlet="drawerContent; context: { $implicit: active()! }"
-                />
-              </li>
-            }
+              <mc-icon name="folder-plus" />
+            </button>
           }
-        </ul>
+        </div>
+        @if (allFolders().length > 0) {
+          <mc-folder-breadcrumb
+            [currentPath]="currentFolder()"
+            [allFolders]="allFolders()"
+            (navigate)="onFolderNavigate($event)"
+            (createSubfolder)="onCreateSubfolder()"
+            (manageFolder)="onManageFolder($event)"
+            (childDragOver)="onFolderDragOver($event.event)"
+            (childDrop)="onFolderDrop($event.path)"
+          />
+        }
+        <mc-collection-list
+          [cards]="cards()"
+          [selectedId]="selected()?.id ?? null"
+          (dragChange)="draggingId.set($event)"
+          (connect)="onConnect($event)"
+        />
+        @if (cards().length === 0) {
+          <p class="note">{{ t(query() ? 'files.noMatch' : 'files.folderEmpty') }}</p>
+        }
       </div>
-    }
-  </div>
+      @if (selected(); as collection) {
+        <div class="detail">
+          <a
+            class="back"
+            [routerLink]="['/files']"
+            [queryParams]="{ folder: collection.folder || null }"
+          >
+            <mc-icon name="arrow-left" />
+            {{ t('files.backToIndex') }}
+          </a>
+          <mc-file-collection
+            [id]="collection.id"
+            [folder]="collection.folder"
+            [query]="query()"
+            (deleteConfirmed)="onDelete($event)"
+          />
+        </div>
+      }
+    </div>
+  }
 </div>
-
-@if (active() && !inlineMode()) {
-  <div class="wall-overlay-backdrop" role="presentation" (click)="onBackToIndex()"></div>
-  <section
-    class="wall-overlay"
-    role="dialog"
-    aria-modal="true"
-    (keydown.escape)="onBackToIndex($event)"
-  >
-    <ng-container *ngTemplateOutlet="drawerContent; context: { $implicit: active()! }" />
-  </section>
-}
-
-<ng-template #drawerContent let-collection>
-  <div class="drawer-inner">
-    <button
-      type="button"
-      class="back"
-      [attr.aria-label]="t('files.wall.closeAria')"
-      [title]="t('files.wall.closeAria')"
-      (click)="onBackToIndex()"
-    >
-      <mc-icon name="arrow-left" />
-      <span>{{ t('files.backToIndex') }}</span>
-    </button>
-    @if (lock.showForeign()) {
-      <mc-lock-banner
-        kind="foreign"
-        [title]="t('files.lock.foreign.title')"
-        [message]="t('files.lock.foreign.message')"
-        [readonlyLabel]="t('files.lock.foreign.readonly')"
-        [takeoverLabel]="t('files.lock.foreign.takeover')"
-        (readonly)="lock.acceptReadonly()"
-        (takeover)="lock.takeover()"
-      />
-    } @else if (lock.showEvicted()) {
-      <mc-lock-banner
-        kind="evicted"
-        [title]="t('files.lock.evicted.title')"
-        [message]="t('files.lock.evicted.message')"
-        [dismissLabel]="t('files.lock.evicted.dismiss')"
-        (dismiss)="lock.dismissEvicted()"
-      />
-    }
-    <mc-file-collection-meta-bar
-      [collection]="collection"
-      [status]="status()"
-      [availableTags]="tags()"
-      [editable]="lock.editable()"
-      (titleChange)="onTitleChange($event)"
-      (removeCollection)="onDeleteCollection()"
-      (addTag)="onAddTag($event)"
-      (removeTag)="onRemoveTag($event)"
-    />
-    <mc-connections-panel [entityKind]="entityKind" [entityId]="collection.id" />
-    <mc-file-grid
-      [collection]="collection"
-      [previews]="previewUrls()"
-      [editable]="lock.editable()"
-      (addFiles)="onAddFiles($event)"
-      (download)="onDownload($event)"
-      (remove)="onRemoveItem($event)"
-      (moveUp)="onMoveUp($event)"
-      (moveDown)="onMoveDown($event)"
-      (reorder)="onReorder($event)"
-      (rename)="onRenameItem($event)"
-      (toggleFreeLayout)="onToggleFreeLayout($event)"
-      (itemMove)="onItemMove($event)"
-    />
-  </div>
-</ng-template>

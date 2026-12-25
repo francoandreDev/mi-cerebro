@@ -275,7 +275,9 @@ export class PlayerService {
         await this.audioGraph.ensure();
         await this.audio.play();
       }
-      void this.library.incrementPlayCount(id);
+      // why: reopening the app loads the last song paused; that is not a play, and
+      //      counting it wrote the library (and a new version of it) on every start.
+      if (autoPlay) void this.library.incrementPlayCount(id);
       this.persist();
     } catch (cause) {
       console.warn('[player] failed to load track', id, cause);

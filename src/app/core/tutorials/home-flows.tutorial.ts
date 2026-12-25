@@ -67,10 +67,8 @@ export const DAILY_FLOW_TUTORIAL: TutorialDefinition = {
       bodyKey: 'home.flow.daily.step.3',
     },
     {
-      // why: "palomas asomadas... las despachás" describe el palomar, no
-      // el form de creación.
       route: '/reminders',
-      anchorSelector: '[data-tutorial="reminders-palomar"]',
+      anchorSelector: '[data-tutorial="reminders-list"]',
       titleKey: 'home.flow.daily.title',
       bodyKey: 'home.flow.daily.step.4',
     },

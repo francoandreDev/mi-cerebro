@@ -14,16 +14,10 @@ export const COMMAND_PALETTE_TUTORIAL: TutorialDefinition = {
   id: 'command-palette',
   pageId: 'command-palette',
   steps: [
-    // why: placement 'right' — el anchor es el último ítem del rail,
-    //      pegado a la esquina inferior izquierda; con el placement
-    //      default ('bottom') la tarjeta no tiene espacio hacia abajo y
-    //      el cardBox() clamped queda tapando el propio botón, bloqueando
-    //      el click real que el step le pide practicar al usuario.
     {
       anchorSelector: '[data-tutorial="command-palette-open"]',
       titleKey: 'palette.tutorial.open.title',
       bodyKey: 'palette.tutorial.open.body',
-      placement: 'right',
       action: { event: 'click', icon: 'magnifying-glass' },
       moreDetail: { bodyKey: 'palette.tutorial.open.moreDetail' },
     },

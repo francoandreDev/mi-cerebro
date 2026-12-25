@@ -1,362 +1,91 @@
+<ng-template #entry let-item>
+  <button
+    type="button"
+    class="rail-btn"
+    [class]="item.key"
+    [class.active]="activeKey() === item.key"
+    [attr.aria-current]="activeKey() === item.key ? 'page' : null"
+    [attr.data-tutorial]="item.key === 'settings' ? 'settings-rail-icon' : null"
+    [title]="item.key === 'backup' ? t(item.label) + '. ' + backupStatus.label() : t(item.label)"
+    (click)="goTo(item)"
+  >
+    <mc-icon [name]="item.icon" [class.saving]="item.key === 'backup' && backupStatus.saving()" />
+    <span class="rail-label">{{ t(item.label) }}</span>
+    @if (item.key === 'reminders' && remindersOverdueCount() > 0) {
+      <span class="rail-badge" aria-hidden="true">{{ remindersOverdueCount() }}</span>
+      <span class="mc-visually-hidden">, {{ overdueLabel(remindersOverdueCount()) }}</span>
+    }
+  </button>
+</ng-template>
+
 @if (isReady()) {
-  <mc-folder-action-dialog
-    [state]="folderActionDialog.state()"
-    (chooseRename)="folderActionDialog.chooseRename()"
-    (chooseMove)="folderActionDialog.chooseMove()"
-    (chooseDelete)="folderActionDialog.chooseDelete()"
-    (textSubmitted)="folderActionDialog.submitText($event)"
-    (confirmDelete)="folderActionDialog.confirmDelete()"
-    (cancelled)="folderActionDialog.cancel()"
-  />
-  @if (mobileMenuOpen()) {
+  @if (panel()) {
     <button
       type="button"
-      class="rail-backdrop"
+      class="backdrop"
+      tabindex="-1"
       [attr.aria-label]="t('common.close')"
-      (click)="toggleMobileMenu()"
-      (keydown.escape)="toggleMobileMenu()"
+      (click)="closePanel()"
     ></button>
   }
-  <div class="mobile-topbar">
-    <button
-      type="button"
-      class="mobile-toggle"
-      [attr.aria-expanded]="mobileMenuOpen()"
-      aria-controls="mc-rail-menu"
-      (click)="toggleMobileMenu()"
-    >
-      <mc-icon name="squares-four" />
-      <span class="mobile-toggle-label">{{ activeTitle() }}</span>
-    </button>
-  </div>
-  <aside id="mc-rail-menu" class="rail" [attr.aria-label]="t('tree.type.all')">
-    <button
-      type="button"
-      class="rail-brand"
-      [class.active]="activeKey() === 'home'"
-      [title]="t('home.goHome')"
-      [attr.aria-label]="t('home.goHome')"
-      (click)="goTo('home')"
-    >
-      mc
-    </button>
-    @for (item of railItems(); track item.key) {
-      <button
-        type="button"
-        class="rail-btn"
-        [class.active]="activeKey() === item.key"
-        [attr.aria-current]="activeKey() === item.key ? 'page' : null"
-        [title]="item.label"
-        [attr.aria-label]="item.label"
-        (click)="goTo(item.key)"
-      >
-        <mc-icon [name]="item.icon" />
-        <span class="rail-label">{{ item.label }}</span>
+  <nav #railMenu id="mc-rail-menu" class="rail" [attr.aria-label]="t('shell.nav.label')">
+    <div class="brand-row">
+      <button type="button" class="brand" [title]="t('app.name')" (click)="goTo(groups[0]![0]!)">
+        {{ t('app.name') }}
       </button>
-    }
-    <div class="rail-sep" role="separator" aria-hidden="true"></div>
-    <div class="rail-spacer"></div>
+      <mc-page-help-control (picked)="closePanel()" />
+    </div>
     <button
       type="button"
-      class="rail-btn dashboard"
-      [class.active]="activeKey() === 'dashboard'"
-      [title]="t('dashboard.title')"
-      [attr.aria-label]="t('dashboard.title')"
-      (click)="goTo('dashboard')"
-    >
-      <mc-icon name="squares-four" />
-      <span class="rail-label">{{ t('dashboard.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn calendar"
-      [class.active]="activeKey() === 'calendar'"
-      [title]="t('calendar.title')"
-      [attr.aria-label]="t('calendar.title')"
-      (click)="goTo('calendar')"
-    >
-      <mc-icon name="calendar-dots" />
-      <span class="rail-label">{{ t('calendar.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn reminders"
-      [class.active]="activeKey() === 'reminders'"
-      [title]="t('reminders.title')"
-      [attr.aria-label]="t('reminders.title')"
-      (click)="goTo('reminders')"
-    >
-      <mc-icon name="bell" />
-      @if (remindersOverdueCount() > 0) {
-        <span class="rail-badge">{{ remindersOverdueCount() }}</span>
-      }
-      <span class="rail-label">{{ t('reminders.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn music"
-      [class.active]="activeKey() === 'music'"
-      [title]="t('music.title')"
-      [attr.aria-label]="t('music.title')"
-      (click)="goTo('music')"
-    >
-      <mc-icon name="music-notes" />
-      <span class="rail-label">{{ t('music.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn tags"
-      [class.active]="activeKey() === 'tags'"
-      [title]="t('tags.page.title')"
-      [attr.aria-label]="t('tags.page.title')"
-      (click)="goTo('tags')"
-    >
-      <mc-icon name="tag" />
-      <span class="rail-label">{{ t('tags.page.title') }}</span>
-    </button>
-    <div class="rail-sep" role="separator" aria-hidden="true"></div>
-    <button
-      type="button"
-      class="rail-btn history"
-      [class.active]="activeKey() === 'history'"
-      [title]="t('versioning.history.title')"
-      [attr.aria-label]="t('versioning.history.title')"
-      (click)="goTo('history')"
-    >
-      <mc-icon name="clock-counter-clockwise" />
-      <span class="rail-label">{{ t('versioning.history.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn variants"
-      [class.active]="activeKey() === 'variants'"
-      [title]="t('variants.page.title')"
-      [attr.aria-label]="t('variants.page.title')"
-      (click)="goTo('variants')"
-    >
-      <mc-icon name="git-branch" />
-      <span class="rail-label">{{ t('variants.page.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn trash"
-      [class.active]="activeKey() === 'trash'"
-      [title]="t('trash.title')"
-      [attr.aria-label]="t('trash.title')"
-      (click)="goTo('trash')"
-    >
-      <mc-icon name="trash" />
-      <span class="rail-label">{{ t('trash.title') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn search"
+      class="search"
       data-tutorial="command-palette-open"
       [title]="t('palette.openButton')"
-      [attr.aria-label]="t('palette.openButton')"
       (click)="openPalette()"
     >
       <mc-icon name="magnifying-glass" />
-      <span class="rail-label">{{ t('palette.openButton') }}</span>
+      <span class="rail-label">{{ t('shell.nav.search') }}</span>
+      <kbd aria-hidden="true">{{ t('shell.nav.searchHint') }}</kbd>
     </button>
-    <button
-      type="button"
-      class="rail-btn shortcuts-help"
-      [title]="t('shortcuts.help.open')"
-      [attr.aria-label]="t('shortcuts.help.open')"
-      (click)="openShortcutsHelp()"
-    >
-      <mc-icon name="keyboard" />
-      <span class="rail-label">{{ t('shortcuts.help.open') }}</span>
-    </button>
-    <button
-      type="button"
-      class="rail-btn settings"
-      data-tutorial="settings-rail-icon"
-      [class.active]="activeKey() === 'settings'"
-      [title]="t('settings.title')"
-      [attr.aria-label]="t('settings.title')"
-      (click)="goTo('settings')"
-    >
-      <mc-icon name="gear" />
-      <span class="rail-label">{{ t('settings.title') }}</span>
-    </button>
-    <mc-remote-status-dot />
-  </aside>
-  @if (!hidePane()) {
-    <section class="pane">
-      <header class="head">
-        <h2 class="title">{{ activeTitle() }}</h2>
-        <button
-          type="button"
-          class="search-btn"
-          data-tutorial="command-palette-open"
-          [attr.aria-label]="t('palette.openButton')"
-          [title]="t('palette.openButton')"
-          (click)="openPalette()"
-        >
-          <mc-icon name="magnifying-glass" />
-        </button>
-      </header>
-      @if (activeKey() === 'music') {
-        <div class="music-panel">
-          <section class="music-section">
-            <h3 class="music-section-title">
-              <mc-icon name="star-fill" /> {{ t('music.sidebar.favorites') }}
-            </h3>
-            @if (favoritePlaylists().length === 0) {
-              <p class="music-empty">{{ t('music.sidebar.emptyFavorites') }}</p>
-            } @else {
-              <ul class="music-list">
-                @for (p of favoritePlaylists(); track p.id) {
-                  <li>
-                    <button
-                      type="button"
-                      class="music-row"
-                      (click)="onPlayFavoritePlaylist(p.id)"
-                      [disabled]="p.trackCount === 0"
-                    >
-                      <span class="music-row-icon" aria-hidden="true">▶</span>
-                      <span class="music-row-title">
-                        {{ p.title || t('music.untitledPlaylist') }}
-                      </span>
-                      <span class="music-row-meta">{{ p.trackCount }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-          </section>
-          <section class="music-section">
-            <h3 class="music-section-title">
-              <mc-icon name="fire" /> {{ t('music.sidebar.topTracks') }}
-            </h3>
-            @if (topTracks().length === 0) {
-              <p class="music-empty">{{ t('music.sidebar.emptyTopTracks') }}</p>
-            } @else {
-              <ul class="music-list">
-                @for (track of topTracks(); track track.id) {
-                  <li>
-                    <button
-                      type="button"
-                      class="music-row"
-                      [class.music-row-playing]="currentTrackId() === track.id"
-                      (click)="onPlayTopTrack(track.id)"
-                    >
-                      <span class="music-row-icon" aria-hidden="true">
-                        @if (currentTrackId() === track.id && isPlaying()) {
-                          <mc-icon name="pause" />
-                        } @else {
-                          <mc-icon name="play" />
-                        }
-                      </span>
-                      <span class="music-row-title">{{ track.originalName }}</span>
-                      <span class="music-row-meta">{{ track.playCount ?? 0 }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-          </section>
-        </div>
-      } @else if (activeKind(); as kind) {
-        <div class="actions">
-          <button type="button" class="primary" (click)="createForActive()">
-            + {{ newLabel() }}
-          </button>
-          <mc-menu-button
-            variant="ghost"
-            [label]="'⋯'"
-            [options]="moreOptions()"
-            (choose)="onMoreChoose($event)"
-          />
-        </div>
-        <mc-tree-filter
-          [query]="query()"
-          [direction]="direction()"
-          [matchCount]="result().matches.length"
-          [placeholder]="filterPlaceholder()"
-          [matches]="filterMatches()"
-          [activeMatchId]="activeMatchId()"
-          (queryChange)="onQuery($event)"
-          (directionChange)="onDirection($event)"
-          (next)="onNext()"
-          (prev)="onPrev()"
-          (activateFirst)="onActivateFirst()"
-          (clear)="onClear()"
-          (chooseMatch)="onChooseMatch($event)"
-        />
-        <mc-tree
-          [nodes]="treeRoots()"
-          [visible]="result().visible"
-          [matchedIds]="matchedIds()"
-          [activeMatchId]="activeMatchId()"
-          [autoExpand]="result().autoExpand"
-          [selectedId]="selectedNodeId()"
-          [emptyKey]="emptyKey()"
-          [rootParentId]="treeRootParentId()"
-          [announcement]="reorderAnnouncement()"
-          (chooseNode)="choose($event)"
-          (nodeAction)="onNodeAction($event)"
-          (reorder)="onReorder($event)"
+    <div class="sections">
+      @for (group of groups; track $index) {
+        @if ($index > 0) {
+          <div class="rail-sep" role="separator"></div>
+        }
+        @for (item of group; track item.key) {
+          <ng-container *ngTemplateOutlet="entry; context: { $implicit: item }" />
+        }
+      }
+    </div>
+    <div class="footer">
+      @if (variants().length > 1) {
+        <mc-variant-switcher
+          class="variant"
+          [variants]="variants()"
+          [activeId]="activeVariantId()"
+          [busy]="!!switchingState()"
+          (switchTo)="onSwitchVariant($event)"
+          (manage)="manageVariants()"
         />
       }
-      <mc-autocommit-status />
-      @if (activeVariant(); as v) {
-        <div class="variant-pill-wrapper">
-          <button
-            type="button"
-            class="variant-pill"
-            [title]="t('variants.activeTitle')"
-            [attr.aria-haspopup]="'menu'"
-            [attr.aria-expanded]="variantMenuOpen()"
-            [disabled]="!!switchingState()"
-            (click)="toggleVariantMenu($event)"
-          >
-            <span class="variant-dot" [mcBgColor]="v.color"></span>
-            <span class="variant-name">{{ v.name }}</span>
-            @if (switchingState()) {
-              <span class="variant-spinner" aria-hidden="true">⋯</span>
-            } @else {
-              <span class="variant-chev" aria-hidden="true">▾</span>
-            }
-          </button>
-          @if (variantMenuOpen() && !switchingState()) {
-            <ul class="variant-menu" role="menu">
-              @for (item of variantMenuItems(); track item.id) {
-                <li role="none">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="variant-menu-item"
-                    [class.is-active]="item.id === v.id"
-                    [disabled]="item.id === v.id"
-                    (click)="onSwitchVariant(item.id, $event)"
-                  >
-                    <span class="variant-dot" [mcBgColor]="item.color"></span>
-                    <span class="variant-menu-name">{{ item.name }}</span>
-                    @if (item.id === v.id) {
-                      <span class="variant-menu-current">●</span>
-                    }
-                  </button>
-                </li>
-              }
-              <li role="separator" class="variant-menu-sep"></li>
-              <li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="variant-menu-item variant-menu-manage"
-                  (click)="onManageVariants($event)"
-                >
-                  <mc-icon name="git-branch" aria-hidden="true" />
-                  <span class="variant-menu-name">{{ t('variants.action.manage') }}</span>
-                </button>
-              </li>
-            </ul>
-          }
-        </div>
-      }
-    </section>
+      <div class="with-dot">
+        <ng-container *ngTemplateOutlet="entry; context: { $implicit: backup }" />
+        <mc-remote-status-dot />
+      </div>
+      <ng-container *ngTemplateOutlet="entry; context: { $implicit: settings }" />
+    </div>
+  </nav>
+  @if (panel() === 'create') {
+    <mc-create-sheet
+      [options]="createOptions"
+      (create)="onCreate($event)"
+      (capture)="onCapture()"
+    />
   }
+  <mc-mobile-nav
+    #mobileNav
+    [active]="mobileActive()"
+    [panel]="panel()"
+    [badge]="remindersOverdueCount()"
+    (pick)="onMobilePick($event)"
+  />
 }

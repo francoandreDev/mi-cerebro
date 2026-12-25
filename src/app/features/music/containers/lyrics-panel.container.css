@@ -1,0 +1,56 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+.lyrics {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+form .hint,
+form .mc-btn {
+  grid-column: 1 / -1;
+}
+form .mc-btn {
+  justify-self: start;
+}
+.hint {
+  margin: 0;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.error {
+  color: var(--mc-danger-text);
+}
+input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mc-border-default);
+  border-radius: var(--mc-radius-md);
+  background: var(--mc-bg-base);
+  color: var(--mc-fg-primary);
+  font-size: 14px;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  input {
+    font-size: 16px;
+  }
+}

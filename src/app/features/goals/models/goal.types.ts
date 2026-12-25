@@ -158,6 +158,8 @@ export interface GoalSummary {
   readonly wallCenter?: { readonly x: number; readonly y: number };
   readonly reminderLeadMinutes?: number;
   readonly deadlineTime?: string;
+  // why: "Por qué importa" in the goals panel shows the body without reading the file.
+  readonly excerpt?: string;
 }
 
 export const clampProgress = (n: number): number => {

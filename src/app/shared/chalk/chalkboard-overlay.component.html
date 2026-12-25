@@ -1,26 +1,28 @@
 <div class="root">
-  <mc-chalk-toolbar
-    [active]="active() && editable()"
-    [tool]="tool()"
-    [color]="color()"
-    [size]="size()"
-    [layersOpen]="layersOpen()"
-    [layerCount]="layers().length"
-    [canClear]="canClear()"
-    [canUndo]="canUndo()"
-    [canRedo]="canRedo()"
-    (toggleActive)="onToggleActive()"
-    (toolChange)="tool.set($event)"
-    (colorChange)="color.set($event)"
-    (sizeChange)="size.set($event)"
-    (clearActive)="onClearActive()"
-    (toggleLayers)="onToggleLayers()"
-    (exportBoard)="onExportBoard($event)"
-    (undo)="onUndo()"
-    (redo)="onRedo()"
-  />
-
-  <div class="surface">
+  @if (active() && editable()) {
+    <mc-chalk-toolbar
+      class="toolbar"
+      [active]="true"
+      [tool]="tool()"
+      [color]="color()"
+      [size]="size()"
+      [layersOpen]="layersOpen()"
+      [layerCount]="layers().length"
+      [canClear]="canClear()"
+      [canUndo]="canUndo()"
+      [canRedo]="canRedo()"
+      (toggleActive)="onToggleActive()"
+      (toolChange)="tool.set($event)"
+      (colorChange)="color.set($event)"
+      (sizeChange)="size.set($event)"
+      (clearActive)="onClearActive()"
+      (toggleLayers)="onToggleLayers()"
+      (exportBoard)="onExportBoard($event)"
+      (undo)="onUndo()"
+      (redo)="onRedo()"
+    />
+  }
+  <div class="surface" [class.drawing]="active() && editable()">
     <ng-content />
     <mc-chalk-surface
       [layers]="layers()"

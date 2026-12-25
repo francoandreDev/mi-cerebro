@@ -4,106 +4,102 @@
   (cancelled)="confirm.cancel()"
 />
 <mc-folder-action-dialog
-  [state]="folderActionDialog.state()"
-  (chooseRename)="folderActionDialog.chooseRename()"
-  (chooseMove)="folderActionDialog.chooseMove()"
-  (chooseDelete)="folderActionDialog.chooseDelete()"
-  (textSubmitted)="folderActionDialog.submitText($event)"
-  (confirmDelete)="folderActionDialog.confirmDelete()"
-  (cancelled)="folderActionDialog.cancel()"
+  [state]="folders.dialog.state()"
+  (chooseRename)="folders.dialog.chooseRename()"
+  (chooseMove)="folders.dialog.chooseMove()"
+  (chooseDelete)="folders.dialog.chooseDelete()"
+  (textSubmitted)="folders.dialog.submitText($event)"
+  (confirmDelete)="folders.dialog.confirmDelete()"
+  (cancelled)="folders.dialog.cancel()"
 />
-<section class="board">
-  <header class="board-head">
-    <h1 class="board-title">
-      <mc-icon name="list-bullets" class="title-icon" aria-hidden="true" />
-      {{ t('lists.title') }}
-    </h1>
-    <div class="search" data-tutorial="lists-shelf-search">
-      <mc-icon name="magnifying-glass" class="search-icon" aria-hidden="true" />
-      <input
-        type="search"
-        class="search-input"
-        [value]="query()"
-        [attr.aria-label]="t('lists.board.searchAria')"
-        [placeholder]="t('lists.board.searchPlaceholder')"
-        (input)="onQueryInput($event)"
-      />
-      @if (query()) {
-        <button
-          type="button"
-          class="search-clear"
-          [attr.aria-label]="t('lists.board.searchClear')"
-          (click)="onClearQuery()"
-        >
-          <mc-icon name="x" />
-        </button>
-      }
-    </div>
+<div class="board" [class.with-rail]="showRail()">
+  <header class="head">
+    <h1>{{ t('lists.title') }}</h1>
+    <mc-text-field
+      class="new"
+      icon="plus"
+      data-quick-add
+      data-tutorial="lists-shelf-new"
+      [clearable]="false"
+      [label]="t('lists.board.newAria')"
+      [placeholder]="t('lists.board.newPlaceholder')"
+      [(value)]="draft"
+      (submitted)="onCreate($event)"
+    />
+    <mc-text-field
+      class="search"
+      data-tutorial="lists-shelf-search"
+      [label]="t('lists.board.searchAria')"
+      [placeholder]="t('lists.board.searchPlaceholder')"
+      [(value)]="query"
+    />
+    <mc-menu-button
+      variant="quiet"
+      icon="dots-three-vertical"
+      data-tutorial="lists-shelf-more"
+      [iconOnly]="true"
+      [label]="t('lists.board.more')"
+      [options]="moreOptions()"
+      (choose)="onMore($event)"
+    />
   </header>
 
-  <mc-folder-breadcrumb
-    [currentPath]="currentFolder()"
-    [allFolders]="allFolders()"
-    (navigate)="onFolderNavigate($event)"
-    (createSubfolder)="onCreateSubfolder()"
-    (manageFolder)="onManageFolder($event)"
-  />
+  @if (allFolders().length > 0 || currentFolder()) {
+    <mc-folder-breadcrumb
+      [currentPath]="currentFolder()"
+      [allFolders]="allFolders()"
+      (navigate)="onFolderNavigate($event)"
+      (createSubfolder)="folders.create(currentFolder())"
+      (manageFolder)="folders.manage($event)"
+    />
+  }
 
-  @if (empty()) {
-    <div class="board-body solo">
-      <mc-chalk-new-entry
-        data-tutorial="lists-shelf-new"
-        [busy]="creating()"
-        [hero]="true"
-        (create)="onCreate($event)"
-      />
+  @if (inCurrentFolder().length === 0) {
+    <div class="blank">
+      <p class="blank-title">
+        {{ currentFolder() ? t('lists.board.emptyFolder') : t('lists.board.emptyHeadline') }}
+      </p>
+      <p>{{ t('lists.board.emptyHint') }}</p>
     </div>
+  } @else if (visible().length === 0) {
+    <p class="blank">{{ t('lists.board.noMatch') }}</p>
   } @else {
-    <div class="board-body">
-      <mc-chalk-rail
-        data-tutorial="lists-shelf-rail"
-        [axis]="axis()"
-        [groups]="railGroups()"
-        [activeKey]="activeKey()"
-        (axisChange)="onAxisChange($event)"
-        (jump)="onJump($event)"
-      />
-      <div #flow class="flow" (scroll)="onScroll($event)">
-        @for (section of sections(); track section.key) {
-          <section class="section">
-            <h2 class="section-head" [attr.data-section-key]="section.key">
-              @if (section.color) {
-                <span
-                  class="section-dot"
-                  [style.background]="section.color"
-                  aria-hidden="true"
-                ></span>
-              }
-              <span>{{ section.label }}</span>
-            </h2>
-            <div class="section-flow">
-              @for (list of section.lists; track list.id) {
-                <mc-chalk-entry
-                  [list]="list"
-                  [availableTags]="tags()"
-                  [untitledLabel]="untitledLabel()"
-                  [query]="query()"
-                  (open)="onOpen(list.id, list.title)"
-                  (remove)="onDelete($event)"
-                />
-              }
-            </div>
-          </section>
-        }
-        <mc-chalk-new-entry
-          data-tutorial="lists-shelf-new"
-          [busy]="creating()"
-          (create)="onCreate($event)"
+    <div class="body">
+      @if (showRail()) {
+        <mc-chalk-rail
+          data-tutorial="lists-shelf-rail"
+          [axis]="order() === 'tag' ? 'tag' : 'alpha'"
+          [groups]="railGroups()"
+          [activeKey]="activeKey()"
+          (axisChange)="setOrder($event)"
+          (jump)="onJump($event)"
         />
-        @if (hasQuery() && !anyMatch()) {
-          <p class="no-match">{{ t('lists.board.noMatch') }}</p>
+      }
+      <div #flow class="flow" (scroll)="onScroll()">
+        @for (section of sections(); track section.key) {
+          @if (section.label) {
+            <h2 class="section" [attr.data-section-key]="section.key">
+              @if (section.color) {
+                <span class="section-dot" [style.background]="section.color"></span>
+              }
+              {{ section.label }}
+            </h2>
+          }
+          <div class="grid">
+            @for (list of section.lists; track list.id) {
+              <mc-chalk-entry
+                [attr.data-section-key]="letterOf().get(list.id) ?? null"
+                [list]="list"
+                [availableTags]="tags()"
+                [query]="query()"
+                (open)="onOpen(list.id, list.title)"
+                (remove)="onDelete(list.id, list.title)"
+                (addItem)="onAddItem(list.id, $event)"
+              />
+            }
+          </div>
         }
       </div>
     </div>
   }
-</section>
+</div>

@@ -1,0 +1,45 @@
+<div class="weekdays" aria-hidden="true">
+  @for (name of weekdays; track name) {
+    <span>{{ name }}</span>
+  }
+</div>
+<ol class="grid">
+  @for (cell of cells(); track cell.iso; let i = $index) {
+    <li
+      [class.out]="!cell.inMonth"
+      [class.selected]="cell.iso === selected()"
+      [class.drop]="cell.iso === dropDay()"
+      (dragover)="onDragOver($event, cell.iso)"
+      (dragleave)="onDragLeave($event, cell.iso)"
+      (drop)="onDrop($event, cell.iso)"
+    >
+      <button
+        type="button"
+        class="day"
+        [attr.data-day]="cell.iso"
+        [attr.aria-current]="cell.iso === today() ? 'date' : null"
+        [attr.aria-pressed]="cell.iso === selected()"
+        (click)="pick.emit(cell.iso)"
+        (keydown)="onArrow($event, i)"
+      >
+        <span class="number" [class.today]="cell.iso === today()">{{ cell.day }}</span>
+        @for (event of cell.visible; track event.id) {
+          <span
+            class="event"
+            [class.done]="event.done"
+            [attr.draggable]="event.kind === 'task' || null"
+            (dragstart)="startDrag($event, event)"
+          >
+            <mc-event-dot [event]="event" />
+            <span class="title mc-ellipsis">
+              {{ event.title || i18n.t('calendar.day.untitled') }}
+            </span>
+          </span>
+        }
+        @if (cell.hidden > 0) {
+          <span class="more">{{ i18n.t('today.calendar.more', { n: cell.hidden }) }}</span>
+        }
+      </button>
+    </li>
+  }
+</ol>

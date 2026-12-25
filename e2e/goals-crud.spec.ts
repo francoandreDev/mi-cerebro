@@ -16,36 +16,44 @@ test.beforeEach(async ({ page }) => {
 
 test('create, rename and delete a goal', async ({ page }) => {
   await page.getByPlaceholder('¿Qué querés lograr?').fill('Meta e2e');
-  await page.getByRole('button', { name: 'Crear meta' }).click();
+  await page.keyboard.press('Enter');
 
-  // why: list view gives each goal an accessible name = its title text,
-  //      simpler to target than the wall's scattered stars.
-  await page.getByRole('button', { name: 'Ver como lista' }).click();
-
-  const row = page.getByRole('button', { name: 'Meta e2e' });
-  await expect(row).toBeVisible();
-  // why: opening the goal navigates to its editor, which auto-starts its own
-  //      (constellation) tutorial on top of the wall's. That overlay can pop
-  //      up mid-click and detach the row, so Playwright's click actionability
-  //      retry gets stuck fighting it — bound the click attempt and confirm
-  //      via the URL instead of trusting click() to resolve cleanly.
-  await row.click({ timeout: 5000 }).catch(() => undefined);
+  // why: the new goal is picked right away, so its panel is the way in.
+  await expect(page.getByRole('heading', { name: 'Meta e2e' })).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir la meta' }).click();
   await expect(page).toHaveURL(/\/goals\/.+/);
+  // why: a goal's page auto-offers its own tutorial on top of the content.
   await page.keyboard.press('Escape');
 
-  // why: the goal title is click-to-rename (a plain button until clicked,
-  //      then it swaps for a text input) — unlike tasks/lists/writings/books,
-  //      which show an always-editable title input.
-  await page.getByRole('button', { name: 'Meta e2e' }).click();
   const titleInput = page.getByRole('textbox', { name: 'Título...' });
   await expect(titleInput).toHaveValue('Meta e2e');
   await titleInput.fill('Meta de prueba e2e');
-  await titleInput.press('Tab');
-  await expect(page.getByRole('button', { name: 'Meta de prueba e2e' })).toBeVisible();
+  await expect(titleInput).toHaveValue('Meta de prueba e2e');
 
-  await page.getByRole('button', { name: 'Eliminar' }).click();
+  await page.getByRole('button', { name: 'Más', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, mover' }).click();
 
   await expect(page).toHaveURL(/\/goals$/);
-  await expect(page.getByRole('button', { name: 'Meta de prueba e2e' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Meta de prueba e2e/ })).toHaveCount(0);
+});
+
+test('add steps to a goal and mark one from the panel', async ({ page }) => {
+  await page.getByPlaceholder('¿Qué querés lograr?').fill('Correr 10 km');
+  await page.keyboard.press('Enter');
+  const newStep = page.getByPlaceholder('Agregar un paso');
+  for (const title of ['Correr 3 km', 'Correr 5 km']) {
+    await newStep.fill(title);
+    await newStep.press('Enter');
+    await expect(page.getByRole('checkbox', { name: `Marcar ${title} como hecho` })).toBeVisible();
+  }
+  await page.getByRole('checkbox', { name: 'Marcar Correr 3 km como hecho' }).click();
+
+  const sky = page.getByRole('region', { name: 'Cielo de metas' });
+  await expect(sky.getByRole('button', { name: /^Correr 10 km/ })).toContainText('1 de 2');
+
+  await page.getByRole('button', { name: 'Lista', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Correr 10 km/ })).toContainText(
+    'Sigue: Correr 5 km',
+  );
 });

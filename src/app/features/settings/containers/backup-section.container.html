@@ -1,0 +1,110 @@
+@if (visible().has('autocommit')) {
+  <mc-setting-row
+    data-tutorial="setting-autocommit"
+    [title]="i18n.t('backup.settings.autocommit')"
+    [hint]="i18n.t('backup.settings.autocommit.hint')"
+  >
+    <mc-number-field
+      [label]="i18n.t('backup.settings.autocommit')"
+      [unit]="i18n.t('backup.settings.unit.minutes')"
+      [min]="1"
+      [max]="180"
+      [value]="settings.state().versioning.autocommitMinutes"
+      (saved)="settings.setAutocommitMinutes($event)"
+    />
+  </mc-setting-row>
+}
+@if (visible().has('github')) {
+  <mc-setting-row
+    data-tutorial="setting-github"
+    [title]="i18n.t('backup.settings.github')"
+    [hint]="
+      i18n.t(remote.isConfigured() ? 'backup.settings.github.on' : 'backup.settings.github.hint')
+    "
+  >
+    <a class="mc-btn" routerLink="/sync">
+      {{
+        i18n.t(
+          remote.isConfigured() ? 'backup.settings.github.open' : 'backup.settings.github.connect'
+        )
+      }}
+    </a>
+  </mc-setting-row>
+}
+@if (visible().has('export')) {
+  <mc-setting-row
+    data-tutorial="setting-export"
+    [title]="i18n.t('backup.settings.export')"
+    [hint]="i18n.t('backup.settings.export.hint')"
+  >
+    <button type="button" class="mc-btn" [disabled]="exporting()" (click)="runExport()">
+      {{ i18n.t(exporting() ? 'settings.export.button.busy' : 'backup.settings.export.run') }}
+    </button>
+    <div below class="options">
+      <label>
+        <input
+          type="checkbox"
+          [checked]="allVariants()"
+          (change)="allVariants.set(checked($event))"
+        />
+        {{ i18n.t('backup.settings.export.variants') }}
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="withAssets()"
+          (change)="withAssets.set(checked($event))"
+        />
+        {{ i18n.t('backup.settings.export.assets') }}
+      </label>
+      @if (exportStatus(); as text) {
+        <p role="status">{{ text }}</p>
+      }
+    </div>
+  </mc-setting-row>
+}
+@if (visible().has('variantsDormant')) {
+  <mc-setting-row
+    [title]="i18n.t('backup.settings.variantsDormant')"
+    [hint]="i18n.t('backup.settings.variantsDormant.hint')"
+  >
+    <mc-number-field
+      [label]="i18n.t('backup.settings.variantsDormant')"
+      [unit]="i18n.t('backup.settings.unit.days')"
+      [min]="1"
+      [max]="365"
+      [value]="settings.state().variants.dormantThresholdDays"
+      (saved)="settings.setVariantsDormantThreshold($event)"
+    />
+  </mc-setting-row>
+}
+@if (visible().has('compaction')) {
+  <mc-setting-row
+    data-tutorial="setting-compaction"
+    [title]="i18n.t('backup.settings.compaction')"
+    [hint]="i18n.t('backup.settings.compaction.hint')"
+  >
+    <mc-number-field
+      [label]="i18n.t('backup.settings.compaction')"
+      [unit]="i18n.t('backup.settings.unit.versions')"
+      [min]="50"
+      [max]="10000"
+      [value]="settings.state().versioning.compactionThresholdCommits"
+      (saved)="settings.setCompactionThresholdCommits($event)"
+    />
+  </mc-setting-row>
+}
+@if (visible().has('compactWithRemote')) {
+  <mc-setting-row
+    [title]="i18n.t('backup.settings.compactWithRemote')"
+    [hint]="i18n.t('backup.settings.compactWithRemote.hint')"
+  >
+    <input
+      type="checkbox"
+      class="check"
+      [attr.aria-label]="i18n.t('backup.settings.compactWithRemote')"
+      [checked]="settings.state().versioning.compactWithRemote"
+      (change)="settings.setCompactWithRemote(checked($event))"
+    />
+  </mc-setting-row>
+}

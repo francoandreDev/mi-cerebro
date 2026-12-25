@@ -65,19 +65,19 @@
 }
 
 .column.before {
-  border-left: 3px solid #ef4444;
+  border-left: 3px solid var(--mc-state-danger);
 }
 
 .column.before:hover:not(:disabled) {
-  border-color: #ef4444;
+  border-color: var(--mc-state-danger);
 }
 
 .column.after {
-  border-left: 3px solid #22c55e;
+  border-left: 3px solid var(--mc-state-success);
 }
 
 .column.after:hover:not(:disabled) {
-  border-color: #22c55e;
+  border-color: var(--mc-state-success);
 }
 
 .col-head {

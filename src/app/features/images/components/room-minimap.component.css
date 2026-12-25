@@ -1,18 +1,11 @@
 :host {
   display: block;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
 }
 
 .minimap {
   display: flex;
   align-items: center;
   gap: var(--mc-space-2);
-  padding: var(--mc-space-2) var(--mc-space-3);
-  background: color-mix(in srgb, var(--mc-bg-base) 92%, transparent);
-  backdrop-filter: blur(6px);
-  border-top: 1px solid var(--mc-border-default);
   overflow-x: auto;
 }
 
@@ -35,7 +28,7 @@
 }
 .cuarto.active {
   border-color: var(--mc-accent-primary);
-  color: var(--mc-accent-primary);
+  color: var(--mc-accent-text);
   background: color-mix(in srgb, var(--mc-accent-primary) 8%, transparent);
 }
 

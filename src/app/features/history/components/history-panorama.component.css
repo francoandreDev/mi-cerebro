@@ -93,7 +93,9 @@
   border-radius: 999px;
   background: var(--mc-bg-base);
   color: var(--mc-fg-primary);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 .timeline-search-input::placeholder {
   color: var(--mc-fg-primary);
@@ -141,7 +143,9 @@
   cursor: pointer;
   user-select: none;
   font-weight: 500;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 .only-milestones:hover {
   background: color-mix(in srgb, var(--mc-accent-primary) 10%, transparent);
@@ -775,7 +779,9 @@ aside.timeline {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: background 140ms ease, border-color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
 }
 .panorama-notebook .notebook-fossil:hover {
   background: rgba(255, 240, 210, 0.85);

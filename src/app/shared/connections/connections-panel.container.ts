@@ -26,6 +26,10 @@ import type { IconName } from '@shared/icon/icons.data';
 export class ConnectionsPanelContainer {
   readonly entityKind = input.required<string>();
   readonly entityId = input.required<string>();
+  // why: inside mc-entity-editor the panel sits under its own "Conexiones"
+  //      label, so it drops the card, the direction headings and the reminders
+  //      (those have their own "Aviso" field) and says so when it is empty.
+  readonly plain = input<boolean>(false);
 
   private readonly relationsService = inject(RelationsService);
   private readonly search = inject(SearchIndexService);
@@ -39,6 +43,11 @@ export class ConnectionsPanelContainer {
   );
   protected readonly backlinks = computed<readonly ResolvedRelation[]>(() =>
     resolveRelations(this.relationsService.backlinksFor(this.selfRef()), 'backlink', this.search),
+  );
+  protected readonly flat = computed<readonly ResolvedRelation[]>(() =>
+    [...this.outgoing(), ...this.backlinks()].filter(
+      (r) => r.kind !== 'reminder' || r.origin !== 'manual',
+    ),
   );
   protected readonly hasAny = computed(
     () => this.outgoing().length > 0 || this.backlinks().length > 0,

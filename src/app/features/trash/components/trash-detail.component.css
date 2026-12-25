@@ -1,0 +1,89 @@
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--mc-border-default);
+  border-radius: 12px;
+  background: var(--mc-bg-surface);
+  color: var(--mc-fg-primary);
+  box-shadow: var(--mc-shadow-md);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.excerpt {
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.covers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.covers img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+dl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+}
+dl > div {
+  display: flex;
+  gap: 12px;
+}
+dt {
+  flex: 0 0 110px;
+  color: var(--mc-fg-muted);
+}
+dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.danger {
+  color: var(--mc-danger-text);
+}

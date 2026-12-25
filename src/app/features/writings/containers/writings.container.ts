@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { JSONContent } from '@tiptap/core';
 
 import { AutosaveService } from '@core/autosave/autosave.service';
 import { ErrorService } from '@core/errors/error.service';
 import { withReauthIfNeeded } from '@core/errors/with-reauth';
+import { FolderActionsController } from '@core/folders/folder-actions.controller';
 import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
@@ -13,20 +22,29 @@ import { extractEntityId } from '@core/routing/entity-slug';
 import { TagsService } from '@core/tags/tags.service';
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
-import { IconComponent } from '@shared/icon/icon.component';
+import type { EntitySaveStatus } from '@shared/entity-editor/entity-editor.component';
+import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { LockBannerComponent } from '@shared/lock-banner/lock-banner.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
 
-import {
-  WritingEditorPaneComponent,
-  type SaveStatus,
-} from '../components/writing-editor-pane.component';
+import { WritingEditorPaneComponent } from '../components/writing-editor-pane.component';
 import { WRITING_KIND, type Writing } from '../models/writing.types';
 import { WritingsService } from '../services/writings.service';
+
+const LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], dialog[open]';
+const layerOpen = (): boolean =>
+  [...document.querySelectorAll(LAYERS)].some((el) => el.checkVisibility());
 
 @Component({
   selector: 'mc-writings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmDialogComponent, WritingEditorPaneComponent, LockBannerComponent, IconComponent],
+  imports: [
+    ConfirmDialogComponent,
+    EmptyStateComponent,
+    FolderActionDialogComponent,
+    LockBannerComponent,
+    WritingEditorPaneComponent,
+  ],
   templateUrl: './writings.container.html',
   styleUrl: './writings.container.css',
   host: { '(document:keydown.escape)': 'onEscape($event)' },
@@ -44,9 +62,14 @@ export class WritingsContainer {
 
   protected readonly tags = this.tagsService.tags;
   protected readonly active = signal<Writing | null>(null);
-  protected readonly status = signal<SaveStatus>('saved');
+  protected readonly summary = computed(() => {
+    const id = this.active()?.id;
+    return this.writingsService.summaries().find((w) => w.id === id);
+  });
+  protected readonly status = signal<EntitySaveStatus>('saved');
   protected readonly lock = new EntityLockController(WRITING_KIND, this.active);
   protected readonly confirm = new ConfirmController();
+  protected readonly folders = new FolderActionsController(WRITING_KIND);
 
   constructor() {
     effect(() => {
@@ -66,11 +89,9 @@ export class WritingsContainer {
     return this.i18n.t(key);
   }
 
-  protected async onBack(): Promise<void> {
-    await this.router.navigate(['/writings']);
-  }
-
   protected onEscape(event: Event): void {
+    // why: Escape closes whatever is on top first; only then does it leave the page.
+    if (event.defaultPrevented || layerOpen()) return;
     const target = event.target as HTMLElement | null;
     if (target && target.closest('.ProseMirror, input, textarea, select')) return;
     event.preventDefault();
@@ -135,6 +156,14 @@ export class WritingsContainer {
     const next = { ...current, tags: current.tags.filter((t) => t !== id) };
     this.active.set(next);
     this.scheduleSave(next);
+  }
+
+  protected onMove(id: string): void {
+    this.folders.moveEntity(async (folder) => {
+      await this.workspace.ensureWritable();
+      await this.autosave.flush(id);
+      await this.writingsService.moveToFolder(id, folder);
+    });
   }
 
   protected onDelete(): void {

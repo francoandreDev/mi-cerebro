@@ -1,0 +1,70 @@
+<svg class="dust" aria-hidden="true" focusable="false">
+  @for (d of dust; track $index) {
+    <circle [attr.cx]="d.x + '%'" [attr.cy]="d.y + '%'" [attr.r]="d.bright ? 1.4 : 0.8" />
+  }
+</svg>
+<ul class="goals" [style.min-height.px]="minHeight()">
+  @for (item of items(); track item.id) {
+    <li
+      class="goal"
+      [class.dim]="dimmed().has(item.id)"
+      [class.dormant]="item.view.dormant"
+      [class.selected]="selectedId() === item.id"
+      [class.dragging]="dragging()?.id === item.id"
+      [attr.data-tone]="item.view.tone"
+      [attr.data-goal-id]="item.id"
+      [style.--x.%]="item.at.x"
+      [style.--y.%]="item.at.y"
+      [style.--columns]="layout().columns"
+      (pointerdown)="onGrab($event, item.id, item.at)"
+      (pointermove)="onMove($event)"
+      (pointerup)="onRelease()"
+      (pointercancel)="onCancel()"
+    >
+      <div class="shape" [style.aspect-ratio]="shapeWidth + ' / ' + item.shape.height">
+        <svg
+          class="lines"
+          [attr.viewBox]="'0 0 ' + shapeWidth + ' ' + item.shape.height"
+          aria-hidden="true"
+          focusable="false"
+        >
+          @for (link of item.shape.links; track link.key) {
+            <line
+              [attr.x1]="link.a.x"
+              [attr.y1]="link.a.y"
+              [attr.x2]="link.b.x"
+              [attr.y2]="link.b.y"
+            />
+          }
+        </svg>
+        @for (star of item.shape.stars; track star.id) {
+          <button
+            type="button"
+            class="star"
+            [class.done]="star.done || item.view.goal.completed"
+            [style.left.%]="(star.x / shapeWidth) * 100"
+            [style.top.%]="(star.y / item.shape.height) * 100"
+            [attr.aria-label]="starLabel(item.view, star)"
+            [title]="star.title || item.view.title"
+            (click)="onStar($event, item.id, star.id)"
+          ></button>
+        }
+      </div>
+      <button
+        type="button"
+        class="name"
+        [attr.aria-pressed]="selectedId() === item.id"
+        (click)="onName($event, item.id)"
+      >
+        <span class="title">
+          {{ item.view.title }}
+          @if (item.view.dormant) {
+            <mc-icon name="moon" [title]="t('goals.wall.dormantBadge')" />
+            <span class="mc-visually-hidden">{{ t('goals.wall.dormantBadge') }}</span>
+          }
+        </span>
+        <span class="summary">{{ item.view.summary }}</span>
+      </button>
+    </li>
+  }
+</ul>

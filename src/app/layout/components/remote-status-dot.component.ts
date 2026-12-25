@@ -43,13 +43,13 @@ type DotState = 'synced' | 'pending' | 'divergent' | 'hidden';
       background: var(--mc-fg-muted);
     }
     .dot[data-state='synced'] {
-      background: var(--mc-color-success, #2ea44f);
+      background: var(--mc-success-text);
     }
     .dot[data-state='pending'] {
-      background: var(--mc-color-warning, #d4a017);
+      background: var(--mc-warning-text);
     }
     .dot[data-state='divergent'] {
-      background: var(--mc-color-danger, #c4314b);
+      background: var(--mc-danger-text);
     }
   `,
 })

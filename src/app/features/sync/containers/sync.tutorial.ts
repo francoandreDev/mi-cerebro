@@ -3,35 +3,29 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: todo `.layout` (consola + panel) vive detrás de `@if (isConfigured())`
-//      — `skipIfMissing: true` en cada step deja que el motor resuelva las
-//      dos situaciones con la misma definición: sin configurar, solo existe
-//      el step 0 (el resto se saltea en cascada y el flujo termina ahí);
-//      configurado, el step 0 (`.not-configured`) no existe y se saltea
-//      hacia el step 1 sin que el usuario note nada raro.
+// why: the setup steps and the status screen never show together, so every step
+//      is skippable: whoever is not connected only sees the first one.
 export const SYNC_TUTORIAL: TutorialDefinition = {
   id: 'sync',
   pageId: 'sync',
   steps: [
     {
-      anchorSelector: '[data-tutorial="sync-not-configured"]',
-      titleKey: 'sync.tutorial.notConfigured.title',
-      bodyKey: 'sync.tutorial.notConfigured.body',
-      action: { event: 'click', selector: '[data-tutorial="sync-not-configured"] a', icon: 'gear' },
+      anchorSelector: '[data-tutorial="sync-setup"]',
+      titleKey: 'sync.tutorial.setup.title',
+      bodyKey: 'sync.tutorial.setup.body',
       skipIfMissing: true,
     },
+    // why: no `action` on these two: practising the step would upload or download for real.
     {
       anchorSelector: '[data-tutorial="sync-push"]',
       titleKey: 'sync.tutorial.push.title',
       bodyKey: 'sync.tutorial.push.body',
-      action: { event: 'click', icon: 'upload-simple' },
       skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="sync-fetch"]',
       titleKey: 'sync.tutorial.fetch.title',
       bodyKey: 'sync.tutorial.fetch.body',
-      action: { event: 'click', icon: 'download-simple' },
       skipIfMissing: true,
     },
     {
@@ -44,15 +38,17 @@ export const SYNC_TUTORIAL: TutorialDefinition = {
       anchorSelector: '[data-tutorial="sync-autopush-toggle"]',
       titleKey: 'sync.tutorial.autoPush.title',
       bodyKey: 'sync.tutorial.autoPush.body',
-      action: { event: 'click', icon: 'arrows-clockwise' },
       tier: 'avanzado',
       skipIfMissing: true,
       moreDetail: { bodyKey: 'sync.tutorial.autoPush.moreDetail' },
     },
-    // why: cross-reference nada más — el paso a paso de cómo resolver un
-    //      merge vive en variants-merge (8.11), acá solo se enseña el punto
-    //      de entrada. skipIfMissing porque la mayoría de los usuarios no
-    //      tiene ninguna rama divergente la primera vez que ve esta página.
+    {
+      anchorSelector: '[data-tutorial="sync-more"]',
+      titleKey: 'sync.tutorial.more.title',
+      bodyKey: 'sync.tutorial.more.body',
+      tier: 'avanzado',
+      skipIfMissing: true,
+    },
     {
       anchorSelector: '[data-tutorial="sync-divergent-link"]',
       titleKey: 'sync.tutorial.divergent.title',

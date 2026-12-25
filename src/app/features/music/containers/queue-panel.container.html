@@ -1,54 +1,49 @@
-<header class="zone-head">
-  <h3>
-    <mc-icon name="list-bullets" class="zone-head-icon" />
+<header>
+  <h2 class="mc-section-title">
     {{ t('music.queue.title') }}
-    @if (queueTracks().length > 0) {
-      <span class="count">({{ queueTracks().length }})</span>
+    @if (rows().length > 0) {
+      <span class="mc-count">{{ rows().length }}</span>
     }
-  </h3>
-  @if (queueTracks().length > 0) {
-    <button type="button" class="ghost mc-hover-wiggle" (click)="onClearQueue()">
-      <mc-icon name="x" />
-      <span>{{ t('music.queue.clear') }}</span>
+  </h2>
+  @if (rows().length > 0) {
+    <button type="button" class="mc-btn mc-btn--quiet" (click)="player.stop()">
+      {{ t('music.queue.clear') }}
     </button>
   }
 </header>
-@if (queueTracks().length === 0) {
-  <p class="empty">
-    <mc-icon name="music-notes" class="empty-icon mc-anim-float" />
-    <span>{{ t('music.queue.empty') }}</span>
-  </p>
+@if (rows().length === 0) {
+  <p class="empty">{{ t('music.queue.empty') }}</p>
 } @else {
-  <ul class="queue-list">
-    @for (row of queueTracks(); track row.id + '@' + row.index) {
-      <li class="queue-row" [class.current]="row.isCurrent">
+  <ul>
+    @for (row of rows(); track row.id + '@' + row.index) {
+      <li [class.current]="row.offset === 0" [class.played]="row.offset < 0">
         <button
           type="button"
-          class="queue-play"
-          (click)="onJumpTo(row.index)"
-          [attr.aria-label]="t('music.queue.jumpTo')"
+          class="jump"
+          [attr.aria-current]="row.offset === 0 ? 'true' : null"
+          (click)="player.jumpTo(row.index)"
         >
-          @if (row.isCurrent && isPlaying()) {
-            <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
-          } @else {
-            <mc-icon name="play" />
+          <span class="names">
+            <span class="title mc-ellipsis">{{ row.title }}</span>
+            <span class="artist mc-ellipsis">{{ row.artist }}</span>
+          </span>
+          @if (row.offset === 0) {
+            <span class="now">{{
+              t(player.isPlaying() ? 'music.queue.playing' : 'music.queue.paused')
+            }}</span>
           }
         </button>
-        <span class="queue-meta">
-          <span class="queue-title">{{ row.title }}</span>
-          @if (row.artist) {
-            <span class="queue-artist">{{ row.artist }}</span>
-          }
-        </span>
-        <button
-          type="button"
-          class="ghost"
-          (click)="onRemoveFromQueue(row.index)"
-          [disabled]="row.isCurrent"
-          [attr.aria-label]="t('music.queue.remove')"
-        >
-          <mc-icon name="x" />
-        </button>
+        @if (row.offset !== 0) {
+          <button
+            type="button"
+            class="remove"
+            [attr.aria-label]="t('music.queue.remove') + ': ' + row.title"
+            [title]="t('music.queue.remove')"
+            (click)="player.removeAt(row.index)"
+          >
+            <mc-icon name="x" />
+          </button>
+        }
       </li>
     }
   </ul>

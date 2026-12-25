@@ -1,0 +1,120 @@
+:host {
+  --row: 224px;
+  --board: 14px;
+  display: block;
+  min-width: 0;
+}
+:host(.compact) {
+  --row: 180px;
+}
+:host(.wide) {
+  grid-column: 1 / -1;
+}
+.shelf {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+.shelf.over .row {
+  background-color: rgb(255 255 255 / 0.08);
+}
+/* why: a shelf with more books than fit wraps, and every full line rests on a board
+   painted in the gap between lines (the last one rests on the labelled plank). */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--board) 6px;
+  min-height: var(--row);
+  padding: 0 26px;
+  background-image: repeating-linear-gradient(
+    to top,
+    transparent 0 var(--row),
+    var(--mc-wood-board) var(--row) calc(var(--row) + var(--board))
+  );
+  perspective: 1400px;
+}
+.slot {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  height: var(--row);
+  cursor: grab;
+  transform-style: preserve-3d;
+  transition: opacity 0.16s ease;
+}
+.slot:active {
+  cursor: grabbing;
+}
+.slot:focus-visible {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.slot.dragging,
+.slot.dimmed {
+  opacity: 0.4;
+}
+/* The book leaves the shelf and turns to show its cover right before the page changes. */
+.slot.opening {
+  z-index: 2;
+  animation: mc-book-out 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes mc-book-out {
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) translateZ(160px) rotateY(-80deg);
+  }
+}
+.hint {
+  align-self: center;
+  margin: auto 0;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 14px;
+}
+.plank {
+  /* why: the quiet button inside follows the wood, not the page. */
+  --mc-btn-color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 37px;
+  padding: 0 26px;
+  border-top: 3px solid var(--mc-wood-edge);
+  background: var(--mc-wood-board);
+  color: #fff;
+}
+.name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.count {
+  font-size: 14px;
+}
+.menu {
+  height: 34px;
+  margin: 0 -10px 0 auto;
+  overflow: hidden;
+  opacity: 0;
+}
+.shelf:hover .menu,
+.shelf:focus-within .menu,
+.shelf:has(.menu :is([aria-expanded='true'])) .menu {
+  opacity: 1;
+}
+@media (hover: none) {
+  .menu {
+    opacity: 1;
+  }
+}
+@media (max-width: 640px) {
+  .row,
+  .plank {
+    padding: 0 16px;
+  }
+}

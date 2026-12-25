@@ -1,273 +1,45 @@
 :host {
   display: block;
-  height: 100%;
-  min-height: 0;
+  min-height: 100%;
 }
-.page {
+.intro {
   display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  position: relative;
-}
-.page-head {
-  display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--mc-space-4);
-  padding: var(--mc-space-4) var(--mc-space-5);
-  border-bottom: 1px solid var(--mc-border-default);
-  flex-shrink: 0;
-  flex-wrap: wrap;
+  gap: 16px;
 }
-.page-head h2 {
-  margin: 0;
-  font-size: var(--mc-font-size-xl);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mc-space-2);
-}
-.title-icon {
-  color: var(--mc-accent-primary);
-}
-.head-actions .ghost,
-.head-actions .primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.head-actions .icon-only {
-  padding: var(--mc-space-2);
-  gap: 0;
-}
-.head-actions .search-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-width: 220px;
-  max-width: 320px;
-}
-.head-actions .search-icon {
-  position: absolute;
-  left: var(--mc-space-2);
-  color: var(--mc-fg-muted);
-  pointer-events: none;
-}
-.head-actions .search {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding-left: calc(var(--mc-space-2) * 2 + 1em);
-}
-
-.legend-anchor {
-  position: relative;
-  display: inline-flex;
-}
-.legend-backdrop {
-  position: fixed;
-  inset: 0;
-  background: transparent;
-  border: none;
-  padding: 0;
-  z-index: 190;
-  cursor: default;
-}
-.legend-pop {
-  position: absolute;
-  top: calc(100% + var(--mc-space-1));
-  right: 0;
-  z-index: 195;
+.texts {
   display: flex;
+  flex: 1 1 300px;
   flex-direction: column;
-  gap: var(--mc-space-1);
-  padding: var(--mc-space-3);
-  background: var(--mc-bg-elevated);
-  border: 1px solid var(--mc-border-strong);
-  border-radius: var(--mc-radius-md);
-  box-shadow: var(--mc-shadow-lg);
-  color: var(--mc-fg-primary);
-  font-size: var(--mc-font-size-xs);
-  white-space: nowrap;
+  gap: 8px;
 }
-.legend-pop .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+h2 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
 }
-.legend-pop .dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-}
-.legend-pop .dot.pulse {
-  background: var(--mc-accent-primary);
-  animation: mc-legend-pulse 2.2s ease-in-out infinite;
-}
-@keyframes mc-legend-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.25); opacity: 1; }
-}
-.legend-pop .dot.dormant {
-  background: transparent;
-  border: 1px dashed var(--mc-fg-muted);
-  opacity: 0.7;
-}
-.legend-pop .ico {
-  font-family: var(--mc-font-mono, monospace);
-  color: var(--mc-fg-muted);
-  min-width: 10px;
-  text-align: center;
-}
-.modal-actions .ghost,
-.modal-actions .danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.warning {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.subtitle {
-  color: var(--mc-fg-muted);
-  font-size: var(--mc-font-size-sm);
-  margin: var(--mc-space-1) 0 0;
-  max-width: 56ch;
-}
-.head-actions {
-  display: flex;
-  gap: var(--mc-space-2);
-  flex-wrap: wrap;
-}
-
-.canvas {
-  flex: 1;
-  min-height: 0;
-  display: block;
-}
-.canvas.has-drawer {
-  padding-bottom: 96px;
-}
-/* why: fixed to the viewport (not just the routed area) — the user wants
-   it clearly pinned at the browser bottom. Offset by the sidebar rail's
-   56px so we don't cover the icon column. */
-.drawer {
-  position: fixed;
-  left: 56px;
-  right: 0;
-  bottom: 0;
-  z-index: 100;
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 200;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-.modal {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 201;
-  background: var(--mc-bg-elevated);
-  border: 1px solid var(--mc-border-strong);
-  border-radius: var(--mc-radius-md);
-  padding: var(--mc-space-4);
-  width: min(420px, calc(100vw - var(--mc-space-6)));
+.lead {
   max-width: 560px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-3);
-  box-shadow: var(--mc-shadow-lg);
-  color: var(--mc-fg-primary);
-}
-.modal h3 {
-  margin: 0;
-}
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--mc-space-2);
-}
-
-/* Shared with variants-create-modal.component (styleUrl points here). */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-1);
-  font-size: var(--mc-font-size-sm);
-}
-.field > span {
-  color: var(--mc-fg-primary);
-  font-weight: 500;
-}
-.field-error {
-  color: var(--mc-state-danger);
-  font-size: var(--mc-font-size-xs);
-}
-.field-hint {
   color: var(--mc-fg-muted);
-  font-size: var(--mc-font-size-xs);
+  font-size: 16px;
+  line-height: 1.6;
 }
-.field-hint code {
-  font-family: var(--mc-font-mono);
-  background: var(--mc-bg-hover);
-  color: var(--mc-fg-primary);
-  padding: 0 var(--mc-space-1);
-  border-radius: var(--mc-radius-sm);
+.merged {
+  color: var(--mc-success-text);
+  font-size: 15px;
 }
-.palette {
+.rows {
   display: flex;
-  gap: var(--mc-space-1);
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  gap: 20px;
 }
-.palette button.swatch-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid var(--mc-border-strong);
-  padding: 0;
-  cursor: pointer;
-  background: transparent;
-}
-.palette button.swatch-btn.is-selected {
-  outline: 2px solid var(--mc-fg-primary);
-  outline-offset: 2px;
-}
-.palette button.swatch-btn:focus-visible {
-  outline: 2px solid var(--mc-focus-ring);
-  outline-offset: 2px;
-}
-
-@media (max-width: 480px) {
-  .page-head {
-    padding: var(--mc-space-3);
-  }
-
-  .head-actions .search-wrap {
-    min-width: 0;
-    max-width: none;
+@media (max-width: 640px) {
+  .intro > .mc-btn {
     width: 100%;
   }
-
-  /* why: bajo 480px workspace-sidebar deja de ser un rail izquierdo y pasa
-     a ser una barra inferior de 56px (ver workspace-sidebar.container.css)
-     — el offset left:56px/bottom:0 de escritorio ya no aplica: dejaba un
-     hueco vacío a la izquierda y tapaba la barra de navegación entera. */
-  .drawer {
-    left: 0;
-    bottom: 56px;
-  }
-  .canvas.has-drawer {
-    padding-bottom: calc(56px + 96px);
+  .rows {
+    gap: 12px;
   }
 }

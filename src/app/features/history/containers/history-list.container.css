@@ -1,0 +1,75 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.empty {
+  flex: 1;
+}
+.columns {
+  display: flex;
+  flex: 1;
+  gap: 24px;
+  min-height: 0;
+}
+.left {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.more {
+  margin-top: 12px;
+}
+.right {
+  display: flex;
+  flex: 2 1 420px;
+  flex-direction: column;
+  min-width: 0;
+}
+.right .mc-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+}
+.back {
+  display: none;
+}
+.muted {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+@media (max-width: 860px) {
+  .right {
+    display: none;
+  }
+  .detail-open .left {
+    display: none;
+  }
+  .detail-open .right {
+    display: flex;
+    gap: 8px;
+  }
+  .back {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-left: -12px;
+  }
+  .scroll,
+  .right .mc-panel {
+    overflow: visible;
+  }
+  .right .mc-panel {
+    flex: none;
+    padding: 18px;
+  }
+}

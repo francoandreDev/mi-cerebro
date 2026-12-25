@@ -1,0 +1,67 @@
+@let goal = view().goal;
+<header class="head">
+  <div class="heading">
+    @if (editing() === 'title') {
+      <input
+        #name
+        type="text"
+        class="rename"
+        mcAutofocus
+        [value]="goal.title"
+        [attr.aria-label]="t('goals.wall.peekTitleAria')"
+        (keydown.enter)="saveTitle(name.value)"
+        (keydown.escape)="editing.set(null)"
+        (blur)="saveTitle(name.value)"
+      />
+    } @else {
+      <h2 class="title" [class.done]="goal.completed">{{ view().title }}</h2>
+    }
+    <p class="status" [attr.data-tone]="view().tone">{{ status() }}</p>
+  </div>
+  <mc-menu-button
+    data-tutorial="goal-panel-actions"
+    variant="quiet"
+    icon="dots-three-vertical"
+    [iconOnly]="true"
+    [label]="t('goals.panel.actions')"
+    [options]="actions()"
+    (choose)="onAction($event)"
+  />
+</header>
+@if (editing() === 'deadline') {
+  <form class="deadline" (submit)="saveDeadline($event, day.value)">
+    <input
+      #day
+      type="date"
+      required
+      mcAutofocus
+      [value]="goal.deadline ?? ''"
+      [min]="today()"
+      [attr.aria-label]="t('goals.editor.deadlineAria')"
+      (keydown.escape)="editing.set(null)"
+    />
+    <button type="submit" class="mc-btn">{{ t('goals.panel.saveDeadline') }}</button>
+    <button type="button" class="mc-btn mc-btn--quiet" (click)="editing.set(null)">
+      {{ t('goals.confirm.cancel') }}
+    </button>
+  </form>
+}
+<mc-progress-bar [value]="view().percent" [label]="t('goals.progress.label')" />
+<section class="steps" data-tutorial="goal-panel-steps">
+  <h3 class="mc-section-title">{{ t('goals.steps.label') }}</h3>
+  <mc-goal-steps [steps]="goal.steps" (edit)="onSteps($event)" />
+</section>
+@if (goal.excerpt) {
+  <section class="why">
+    <h3 class="mc-section-title">{{ t('goals.panel.why') }}</h3>
+    <p>{{ goal.excerpt }}</p>
+  </section>
+}
+<button
+  type="button"
+  class="mc-btn mc-btn--block open"
+  data-tutorial="goal-panel-open"
+  (click)="opened.emit()"
+>
+  {{ t('goals.panel.open') }}
+</button>

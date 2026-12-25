@@ -28,7 +28,7 @@ const hashHue = (id: string): number => {
       [style.--spine-width.px]="thickness()"
       [style.--spine-hue]="hue()"
       [attr.aria-label]="ariaOpen()"
-      (click)="open.emit(writing().id)"
+      (click)="open.emit()"
     >
       <span class="title">{{ displayTitle() }}</span>
       <span class="foot" aria-hidden="true">
@@ -105,12 +105,13 @@ const hashHue = (id: string): number => {
 })
 export class WritingSpineComponent {
   readonly writing = input.required<WritingSummary>();
-  readonly untitledLabel = input.required<string>();
-  readonly open = output<string>();
+  readonly open = output<void>();
 
   private readonly i18n = inject(I18nService);
 
-  protected readonly displayTitle = computed(() => this.writing().title || this.untitledLabel());
+  protected readonly displayTitle = computed(
+    () => this.writing().title || this.t('writings.untitledTitle'),
+  );
   protected readonly thickness = computed(() => {
     const n = this.writing().wordCount;
     for (const tier of THICKNESS_TIERS) if (n <= tier.max) return tier.width;

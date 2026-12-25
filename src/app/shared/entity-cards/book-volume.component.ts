@@ -1,104 +1,62 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { hashColor } from '@shared/utils/hash-color';
+import { bookColor, seedHash } from './book-color';
 
-// why: el "volumen" del libro reemplaza al lomo plano. Mantiene un look 3D
-//      con tres caras visibles (lomo + portada + borde superior) y rota al
-//      hover para revelar la portada. El grosor (width) crece con el número
-//      de capítulos para que libros más largos se vean más gordos.
+type Density = 'normal' | 'compact' | 'micro';
+
+const SCALE: Readonly<Record<Density, number>> = { normal: 1, compact: 0.8, micro: 0.24 };
+const TALLNESS_HEIGHT = { short: 180, medium: 200, tall: 220 } as const;
+// why: Crimson Pro semibold averages half an em per letter; the rest is the room
+//      the two bands take.
+const LETTER_WIDTH = 7.6;
+const BANDS_HEIGHT = 40;
+
+// A book seen from its spine: grows wider with its chapters and as tall as its
+// title needs. The cover face only shows while `.opening` turns the slot around.
 @Component({
   selector: 'mc-book-volume',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="volume" [attr.data-tallness]="tallness()" [attr.data-density]="density()">
-      <div class="cover-face front">
-        <span class="cover-stripe top"></span>
-        <span class="cover-stripe bottom"></span>
-        <span class="cover-title">{{ displayTitle() }}</span>
-        @if (subtitle(); as s) {
-          <span class="cover-sub">{{ s }}</span>
+    <div class="volume" [attr.data-density]="density()">
+      <div class="cover" aria-hidden="true">{{ displayTitle() }}</div>
+      <div class="spine">
+        <span class="band"></span>
+        @if (density() !== 'micro') {
+          <span class="title">{{ displayTitle() }}</span>
         }
-        <span class="cover-marque" aria-hidden="true">●</span>
+        <span class="band"></span>
       </div>
-      <div class="cover-face back">
-        <span class="back-grain" aria-hidden="true"></span>
-      </div>
-      <div class="spine" [attr.data-orient]="spineOrient()">
-        <span class="band top" aria-hidden="true"></span>
-        <span class="spine-title">{{ displayTitle() }}</span>
-        <span class="band bottom" aria-hidden="true"></span>
-      </div>
-      <div class="edge top" aria-hidden="true"></div>
-      <div class="edge bottom" aria-hidden="true"></div>
-      <div class="pages-edge" aria-hidden="true"></div>
     </div>
   `,
   styleUrl: './book-volume.component.css',
   host: {
-    '[style.--mc-vol-bg]': 'palette().bg',
-    '[style.--mc-vol-fg]': 'palette().fg',
+    '[attr.title]': 'null',
+    '[style.--mc-vol-bg]': 'color()',
     '[style.--mc-vol-h]': 'height() + "px"',
     '[style.--mc-vol-w]': 'thickness() + "px"',
-    '[style.--mc-vol-d]': 'coverWidth() + "px"',
-    '[style.--mc-spine-font]': 'spineFontSize() + "px"',
   },
 })
 export class BookVolumeComponent {
   readonly bookId = input.required<string>();
   readonly title = input<string>('');
-  readonly subtitle = input<string>('');
   readonly untitledLabel = input<string>('Sin título');
-  readonly tallness = input<'short' | 'medium' | 'tall'>('medium');
+  /** Leave it out to let each book have its own height. */
+  readonly tallness = input<keyof typeof TALLNESS_HEIGHT | null>(null);
   readonly chapterCount = input<number>(0);
   readonly accent = input<string | null>(null);
-  // why: density 'compact' reduce dimensiones a ~65% para vistas densas
-  //      (estantería compacta). El lomo sigue legible porque el font escala
-  //      proporcionalmente con `thickness`. 'micro' es para íconos chiquitos
-  //      (ej. bullet de la vista de lista) — ahí el lomo no necesita texto
-  //      legible, así que se oculta (ver book-volume.component.css).
-  readonly density = input<'normal' | 'compact' | 'micro'>('normal');
+  readonly density = input<Density>('normal');
 
-  protected readonly palette = computed(() => {
-    const a = this.accent();
-    if (a) return { bg: a, fg: '#f4ece1' };
-    return hashColor(this.bookId());
-  });
   protected readonly displayTitle = computed(() => this.title() || this.untitledLabel());
-  private readonly densityScale = computed(() => {
-    const d = this.density();
-    if (d === 'micro') return 0.22;
-    if (d === 'compact') return 0.65;
-    return 1;
-  });
+  protected readonly color = computed(() => bookColor(this.bookId(), this.accent()));
   protected readonly height = computed(() => {
-    const base = this.tallness() === 'short' ? 250 : this.tallness() === 'tall' ? 320 : 285;
-    return Math.round(base * this.densityScale());
+    const fixed = this.tallness();
+    const own = 175 + (seedHash(this.bookId()) % 10) * 5;
+    const needed = BANDS_HEIGHT + this.displayTitle().length * LETTER_WIDTH;
+    const base = fixed ? TALLNESS_HEIGHT[fixed] : Math.min(220, Math.max(own, needed));
+    return Math.round(base * SCALE[this.density()]);
   });
-  // why: grosor entre 44 y 92 px según capítulos — siente la diferencia
-  //      visualmente entre libros chicos y monumentales sin escalar lineal.
   protected readonly thickness = computed(() => {
-    const n = this.chapterCount();
-    const base = n <= 1 ? 48 : n <= 3 ? 58 : n <= 6 ? 68 : n <= 10 ? 78 : 92;
-    return Math.round(base * this.densityScale());
-  });
-  protected readonly coverWidth = computed(() => Math.round(180 * this.densityScale()));
-  // why: tamaño de fuente del lomo escala con el grosor — un libro gordo
-  //      aguanta una tipografía más grande sin desbordar a lo ancho.
-  protected readonly spineFontSize = computed(() => {
-    const t = this.thickness();
-    if (t >= 78) return 17;
-    if (t >= 68) return 16;
-    if (t >= 58) return 15;
-    return 14;
-  });
-  // why: títulos cortos sin espacios leen mejor horizontales (como en libros
-  //      reales con título de una palabra). Condición doble: pocos chars Y
-  //      lomo grueso — sino un "LOBRO" en lomo angosto se trunca a "LO...".
-  protected readonly spineOrient = computed<'horizontal' | 'vertical'>(() => {
-    const title = this.displayTitle().trim();
-    if (title.length === 0 || title.includes(' ')) return 'vertical';
-    if (title.length <= 3) return 'horizontal';
-    if (title.length <= 5 && this.thickness() >= 68) return 'horizontal';
-    return 'vertical';
+    const base = Math.min(64, Math.max(42, 40 + this.chapterCount() * 2));
+    return Math.round(base * SCALE[this.density()]);
   });
 }

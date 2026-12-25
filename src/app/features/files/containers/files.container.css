@@ -1,245 +1,89 @@
-:host {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  height: 100%;
+.search {
+  flex: 0 1 286px;
+  margin-left: auto;
 }
-
-.wall-wrap {
+.columns {
   display: flex;
-  flex-direction: column;
   flex: 1;
-  min-height: 0;
-  padding: var(--mc-space-3);
-  gap: var(--mc-space-3);
-  overflow: hidden;
-  height: 100%;
+  gap: 24px;
+  min-width: 0;
 }
-.wall-head {
+.list {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.list-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--mc-space-2);
+  min-height: 22px;
 }
-.wall-head h2 {
-  margin: 0;
-  font-size: var(--mc-font-size-lg);
-  color: var(--mc-fg-primary);
-}
-.wall-head .primary {
-  background: var(--mc-accent-primary);
-  color: var(--mc-accent-fg);
-  border: none;
-  padding: var(--mc-space-1) var(--mc-space-3);
-  border-radius: var(--mc-radius-md);
-  cursor: pointer;
-  font-size: var(--mc-font-size-sm);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* the wall: industrial metal plate */
-.wall-board {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  border-radius: var(--mc-radius-md);
-  padding: var(--mc-space-5) var(--mc-space-5) var(--mc-space-6);
-  background-color: #4d5560;
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.08) 0 1px,
-      transparent 1px 12px
-    ),
-    radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
-    radial-gradient(circle at 80% 100%, rgba(0, 0, 0, 0.2), transparent 60%);
-  box-shadow:
-    inset 0 0 0 4px #2c323a,
-    inset 0 0 0 5px #181b20,
-    inset 0 0 60px rgba(0, 0, 0, 0.45);
-}
-:host-context([data-theme='dark']) .wall-board,
-:host-context(.theme-dark) .wall-board {
-  background-color: #2a2f37;
-  box-shadow:
-    inset 0 0 0 4px #14171c,
-    inset 0 0 0 5px #0a0c10,
-    inset 0 0 60px rgba(0, 0, 0, 0.65);
-}
-
-.wall-canvas {
-  position: relative;
-}
-
-.wall-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.new-folder {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--mc-space-3);
-}
-
-/* why: hilos manuales (§10bis) — línea persistente entre dos casillas
-   vinculadas por Relation, posiciones medidas en vivo (files.container.ts).
-   pointer-events: none para no interceptar el drag-and-drop de las
-   casillas ni el click de abrir. */
-.thread-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-.thread-layer line {
-  stroke: var(--mc-accent-primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-
-@media (max-width: 480px) {
-  .wall-wrap {
-    padding: var(--mc-space-2);
-  }
-
-  .wall-board {
-    padding: var(--mc-space-3);
-  }
-
-  .wall-grid {
-    grid-template-columns: 1fr;
-  }
-}
-.wall-slot { display: block; }
-
-/* why: hilos manuales (§10bis) — arrastrar una casilla sobre otra crea la
-   conexión; estos dos estados son el único feedback visual del gesto, no
-   hay ícono de "modo vincular" separado. */
-.wall-slot.dragging {
-  opacity: 0.4;
-}
-.wall-slot.drag-target {
-  outline: 2px dashed var(--mc-accent-primary);
-  outline-offset: 4px;
-  border-radius: var(--mc-radius-md);
-}
-
-/* the floor strip below the wall (subtle base shadow) */
-.wall-board::after {
-  content: '';
-  position: sticky;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  display: block;
-  height: 8px;
-  margin-top: var(--mc-space-4);
-  background: linear-gradient(180deg, rgba(0,0,0,0.35), transparent);
-  pointer-events: none;
-}
-
-/* inline drawer: spans full row, sits below the active locker */
-.wall-drawer {
-  grid-column: 1 / -1;
-  display: block;
-  margin: var(--mc-space-2) 0;
-  border-radius: var(--mc-radius-md);
-  background: var(--mc-bg-surface);
-  box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  animation: drawer-slide 220ms ease-out;
-  overflow: hidden;
-}
-@keyframes drawer-slide {
-  from { transform: translateY(-8px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.drawer-inner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-2);
-  padding: var(--mc-space-3);
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-/* overlay variant: same drawer-inner, lifted to fixed dialog over the wall */
-.wall-overlay-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(2px);
-  z-index: 40;
-  animation: overlay-fade 180ms ease-out;
-}
-.wall-overlay {
-  position: fixed;
-  inset: 5vh 6vw;
-  z-index: 41;
-  display: block;
-  border-radius: var(--mc-radius-md);
-  background: var(--mc-bg-surface);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-  overflow: hidden;
-  animation: overlay-pop 220ms ease-out;
-}
-.wall-overlay .drawer-inner {
-  max-height: 90vh;
-  height: 90vh;
-}
-@keyframes overlay-fade {
-  from { opacity: 0; } to { opacity: 1; }
-}
-@keyframes overlay-pop {
-  from { transform: scale(0.97); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-/* back button (reused inside drawer) */
-.back {
-  align-self: flex-start;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin: -5px 0;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--mc-fg-muted);
-  border: 0;
-  border-radius: var(--mc-radius-sm);
-  padding: 4px 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--mc-font-size-xs);
+  font-size: 18px;
   cursor: pointer;
 }
-.back mc-icon { font-size: 1em; }
-.back:hover,
-.back:focus-visible {
+.new-folder:hover {
+  background: var(--mc-bg-hover);
   color: var(--mc-fg-primary);
-  background: var(--mc-bg-elevated);
-  outline: none;
 }
-
-.wall-empty {
+/* why: flex-basis 440 shared 3 to 1 with the list is the board's proportion. */
+.detail {
   display: flex;
+  flex: 3 1 440px;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--mc-space-3);
-  min-height: 240px;
-  color: rgba(255, 255, 255, 0.85);
-  text-align: center;
-  padding: var(--mc-space-5);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  min-width: 0;
 }
-.wall-empty p { margin: 0; font-size: var(--mc-font-size-md); }
+mc-file-collection {
+  flex: 1;
+}
+.back {
+  display: none;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+.note {
+  margin: 0;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .wall-drawer, .wall-overlay, .wall-overlay-backdrop { animation: none; }
+/* why: with no room for both columns, /files is the list and /files/:id the files. */
+@media (max-width: 860px) {
+  .search {
+    flex-basis: 100%;
+  }
+  .detail,
+  .has-id .list {
+    display: none;
+  }
+  .has-id .detail {
+    display: flex;
+  }
+  .back {
+    display: inline-flex;
+  }
+}
+@media (max-width: 420px) {
+  mc-page-header .mc-btn {
+    flex: 1;
+    padding: 0 10px;
+  }
 }

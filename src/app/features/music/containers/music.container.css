@@ -1,164 +1,131 @@
 :host {
-  display: flex;
-  flex: 1;
-  overflow: hidden;
-}
-.page {
+  position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  padding: var(--mc-space-3);
-  min-width: 0;
-  overflow: hidden;
+  gap: 20px;
+  height: 100%;
+  min-height: 0;
+  padding: 24px 28px;
 }
-.page-title {
-  display: flex;
-  align-items: center;
-  gap: var(--mc-space-2);
-  margin: 0 0 var(--mc-space-2);
-  font-size: var(--mc-font-size-lg);
-  color: var(--mc-fg-primary);
+.search {
+  flex: 0 1 266px;
+  margin-left: auto;
 }
 .zones {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr) 280px;
-  gap: var(--mc-space-3);
   flex: 1;
+  grid-template-columns: minmax(0, 313fr) minmax(0, 419fr) minmax(0, 227fr);
+  gap: 28px;
   min-height: 0;
+}
+.zones.is-playlists {
+  grid-template-columns: minmax(0, 223fr) minmax(0, 513fr) minmax(0, 223fr);
+}
+.side {
+  display: contents;
+}
+/* why: each column scrolls on its own, so the player never leaves the screen. The
+   inner padding leaves room for the focus ring that scrolling would clip. */
+.column {
   min-width: 0;
-}
-@media (max-width: 1100px) {
-  .zones {
-    grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr);
-  }
-  .zone-right {
-    display: none;
-  }
-}
-@media (max-width: 480px) {
-  .page {
-    padding: var(--mc-space-2);
-  }
-  .zones {
-    grid-template-columns: 1fr;
-    grid-auto-rows: minmax(0, auto);
-    overflow-y: auto;
-  }
-}
-.zone {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-2);
   min-height: 0;
-  min-width: 0;
-  background: var(--mc-bg-surface);
-  border-radius: var(--mc-radius-md);
-  padding: var(--mc-space-2);
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.zone-center {
-  padding: 0;
-  background: transparent;
-  /* why: zone-center's real pixel width is set by the grid's fr ratio with
-     zone-left (music.container.css .zones), not by the page viewport — a
-     viewport @media can't see when this column itself gets squeezed. Expose
-     it as a size container so children can react to their true width. */
-  container-type: inline-size;
-  container-name: mc-zone-center;
+.welcome {
+  grid-column: 1 / -1;
 }
-.zone-center > .center-top,
-.zone-center > .center-bottom,
-.zone-center > mc-playlist-editor {
-  background: var(--mc-bg-surface);
-  border-radius: var(--mc-radius-md);
-  padding: var(--mc-space-2);
+.welcome .mc-btn {
+  position: relative;
 }
-.center-top {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 200px;
-  overflow: hidden;
+.welcome .mc-btn:focus-within {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: 2px;
 }
-.center-bottom {
-  flex: 0 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: var(--mc-space-2);
-}
-.zone-center > mc-playlist-editor {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.empty {
-  color: var(--mc-fg-muted);
+.drop-hint {
+  position: absolute;
+  inset: 8px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
   margin: 0;
-  padding: var(--mc-space-2);
-  font-size: var(--mc-font-size-sm);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.empty-icon {
-  font-size: 1.2em;
-  color: var(--mc-accent-primary);
-  opacity: 0.7;
-}
-.ghost {
-  background: transparent;
-  border: 0;
-  color: var(--mc-fg-muted);
-  cursor: pointer;
-  padding: 2px var(--mc-space-2);
-  border-radius: var(--mc-radius-sm);
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.ghost:hover:not(:disabled) {
-  color: var(--mc-fg-primary);
-  background: var(--mc-bg-hover);
+  border: 2px dashed var(--mc-accent-primary);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mc-bg-base) 88%, transparent);
+  font-size: 20px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
-.zone-left-tabs {
+/* Two columns: the queue goes under the player or the open playlist. */
+:host(.medium) .zones,
+:host(.medium) .zones.is-playlists {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+:host(.medium) .side {
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--mc-bg-base);
-  border-radius: var(--mc-radius-sm);
-  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.zone-left-tabs .tab {
-  flex: 1 1 0;
+:host(.medium) .side > * {
+  flex: none;
+}
+:host(.medium) .side > mc-now-playing {
+  min-height: min(100%, 560px);
+}
+:host(.medium) .side > .column {
+  overflow: visible;
+}
+
+/* One panel at a time. */
+:host(.compact) {
+  gap: 16px;
+  height: auto;
+  min-height: 100%;
+  padding: 14px;
+}
+:host(.compact) .zones {
+  display: flex;
+  flex-direction: column;
+}
+:host(.compact) .column {
+  overflow: visible;
+}
+:host(.compact) .search {
+  flex: 1 1 160px;
+  margin-left: 0;
+}
+:host(.compact) mc-now-playing {
+  flex: 1;
+  gap: 16px;
+  padding: 0 10px;
+  overflow: visible;
   background: transparent;
-  border: 0;
-  color: var(--mc-fg-muted);
-  cursor: pointer;
-  padding: 6px var(--mc-space-2);
-  border-radius: var(--mc-radius-sm);
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--mc-font-size-sm);
-  min-width: 0;
 }
-.zone-left-tabs .tab:hover:not(.is-active) {
-  color: var(--mc-fg-primary);
-  background: var(--mc-bg-hover);
+/* why: the player fits the screen by shrinking its cover instead of scrolling. */
+:host(.compact.player-only) {
+  height: 100%;
+  min-height: 0;
 }
-.zone-left-tabs .tab.is-active {
-  color: var(--mc-fg-primary);
-  background: var(--mc-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--mc-border-default);
+:host(.compact.player-only) mc-now-playing {
+  min-height: 0;
+  overflow-y: auto;
 }
-.zone-left-tabs .tab-count {
-  color: var(--mc-fg-muted);
-  font-size: var(--mc-font-size-xs);
+:host(.compact) .side:has(mc-now-playing) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
-.zone-left-tabs .tab.is-active .tab-count {
-  color: var(--mc-accent-primary);
+.panels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }

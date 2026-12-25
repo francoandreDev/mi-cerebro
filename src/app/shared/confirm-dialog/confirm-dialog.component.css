@@ -63,6 +63,6 @@
   color: var(--mc-accent-fg, var(--mc-bg-base));
 }
 .danger {
-  background: var(--mc-fg-warning, #d97706);
+  background: var(--mc-danger-text);
   color: var(--mc-bg-base);
 }

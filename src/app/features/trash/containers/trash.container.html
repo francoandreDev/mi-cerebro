@@ -3,161 +3,80 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-<header class="bar" data-tutorial="trash-bar">
-  <h1><mc-icon name="trash" class="title-icon" /> {{ t('trash.title') }}</h1>
-  <div class="bar-tools">
-    <div class="search">
-      <mc-icon name="magnifying-glass" class="search-icon" />
-      <input
-        type="search"
-        class="search-input"
-        [value]="query()"
-        [attr.aria-label]="t('trash.search.aria')"
-        [placeholder]="t('trash.search.placeholder')"
-        (input)="onQueryInput($event)"
-      />
-      @if (query()) {
-        <button
-          type="button"
-          class="search-clear mc-hover-wiggle"
-          [attr.aria-label]="t('trash.search.clear')"
-          (click)="clearQuery()"
-        >
-          <mc-icon name="x" />
-        </button>
-      }
-    </div>
-    @if (!isEmpty()) {
-      <button
-        type="button"
-        class="danger mc-hover-wiggle"
-        data-tutorial="trash-empty-all"
-        (click)="onEmpty()"
-      >
-        <mc-icon name="broom" />
-        <span>{{ t('trash.empty') }}</span>
-      </button>
-    }
-  </div>
-</header>
+<div class="mc-page">
+  <mc-backup-header />
 
-@if (isEmpty()) {
-  <div class="empty">
-    <mc-icon name="trash" class="empty-icon mc-anim-float" aria-hidden="true" />
-    <h2 class="empty-title">{{ t('trash.empty.title') }}</h2>
-    <p class="empty-body">{{ t('trash.empty.body') }}</p>
-  </div>
-} @else {
-  <mc-trash-filter-bar
-    class="filters"
-    [counts]="counts()"
-    [total]="entries().length"
-    [active]="activeKind()"
-    (kindChange)="onSelectKind($event)"
-  />
-
-  @if (noMatch()) {
-    <div class="empty soft">
-      <mc-icon name="magnifying-glass" class="mc-anim-pulse" />
-      <span>{{ t('trash.noMatch') }}</span>
-    </div>
+  @if (isEmpty()) {
+    <mc-empty-state
+      class="empty"
+      icon="trash"
+      data-tutorial="trash-bar"
+      [title]="t('trash.empty.title')"
+      [text]="t('backup.trash.empty.text')"
+    />
   } @else {
-    <div class="grid">
-      @for (entry of visible(); track entryKey(entry)) {
-        <mc-trash-card
-          [kind]="entry.kind"
-          [kindLabel]="kindLabel(entry)"
-          [title]="entryTitle(entry)"
-          [deletedAt]="entry.deletedAt"
-          (view)="onView(entry)"
-          (restore)="onRestore(entry)"
-          (purge)="onPurge(entry)"
-        >
-          <mc-trash-card-content
-            [kind]="entry.kind"
-            [id]="entry.id"
-            [title]="entryTitle(entry)"
-            [state]="cardState(entry)"
-          />
-        </mc-trash-card>
+    <div class="bar" data-tutorial="trash-bar">
+      <p class="intro">
+        {{ t('backup.trash.intro') }}
+        {{
+          t(entries().length === 1 ? 'backup.trash.count.one' : 'backup.trash.count.many', {
+            n: entries().length,
+          })
+        }}
+      </p>
+      <mc-text-field
+        class="search"
+        data-tutorial="trash-search"
+        [placeholder]="t('backup.trash.search')"
+        [(value)]="query"
+      />
+      @if (kindOptions().length > 2) {
+        <mc-menu-button
+          variant="secondary"
+          icon="funnel"
+          data-tutorial="trash-filter"
+          [iconOnly]="activeKind() === null"
+          [label]="filterLabel()"
+          [options]="kindOptions()"
+          (choose)="onSelectKind($event)"
+        />
       }
+      <button type="button" class="mc-btn" data-tutorial="trash-empty-all" (click)="onEmpty()">
+        {{ t('trash.empty') }}
+      </button>
     </div>
-  }
-}
 
-@if (viewing(); as v) {
-  @let state = cardState(v);
-  <button
-    type="button"
-    class="modal-backdrop"
-    [attr.aria-label]="t('trash.viewClose')"
-    (click)="closeView()"
-  ></button>
-  <div class="modal" role="dialog" aria-modal="true" [attr.aria-label]="entryTitle(v)">
-    <header class="modal-head">
-      <span class="modal-chip" [attr.data-kind]="v.kind">{{ kindLabel(v) }}</span>
-      <h2 class="modal-title">{{ entryTitle(v) }}</h2>
-      <button
-        type="button"
-        class="modal-close mc-hover-wiggle"
-        [attr.aria-label]="t('trash.viewClose')"
-        (click)="closeView()"
-      >
-        <mc-icon name="x" />
-      </button>
-    </header>
-    <div class="modal-meta">
-      <span>{{ t('trash.details.deletedAt') }}: {{ v.deletedAt | mcDate }}</span>
-      @if (state.status === 'ready' && state.preview?.createdAt) {
-        <span
-          >{{ t('trash.preview.createdAt') }}: {{ state.preview!.createdAt | mcDate: true }}</span
-        >
-      }
-      @if (state.status === 'ready' && state.preview?.updatedAt) {
-        <span
-          >{{ t('trash.preview.updatedAt') }}: {{ state.preview!.updatedAt | mcDate: true }}</span
-        >
-      }
-    </div>
-    <div class="modal-body">
-      @if (state.status === 'loading') {
-        <p class="modal-status">{{ t('trash.preview.loading') }}</p>
-      } @else if (state.status === 'missing' || !state.preview) {
-        <p class="modal-status">{{ t('trash.preview.unavailable') }}</p>
-      } @else {
-        @if (state.preview.facts.length) {
-          <dl class="modal-facts">
-            @for (fact of state.preview.facts; track fact.labelKey) {
-              <div class="modal-fact">
-                <dt>{{ factLabel(fact.labelKey) }}</dt>
-                <dd>{{ factValue(fact.value) }}</dd>
-              </div>
-            }
-          </dl>
+    @if (visible().length === 0) {
+      <mc-empty-state [title]="t('backup.trash.noMatch')">
+        <button type="button" class="mc-btn" (click)="clearFilters()">
+          {{ t('backup.trash.clearFilters') }}
+        </button>
+      </mc-empty-state>
+    } @else {
+      <div class="rows">
+        @for (entry of visible(); track entryKey(entry)) {
+          <mc-trash-row
+            [kind]="entry.kind"
+            [title]="entryTitle(entry)"
+            [summary]="summary(entry)"
+            [deletedAt]="entry.deletedAt"
+            (view)="viewing.set(entry)"
+            (restore)="onRestore(entry)"
+            (purge)="onPurge(entry)"
+          />
         }
-        @if (state.preview.tags.length) {
-          <div class="modal-tags">
-            @for (tag of state.preview.tags; track tag) {
-              <span class="modal-tag">#{{ tag }}</span>
-            }
-          </div>
-        }
-        @if (state.preview.excerpt) {
-          <p class="modal-excerpt">{{ state.preview.excerpt }}</p>
-        } @else if (!state.preview.facts.length && !state.preview.tags.length) {
-          <p class="modal-status">{{ t('trash.preview.noContent') }}</p>
-        }
-      }
-    </div>
-    <footer class="modal-foot">
-      <button type="button" class="op restore mc-hover-grow" (click)="onRestore(v)">
-        <mc-icon name="arrow-counter-clockwise" />
-        <span>{{ t('trash.restore') }}</span>
-      </button>
-      <button type="button" class="op purge mc-hover-wiggle" (click)="onPurge(v)">
-        <mc-icon name="trash" />
-        <span>{{ t('trash.purgeForever') }}</span>
-      </button>
-    </footer>
-  </div>
+      </div>
+    }
+  }
+</div>
+
+@if (viewing(); as entry) {
+  <mc-trash-detail
+    [entry]="entry"
+    [title]="entryTitle(entry)"
+    [state]="previewState(entry)"
+    (closed)="viewing.set(null)"
+    (restore)="onRestore(entry)"
+    (purge)="onPurge(entry)"
+  />
 }

@@ -1,93 +1,57 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
 
-import { I18nService } from '@core/i18n/i18n.service';
-import type { TranslationKey } from '@core/i18n/i18n.types';
 import { ReminderSchedulerService } from '@core/reminders/reminder-scheduler.service';
-import { entitySlugSegment } from '@core/routing/entity-slug';
-import type { ReminderSummary } from '../models/reminder.types';
-import { IconComponent } from '@shared/icon/icon.component';
-import type { IconName } from '@shared/icon/icons.data';
+import { SettingsService } from '@core/settings/settings.service';
+import { routePageId } from '@core/shortcuts/route-page-id';
+import { ReminderNoticeContainer } from '@shared/ui/reminder-notice.container';
+
 import { launchPaloma } from '../utils/paloma-flight';
 
 @Component({
   selector: 'mc-reminder-toast',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [ReminderNoticeContainer],
+  host: { '[class.on-today]': 'page() === "dashboard"' },
   template: `
-    @if (scheduler.active(); as r) {
-      <div role="status" class="toast">
-        <div class="body">
-          <strong>
-            <mc-icon [name]="iconFor(r)" />
-            {{ titleFor(r) }}
-          </strong>
-          <span class="title">{{ r.title || t('reminders.untitled') }}</span>
-        </div>
-        <div class="actions">
-          <button type="button" class="link" (click)="open(r)">
-            {{ t('reminders.toast.open') }}
-          </button>
-          @if (r.sourceKind !== null && r.sourceKind !== undefined) {
-            <button type="button" class="link" (click)="scheduler.snoozeGoalReminder(r)">
-              {{ t('reminders.toast.snooze') }}
-            </button>
-          }
-          <button type="button" class="ghost" (click)="scheduler.dismiss()" aria-label="Cerrar">
-            <mc-icon name="x" />
-          </button>
-        </div>
-      </div>
+    @if (scheduler.active() && page() !== 'reminders') {
+      <div class="toast"><mc-reminder-notice /></div>
     }
   `,
   styles: `
+    /* why: its own row above the page, so it can wait for an answer without covering
+       controls. On phones Hoy draws it itself, under its title. */
     .toast {
-      position: fixed;
-      right: var(--mc-space-3);
-      bottom: var(--mc-space-3);
-      background: var(--mc-bg-elevated);
-      border: 1px solid var(--mc-accent-primary);
-      border-radius: var(--mc-radius-md);
-      padding: var(--mc-space-2) var(--mc-space-3);
-      display: flex;
-      gap: var(--mc-space-3);
-      align-items: center;
-      max-width: 360px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-      z-index: 200;
+      margin: 12px 24px 0;
+      border: 1px solid var(--mc-border-default);
+      border-radius: 10px;
     }
-    .body {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .title {
-      color: var(--mc-fg-primary);
-    }
-    .actions {
-      display: flex;
-      gap: var(--mc-space-1);
-    }
-    .link {
-      background: transparent;
-      border: 0;
-      color: var(--mc-accent-primary);
-      cursor: pointer;
-      text-decoration: underline;
-    }
-    .ghost {
-      background: transparent;
-      border: 0;
-      color: var(--mc-fg-muted);
-      cursor: pointer;
+    @media (max-width: 640px) {
+      .toast {
+        margin: 12px 12px 0;
+      }
+      :host(.on-today) {
+        display: none;
+      }
     }
   `,
 })
 export class ReminderToastContainer {
   protected readonly scheduler = inject(ReminderSchedulerService);
   private readonly router = inject(Router);
-  private readonly i18n = inject(I18nService);
+  private readonly settings = inject(SettingsService);
   private lastLaunchedKey: string | null = null;
+
+  // why: /reminders already opens with the reminder that is waiting.
+  protected readonly page = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => routePageId(this.router.url)),
+    ),
+    { initialValue: routePageId(this.router.url) },
+  );
 
   constructor() {
     // why: the messenger paloma must fly even when the user is not on
@@ -101,40 +65,16 @@ export class ReminderToastContainer {
       const key = `${fired.id}:${fired.nextPingAt}`;
       if (key === this.lastLaunchedKey) return;
       this.lastLaunchedKey = key;
-      queueMicrotask(() => launchPaloma(fired));
+      queueMicrotask(() => {
+        if (this.dovesFlyHere()) launchPaloma(fired);
+      });
     });
   }
 
-  protected t(key: TranslationKey): string {
-    return this.i18n.t(key);
-  }
-
-  protected iconFor(r: ReminderSummary): IconName {
-    if (r.sourceKind === 'goal') return 'target';
-    if (r.sourceKind === 'goal-dormant') return 'moon';
-    if (r.sourceKind === 'task') return 'check-square';
-    if (r.sourceKind === 'writing') return 'pen-nib';
-    return 'bell';
-  }
-
-  protected titleFor(r: ReminderSummary): string {
-    if (r.sourceKind === 'goal') return this.t('reminders.toast.goalTitle');
-    if (r.sourceKind === 'goal-dormant') return this.t('reminders.toast.goalDormantTitle');
-    if (r.sourceKind === 'task') return this.t('reminders.toast.taskTitle');
-    if (r.sourceKind === 'writing') return this.t('reminders.toast.writingTitle');
-    return this.t('reminders.toast.title');
-  }
-
-  protected open(r: ReminderSummary): void {
-    if ((r.sourceKind === 'goal' || r.sourceKind === 'goal-dormant') && r.sourceId) {
-      void this.router.navigate(['/goals', entitySlugSegment(r.title, r.sourceId)]);
-    } else if (r.sourceKind === 'task' && r.sourceId) {
-      void this.router.navigate(['/tasks', entitySlugSegment(r.title, r.sourceId)]);
-    } else if (r.sourceKind === 'writing' && r.sourceId) {
-      void this.router.navigate(['/writings', entitySlugSegment(r.title, r.sourceId)]);
-    } else {
-      void this.router.navigate(['/reminders']);
-    }
-    this.scheduler.dismiss();
+  private dovesFlyHere(): boolean {
+    const doves = this.settings.state().reminders.doves ?? 'reminders';
+    return (
+      doves === 'always' || (doves === 'reminders' && routePageId(this.router.url) === 'reminders')
+    );
   }
 }

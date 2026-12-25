@@ -1,0 +1,80 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--mc-border-default);
+  border-radius: 10px;
+  background: var(--mc-bg-surface);
+}
+.dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+p {
+  margin-top: 2px;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.ops {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 14px;
+}
+.color {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rename input {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mc-border-default);
+  border-radius: var(--mc-radius-md);
+  background: var(--mc-bg-base);
+  color: var(--mc-fg-primary);
+  font-size: 16px;
+}
+@media (max-width: 640px) {
+  :host {
+    flex-wrap: wrap;
+  }
+  .text {
+    flex-basis: calc(100% - 40px);
+  }
+  .ops {
+    flex: 1 0 100%;
+    gap: 8px;
+  }
+  .ops:empty {
+    display: none;
+  }
+  .ops .mc-btn {
+    flex: 1;
+    padding: 0 10px;
+  }
+}

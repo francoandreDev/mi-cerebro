@@ -1,0 +1,38 @@
+@for (item of items(); track item.relationId) {
+  <div class="row">
+    <a routerLink="/reminders">{{ when(item) }}</a>
+    @if (editable()) {
+      <button
+        type="button"
+        class="remove"
+        [attr.aria-label]="t('entity.reminder.remove', { when: when(item) })"
+        (click)="remove(item)"
+      >
+        <mc-icon name="x" />
+      </button>
+    }
+  </div>
+}
+@if (editable()) {
+  @if (adding()) {
+    <form (submit)="save($event, at.value)">
+      <input
+        #at
+        type="datetime-local"
+        [value]="suggested()"
+        [attr.aria-label]="t('entity.reminder.when')"
+        (keydown.escape)="adding.set(false)"
+      />
+      <div class="actions">
+        <button type="submit" class="mc-btn">{{ t('entity.reminder.save') }}</button>
+        <button type="button" class="mc-btn mc-btn--quiet" (click)="adding.set(false)">
+          {{ t('common.cancel') }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button type="button" class="add" (click)="adding.set(true)">
+      {{ t('entity.reminder.add') }}
+    </button>
+  }
+}

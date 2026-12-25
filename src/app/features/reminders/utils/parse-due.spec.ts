@@ -99,4 +99,59 @@ describe('parseQuickAdd', () => {
     expect(result.title).toBe('viernes');
     expect(result.dueAt).toBe('2026-07-01T11:00');
   });
+
+  it('understands connectors around the day and the hour', () => {
+    const now = new Date(2026, 6, 1, 10, 0, 0);
+    expect(parseQuickAdd('Llamar a mamá mañana a las 9', now)).toEqual({
+      title: 'Llamar a mamá',
+      dueAt: '2026-07-02T09:00',
+      hasDate: true,
+      hasTime: true,
+    });
+    expect(parseQuickAdd('Comprar entradas para el viernes', now)).toMatchObject({
+      title: 'Comprar entradas',
+      dueAt: '2026-07-03T09:00',
+      hasTime: false,
+    });
+  });
+
+  it('moves an hour that already passed to tomorrow', () => {
+    const now = new Date(2026, 6, 1, 10, 0, 0);
+    expect(parseQuickAdd('Regar a las 9', now).dueAt).toBe('2026-07-02T09:00');
+    expect(parseQuickAdd('Regar a las 18:30', now).dueAt).toBe('2026-07-01T18:30');
+    expect(parseQuickAdd('Regar 21 hs', now).dueAt).toBe('2026-07-01T21:00');
+  });
+
+  it('keeps a closing number that is part of the title', () => {
+    const now = new Date(2026, 6, 1, 10, 0, 0);
+    expect(parseQuickAdd('Leer capítulo 3', now)).toMatchObject({
+      title: 'Leer capítulo 3',
+      hasDate: false,
+    });
+  });
+
+  it('knows whether a relative hint is a moment or a day', () => {
+    const now = new Date(2026, 6, 1, 10, 0, 0);
+    expect(parseQuickAdd('Sacar la ropa en 2 horas', now).hasTime).toBe(true);
+    expect(parseQuickAdd('Renovar el seguro en 2 dias', now).hasTime).toBe(false);
+  });
+
+  it('leaves a day that belongs to the sentence in the title', () => {
+    const now = new Date(2026, 6, 1, 10, 0, 0);
+    for (const raw of ['Prueba nota desde Hoy', 'Resumen de hoy', 'Fotos del viernes']) {
+      expect(parseQuickAdd(raw, now)).toMatchObject({ title: raw, hasDate: false });
+    }
+    expect(parseQuickAdd('Reunión de hoy a las 18', now)).toMatchObject({
+      title: 'Reunión de hoy',
+      dueAt: '2026-07-01T18:00',
+    });
+  });
+
+  it('dates a deadline phrase without cutting the title', () => {
+    const now = new Date(2026, 6, 1, 10, 0, 0);
+    expect(parseQuickAdd('Pagar antes del viernes', now)).toMatchObject({
+      title: 'Pagar antes del viernes',
+      dueAt: '2026-07-03T09:00',
+    });
+  });
 });

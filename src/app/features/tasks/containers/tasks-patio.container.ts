@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { entitySlugSegment } from '@core/routing/entity-slug';
 import { TagsService } from '@core/tags/tags.service';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header.component';
 
 import { HarvestedPlantComponent } from '../components/harvested-plant.component';
 import type { HarvestedShape } from '../components/plant-glyphs';
@@ -46,7 +48,7 @@ const MONTHS_ES = [
 @Component({
   selector: 'mc-tasks-patio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HarvestedPlantComponent],
+  imports: [EmptyStateComponent, HarvestedPlantComponent, PageHeaderComponent, RouterLink],
   templateUrl: './tasks-patio.container.html',
   styleUrl: './tasks-patio.container.css',
 })
@@ -89,14 +91,12 @@ export class TasksPatioContainer {
     return groups.sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : 0));
   });
 
-  protected readonly empty = computed(() => this.groups().length === 0);
+  protected readonly total = computed(() =>
+    this.groups().reduce((n, group) => n + group.items.length, 0),
+  );
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
-  }
-
-  protected onBack(): void {
-    void this.router.navigate(['/tasks']);
   }
 
   protected onOpen(id: string, title: string): void {

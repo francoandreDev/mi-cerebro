@@ -3,12 +3,6 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado por paso (no reciclado de home-content.ts) — cada
-//      step describe un único gesto concreto, con acción real donde el
-//      gesto ocurre en esta misma página. Tags/formato viven en
-//      /notes/:id (otra ruta, gateada a que exista una nota), así que esos
-//      dos steps quedan sin `action` — se practican después de abrir una
-//      nota, no acá.
 export const NOTES_TUTORIAL: TutorialDefinition = {
   id: 'notes',
   pageId: 'notes',
@@ -18,30 +12,33 @@ export const NOTES_TUTORIAL: TutorialDefinition = {
       anchorSelector: '[data-tutorial="notes-compose"]',
       titleKey: 'notes.tutorial.compose.title',
       bodyKey: 'notes.tutorial.compose.body',
-      action: { event: 'submit', icon: 'plus' },
+      action: { event: 'keydown', key: 'Enter', icon: 'plus' },
     },
     {
       anchorSelector: '[data-tutorial="notes-wall"]',
       titleKey: 'notes.tutorial.format.title',
       bodyKey: 'notes.tutorial.format.body',
-      action: {
-        event: 'click',
-        selector: '[data-tutorial="notes-wall"] article.slip',
-        icon: 'note',
-      },
+      skipIfMissing: true,
+    },
+    // why: the side pane only exists on wide screens with at least one note.
+    {
+      anchorSelector: '[data-tutorial="notes-pane"]',
+      titleKey: 'notes.tutorial.pane.title',
+      bodyKey: 'notes.tutorial.pane.body',
+      placement: 'left',
       skipIfMissing: true,
     },
     {
-      anchorSelector: '[data-tutorial="notes-tag-picker"]',
+      anchorSelector: '[data-tutorial="notes-tags"]',
       titleKey: 'notes.tutorial.tags.title',
       bodyKey: 'notes.tutorial.tags.body',
-      skipIfMissing: true,
+      action: { event: 'click', icon: 'tag' },
     },
     {
       anchorSelector: '[data-tutorial="notes-search"]',
       titleKey: 'notes.tutorial.search.title',
       bodyKey: 'notes.tutorial.search.body',
-      action: { event: 'keydown', key: 'k', ctrlOrMeta: true, icon: 'magnifying-glass' },
+      action: { event: 'click', icon: 'magnifying-glass' },
     },
   ],
 };

@@ -1,0 +1,69 @@
+/* Sizes of the fixed chrome, inherited by everything the shell mounts: a fixed
+   element inside a page offsets itself with these instead of hardcoding pixels. */
+:host {
+  --mc-sidebar-w: 209px;
+  --mc-bottom-nav-h: 0px;
+  display: block;
+  min-height: 100dvh;
+  background: var(--mc-bg-base);
+  color: var(--mc-fg-primary);
+}
+@media (max-width: 1023px) {
+  :host {
+    --mc-sidebar-w: 60px;
+  }
+}
+@media (max-width: 640px) {
+  :host {
+    --mc-sidebar-w: 0px;
+    --mc-bottom-nav-h: calc(65px + env(safe-area-inset-bottom, 0px));
+  }
+}
+:host(.focus-mode) {
+  --mc-sidebar-w: 0px;
+  --mc-bottom-nav-h: 0px;
+}
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+/* why: layout containment makes this box the reference for the player's fixed bar,
+   so it stays inside the page column and never covers the navigation. */
+mc-mini-player {
+  position: relative;
+  z-index: 50;
+  flex: none;
+  display: block;
+  min-height: var(--mc-mini-player-h, 0px);
+  contain: layout;
+}
+@media (max-width: 640px) {
+  .shell {
+    flex-direction: column;
+  }
+  .column {
+    order: 1;
+  }
+  mc-workspace-sidebar {
+    order: 2;
+  }
+}

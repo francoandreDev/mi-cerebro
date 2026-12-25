@@ -4,98 +4,144 @@
   (cancelled)="confirm.cancel()"
 />
 <mc-folder-action-dialog
-  [state]="folderActionDialog.state()"
-  (chooseRename)="folderActionDialog.chooseRename()"
-  (chooseMove)="folderActionDialog.chooseMove()"
-  (chooseDelete)="folderActionDialog.chooseDelete()"
-  (textSubmitted)="folderActionDialog.submitText($event)"
-  (confirmDelete)="folderActionDialog.confirmDelete()"
-  (cancelled)="folderActionDialog.cancel()"
+  [state]="folders.dialog.state()"
+  (chooseRename)="folders.dialog.chooseRename()"
+  (chooseMove)="folders.dialog.chooseMove()"
+  (chooseDelete)="folders.dialog.chooseDelete()"
+  (textSubmitted)="folders.dialog.submitText($event)"
+  (confirmDelete)="folders.dialog.confirmDelete()"
+  (cancelled)="folders.dialog.cancel()"
 />
-<section class="wall">
-  <div class="wall-top">
-    <header class="wall-head">
-      <h1 class="wall-title">
-        <mc-icon name="note" class="title-icon" aria-hidden="true" />
-        {{ t('notes.title') }}
-        @if (summaries().length > 0) {
-          <span class="wall-count">· {{ summaries().length }}</span>
-        }
-      </h1>
-      <mc-notes-filter-bar
-        class="wall-filters"
-        [tags]="availableTags()"
-        [activeTagIds]="activeTagIds()"
-        [query]="query()"
-        (toggleTag)="onToggleTag($event)"
-        (queryChange)="onQueryChange($event)"
-        (clear)="onClearFilters()"
-      />
-      <button
-        type="button"
-        class="density"
-        [attr.aria-pressed]="compact()"
-        [attr.aria-label]="
-          compact() ? t('notes.wall.density.toComfortable') : t('notes.wall.density.toCompact')
-        "
-        [title]="
-          compact() ? t('notes.wall.density.toComfortable') : t('notes.wall.density.toCompact')
-        "
-        (click)="onToggleCompact()"
-      >
-        <mc-icon [name]="compact() ? 'rows' : 'list-bullets'" />
-      </button>
-    </header>
-    <mc-note-compose [busy]="creating()" (create)="onCreate($event)" />
-  </div>
+<div class="mc-page" [class.split]="wide()">
+  <mc-page-header [title]="t('notes.title')" [count]="summaries().length">
+    <mc-text-field
+      class="compose"
+      icon="plus"
+      data-quick-add
+      data-tutorial="notes-compose"
+      [clearable]="false"
+      [label]="t('notes.wall.newAria')"
+      [placeholder]="t('notes.wall.newPlaceholder')"
+      [(value)]="draft"
+      (submitted)="onCreate($event)"
+    />
+    <button
+      type="button"
+      class="mc-btn"
+      data-tutorial="notes-search"
+      [attr.aria-expanded]="searchOpen()"
+      (click)="onToggleSearch()"
+    >
+      <mc-icon name="magnifying-glass" />
+      {{ t('notes.wall.search') }}
+    </button>
+    <button
+      type="button"
+      class="mc-btn"
+      data-tutorial="notes-tags"
+      [attr.aria-expanded]="tagsOpen()"
+      (click)="onToggleTags()"
+    >
+      <mc-icon name="tag" />
+      {{ t('notes.wall.tags') }}
+    </button>
+    <mc-menu-button
+      variant="quiet"
+      icon="dots-three-vertical"
+      data-tutorial="notes-more"
+      [iconOnly]="true"
+      [label]="t('notes.wall.more')"
+      [options]="moreOptions()"
+      (choose)="onMore($event)"
+    />
+  </mc-page-header>
 
-  <mc-folder-breadcrumb
-    [currentPath]="currentFolder()"
-    [allFolders]="allFolders()"
-    (navigate)="onFolderNavigate($event)"
-    (createSubfolder)="onCreateSubfolder()"
-    (manageFolder)="onManageFolder($event)"
-  />
+  @if (searchOpen()) {
+    <mc-text-field
+      #search
+      [label]="t('notes.wall.searchAria')"
+      [placeholder]="t('notes.wall.searchPlaceholder')"
+      [value]="query()"
+      (valueChange)="onQueryChange($event)"
+    />
+  }
+  @if (tagsOpen()) {
+    <div class="tags" role="group" [attr.aria-label]="t('notes.wall.tagsLabel')">
+      @for (tag of availableTags(); track tag.id) {
+        <button
+          type="button"
+          class="tag"
+          [attr.aria-pressed]="activeTagIds().has(tag.id)"
+          (click)="onToggleTag(tag.id)"
+        >
+          <mc-tag-chip [tag]="tag" [plain]="true" />
+        </button>
+      } @empty {
+        <span class="hint">{{ t('notes.wall.noTags') }}</span>
+      }
+    </div>
+  }
+  @if (allFolders().length > 0 || currentFolder()) {
+    <mc-folder-breadcrumb
+      [currentPath]="currentFolder()"
+      [allFolders]="allFolders()"
+      (navigate)="onFolderNavigate($event)"
+      (createSubfolder)="folders.create(currentFolder())"
+      (manageFolder)="folders.manage($event)"
+    />
+  }
 
-  <div
-    class="roll"
-    data-tutorial="notes-wall"
-    [attr.aria-label]="t('notes.wall.tickerLabel')"
-    role="region"
-  >
-    @for (group of groups(); track group.bucket) {
-      <section class="group">
-        <h2 class="group-title">{{ groupLabel(group.bucket) }} · {{ group.items.length }}</h2>
-        <div role="list">
-          @for (note of group.items; track note.id) {
-            <mc-note-slip
+  @if (visible().length > 0) {
+    <div class="columns">
+      <div class="list" data-tutorial="notes-wall">
+        <div role="list" [attr.aria-label]="t('notes.title')">
+          @for (note of shown(); track note.id) {
+            <mc-note-row
               role="listitem"
               [note]="note"
               [compact]="compact()"
+              [selected]="wide() && note.id === currentId()"
               [availableTags]="tags()"
-              [untitledLabel]="untitledLabel()"
+              (pick)="onPick(note.id, note.title)"
               (open)="onOpen(note.id, note.title)"
-              (remove)="onDelete($event)"
+              (remove)="onDelete(note.id, note.title)"
             />
           }
         </div>
-      </section>
-    }
-    @if (hiddenCount() > 0) {
-      <button type="button" class="show-more" (click)="onShowMore()">
-        {{ t('notes.wall.showMore') }} · {{ hiddenCount() }}
-      </button>
-    }
-    @if (visible().length > 0 && hiddenCount() === 0) {
-      <div class="tail" aria-hidden="true">
-        <span class="tail-line">{{ t('notes.wall.tickerEnd') }}</span>
+        @if (hiddenCount() > 0) {
+          <button type="button" class="mc-btn show-more" (click)="onShowMore()">
+            {{ t('notes.wall.showMore') }} · {{ hiddenCount() }}
+          </button>
+        }
       </div>
-    }
-  </div>
-
-  @if (empty()) {
-    <p class="wall-empty">{{ t('notes.empty') }}</p>
-  } @else if (noMatch()) {
-    <p class="wall-empty">{{ t('notes.wall.noMatch') }}</p>
+      @if (wide() && session.active(); as note) {
+        <mc-note-side-pane
+          class="mc-panel"
+          data-tutorial="notes-pane"
+          [note]="note"
+          [status]="session.status()"
+          [availableTags]="tags()"
+          [editable]="session.editable()"
+          (focusin)="session.engage()"
+          (titleChange)="session.setTitle($event)"
+          (bodyChange)="session.setBody($event)"
+          (open)="onOpen(note.id, note.title)"
+        >
+          <mc-note-lock-banner [lock]="session.lock" />
+        </mc-note-side-pane>
+      }
+    </div>
+  } @else if (hasFilter()) {
+    <mc-empty-state icon="magnifying-glass" [title]="t('notes.wall.noMatch')">
+      <button type="button" class="mc-btn" (click)="onClearFilters()">
+        {{ t('notes.wall.filtersClear') }}
+      </button>
+    </mc-empty-state>
+  } @else {
+    <mc-empty-state
+      icon="note"
+      [title]="currentFolder() ? t('notes.emptyFolder') : t('notes.empty')"
+      [text]="t('notes.emptyHint')"
+    />
   }
-</section>
+</div>

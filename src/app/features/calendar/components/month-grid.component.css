@@ -1,0 +1,123 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--mc-border-default);
+  border-radius: 12px;
+  background: var(--mc-bg-surface);
+}
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.weekdays span {
+  overflow: hidden;
+  padding: 7px 10px;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.grid {
+  flex: 1;
+  grid-auto-rows: minmax(118px, 1fr);
+}
+li {
+  display: flex;
+  border-top: 1px solid var(--mc-border-default);
+}
+li:not(:nth-child(7n)) {
+  border-right: 1px solid var(--mc-border-default);
+}
+li.selected {
+  background: var(--mc-bg-selected);
+}
+li.drop {
+  outline: 2px dashed var(--mc-accent-primary);
+  outline-offset: -2px;
+}
+.day {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px;
+  text-align: left;
+}
+.day:hover {
+  background: var(--mc-bg-hover);
+}
+.selected .day:hover {
+  background: none;
+}
+.day:focus-visible {
+  outline-offset: -2px;
+}
+.number {
+  align-self: flex-start;
+  padding: 1px 4px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.out .number {
+  color: var(--mc-fg-dim);
+}
+.number.today {
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: var(--mc-accent-primary);
+  color: var(--mc-accent-fg);
+  font-weight: 700;
+}
+.event {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.event[draggable] {
+  cursor: grab;
+}
+.event.done .title {
+  color: var(--mc-fg-muted);
+  text-decoration: line-through;
+}
+.more {
+  padding-left: 12px;
+  color: var(--mc-fg-muted);
+  font-size: 12px;
+}
+/* why: 50px columns cannot hold a readable title; the dots say there is something and
+   the panel below lists it. */
+@media (max-width: 640px) {
+  .weekdays span {
+    padding: 7px 2px;
+    text-align: center;
+  }
+  .grid {
+    grid-auto-rows: minmax(52px, auto);
+  }
+  .day {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+  }
+  .number {
+    flex: 0 0 auto;
+    margin: 0 8px;
+  }
+  .event .title,
+  .more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}

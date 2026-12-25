@@ -2,152 +2,59 @@
   display: block;
   height: 100%;
 }
-.wall {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-3);
-  padding: var(--mc-space-4);
+/* why: side by side, the list and the note scroll on their own so the add field and
+   the open note never leave the screen. */
+.split {
   height: 100%;
-  overflow-y: auto;
-  max-width: 880px;
-  margin: 0 auto;
-  width: 100%;
 }
-/* why: título + búsqueda en una fila y alta pegada arriba — con 60 notas la cabecera
-   ocupaba 37% de 564px y el campo de alta se perdía al scrollear (audit 2026-12-14). */
-.wall-top {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-2);
-  padding-block: var(--mc-space-3) var(--mc-space-2);
-  background: var(--mc-bg-base);
+.compose {
+  flex: 1 1 280px;
 }
-.wall-head {
+.tags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mc-space-2) var(--mc-space-3);
+  gap: 6px;
 }
-.wall-count {
-  color: var(--mc-fg-muted);
-  font-weight: 400;
-  font-size: var(--mc-font-size-md);
-}
-.density {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-sm);
-  background: var(--mc-bg-elevated);
-  color: var(--mc-fg-primary);
-  cursor: pointer;
-}
-.density:focus-visible,
-.show-more:focus-visible {
-  outline: 2px solid var(--mc-focus-ring);
-  outline-offset: 2px;
-}
-.group-title {
-  margin: var(--mc-space-3) 0 var(--mc-space-1);
-  font-size: var(--mc-font-size-sm);
-  font-weight: 600;
-  color: var(--mc-fg-muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.show-more {
-  margin: var(--mc-space-3) auto;
-  padding: var(--mc-space-2) var(--mc-space-4);
+.tag {
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--mc-border-default);
   border-radius: var(--mc-radius-pill);
-  background: var(--mc-bg-elevated);
-  color: var(--mc-fg-primary);
-  cursor: pointer;
 }
-.wall-title {
+.tag:hover {
+  background: var(--mc-bg-hover);
+}
+.tag[aria-pressed='true'] {
+  border-color: var(--mc-accent-primary);
+  background: var(--mc-bg-selected);
+}
+.hint {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.columns {
   display: flex;
-  align-items: center;
-  gap: var(--mc-space-2);
-  margin: 0;
-  font-size: var(--mc-font-size-xl);
-  color: var(--mc-fg-primary);
+  flex: 1;
+  gap: 24px;
+  min-height: 0;
 }
-.title-icon {
-  color: var(--mc-accent-primary);
-}
-.wall-filters {
-  display: block;
-  flex: 1 1 260px;
+.list {
+  flex: 2 1 320px;
   min-width: 0;
 }
-.roll {
+.show-more {
   display: flex;
-  flex-direction: column;
-  margin-top: -2px;
-  border: 0;
+  margin: 16px auto;
 }
-.tail {
-  display: flex;
-  justify-content: center;
-  padding: var(--mc-space-4) 0 var(--mc-space-2) 0;
-  position: relative;
+.split .list,
+.split mc-note-side-pane {
+  overflow-y: auto;
 }
-.tail::before,
-.tail::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 16px;
-  width: 10px;
-  background-image: radial-gradient(
-    circle at 5px 50%,
-    var(--mc-bg-primary) 2.2px,
-    transparent 2.4px
-  );
-  background-size: 10px 14px;
-  background-repeat: repeat-y;
-  background-color: var(--mc-bg-elevated);
-  border-inline: 1px solid var(--mc-border-default);
+mc-note-side-pane {
+  flex: 3 1 380px;
 }
-.tail::before {
-  left: 0;
-  border-right: 0;
-}
-.tail::after {
-  right: 0;
-  border-left: 0;
-}
-.tail-line {
-  font-size: var(--mc-font-size-xs);
-  color: var(--mc-fg-muted);
-  font-family: var(--mc-font-mono, ui-monospace, 'Courier New', monospace);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.wall-empty {
-  margin: 0;
-  color: var(--mc-fg-muted);
-  text-align: center;
-  padding: var(--mc-space-5);
-  font-family: var(--mc-font-mono, ui-monospace, 'Courier New', monospace);
-}
-@media (max-width: 600px) {
-  .wall {
-    padding: var(--mc-space-3);
+@media (max-width: 640px) {
+  .compose {
+    flex-basis: 100%;
   }
-}
-@media (max-width: 480px) {
-  .wall {
-    padding: var(--mc-space-5);
-  }
-}
-/* why: sticky sticks at the scrollport edge, so any top padding on the scroller leaves a strip
-   where scrolled notes show above the header; the header carries that spacing itself. */
-.wall {
-  padding-top: 0;
 }

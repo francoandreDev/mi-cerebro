@@ -21,7 +21,7 @@ test('create, rename and delete a gallery', async ({ page }) => {
   await titleInput.fill('Galería de prueba e2e');
   await expect(titleInput).toHaveValue('Galería de prueba e2e');
 
-  await page.getByRole('button', { name: '⋯' }).click();
+  await page.getByRole('button', { name: 'Más', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Eliminar galería' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, mover' }).click();
 

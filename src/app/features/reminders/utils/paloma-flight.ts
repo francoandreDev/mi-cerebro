@@ -77,9 +77,18 @@ const onceAnimationEnd = (el: HTMLElement, name: string): Promise<void> =>
     el.addEventListener('animationend', handler);
   });
 
+// why: the icon and not the whole row, or the perched bird would hide the label; on
+//      phones the row lives in a closed sheet, so the bird lands on its tab instead.
+const reminderPerch = (): HTMLElement | undefined =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '.rail-btn.reminders mc-icon, mc-mobile-nav [data-tab="more"] mc-icon',
+    ),
+  ).find((el) => el.getClientRects().length > 0);
+
 export const launchPaloma = (reminder: ReminderSummary): void => {
   if (typeof document === 'undefined') return;
-  const target = document.querySelector<HTMLElement>('.rail-btn.reminders');
+  const target = reminderPerch();
   if (!target) return;
   // why: same reminder firing again while its previous bird still perches
   //      would orphan the perched element; clear it first.

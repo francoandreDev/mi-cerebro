@@ -1,0 +1,111 @@
+<div class="leather-book">
+  <div class="spread">
+    <div class="spine" aria-hidden="true"></div>
+    <button
+      type="button"
+      class="x"
+      data-tutorial="calendar-book-close"
+      (click)="dismiss.emit()"
+      [attr.aria-label]="t('calendar.book.close')"
+    >
+      <mc-icon name="x" />
+    </button>
+
+    <div class="page left">
+      <header class="page-head" data-tutorial="calendar-book-nav">
+        <button
+          type="button"
+          class="page-nav"
+          (click)="prevWeek.emit()"
+          [attr.aria-label]="t('calendar.nav.prev')"
+        >
+          <mc-icon name="caret-left" />
+        </button>
+        <h2>{{ weekHeading() }}</h2>
+        <button
+          type="button"
+          class="page-nav"
+          (click)="nextWeek.emit()"
+          [attr.aria-label]="t('calendar.nav.next')"
+        >
+          <mc-icon name="caret-right" />
+        </button>
+      </header>
+      <ol class="week-list" data-tutorial="calendar-book-days">
+        @for (d of days(); track d.iso) {
+          <li>
+            <button
+              type="button"
+              class="day-row"
+              [class.today]="d.isToday"
+              [class.selected]="d.iso === selected()"
+              [class.weekend]="d.isWeekend"
+              (click)="pick.emit(d.iso)"
+            >
+              <span class="weekday">{{ d.weekday }}</span>
+              <span class="num">{{ d.day }}</span>
+              <span class="pins">
+                @for (kind of d.kinds; track kind) {
+                  <mc-event-dot [event]="{ kind, overdue: false }" />
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ol>
+    </div>
+
+    <div class="page right">
+      <header class="page-head">
+        <h2>{{ dayHeading() }}</h2>
+        <div class="actions" data-tutorial="calendar-book-create">
+          @for (quill of quills; track quill.kind) {
+            <button
+              type="button"
+              class="quill"
+              [attr.aria-label]="t(quill.label)"
+              [title]="t(quill.label)"
+              (click)="create.emit(quill.kind)"
+            >
+              <mc-icon [name]="kindIcon(quill.kind)" />
+            </button>
+          }
+        </div>
+      </header>
+      <ng-content />
+      @if (dayGroups().length === 0) {
+        <p class="empty-page">{{ t('calendar.book.emptyDay') }}</p>
+      } @else {
+        <div class="entries">
+          @for (g of dayGroups(); track g.kind) {
+            @if (g.kind === 'reminder') {
+              <div class="postits">
+                @for (e of g.events; track e.id) {
+                  <button type="button" class="postit" (click)="openEvent.emit(e)">
+                    <mc-icon name="push-pin" class="pin-icon" />
+                    {{ e.title || t('calendar.day.untitled') }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <ul class="manuscript">
+                @for (e of g.events; track e.id) {
+                  <li class="mc-anim-slide-up" [class.done]="e.done">
+                    <button type="button" (click)="openEvent.emit(e)">
+                      @if (g.kind === 'task' && !e.done) {
+                        <span class="entry-icon box" aria-hidden="true"></span>
+                      } @else {
+                        <mc-icon [name]="kindIcon(g.kind)" class="entry-icon" />
+                      }
+                      {{ e.title || t('calendar.day.untitled') }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

@@ -1,6 +1,15 @@
 // why: persistencia de preferencias de la estantería en localStorage —
-//      densidad (normal/compact) y estantes anclados. Estado de UI, no de
+//      modo, densidad (normal/compact) y estantes anclados. Estado de UI, no de
 //      datos: no va al FS ni al índice.
+
+export type ShelfViewMode = 'shelf' | 'list' | 'tree';
+
+export const MODE_KEY = 'mc.books.shelf.mode';
+
+export const loadMode = (): ShelfViewMode => {
+  const v = localStorage.getItem(MODE_KEY);
+  return v === 'list' || v === 'tree' ? v : 'shelf';
+};
 
 export const DENSITY_KEY = 'mc.books.shelf.density';
 

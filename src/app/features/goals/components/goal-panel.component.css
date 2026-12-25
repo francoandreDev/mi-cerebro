@@ -1,0 +1,86 @@
+:host {
+  /* the gold of a finished star, dark enough to read on the light theme */
+  --mc-progress-color: color-mix(
+    in srgb,
+    var(--mc-warning-text) 65%,
+    var(--mc-garden-petal-default)
+  );
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.head mc-menu-button {
+  margin: -6px -10px 0 0;
+}
+.heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.title,
+.rename {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.title {
+  overflow-wrap: anywhere;
+}
+.title.done {
+  color: var(--mc-fg-muted);
+  text-decoration: line-through;
+}
+.rename {
+  width: 100%;
+  padding: 0 8px;
+}
+.status {
+  margin: 0;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.status[data-tone='soon'] {
+  color: var(--mc-warning-text);
+}
+.status[data-tone='overdue'] {
+  color: var(--mc-danger-text);
+}
+.deadline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.deadline input {
+  min-width: 0;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.steps,
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.why p {
+  margin: 0;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.open {
+  flex: none;
+  margin-top: auto;
+}

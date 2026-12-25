@@ -9,12 +9,12 @@
     class="mode"
     [class.on]="active()"
     [attr.aria-pressed]="active()"
-    [attr.aria-label]="t('chalk.toggleAria')"
-    [title]="t('chalk.toggle')"
+    [attr.aria-label]="docked() ? null : t('chalk.toggleAria')"
+    [title]="docked() ? '' : t('chalk.toggle')"
     (click)="toggleActive.emit()"
   >
-    <mc-icon name="note-pencil" />
-    <span>{{ active() ? t('chalk.on') : t('chalk.off') }}</span>
+    <mc-icon [name]="docked() ? 'check' : 'note-pencil'" />
+    <span>{{ docked() ? t('chalk.finish') : active() ? t('chalk.on') : t('chalk.off') }}</span>
   </button>
 
   @if (active()) {

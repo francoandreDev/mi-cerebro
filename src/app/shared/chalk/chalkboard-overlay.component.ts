@@ -1,10 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  effect,
   inject,
   input,
+  model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -39,17 +42,26 @@ export class ChalkboardOverlayComponent {
   readonly entityTitle = input<string>('');
   readonly entityId = input<string>('');
 
+  // why: the switch lives in the page's own menu; the toolbar only shows while drawing.
+  readonly active = model<boolean>(false);
   readonly layersChange = output<readonly ChalkLayer[]>();
 
   private readonly i18n = inject(I18nService);
   private readonly surface = viewChild(ChalkSurfaceComponent);
 
-  protected readonly active = signal<boolean>(false);
   protected readonly tool = signal<ChalkTool>('chalk');
   protected readonly color = signal<ChalkColorId>('white');
   protected readonly size = signal<ChalkSize>('m');
 
   constructor() {
+    // why: the layers panel sits on the surface, which stops taking clicks when the mode
+    //      goes off — left open it would be stuck there.
+    effect(() => {
+      if (this.active()) return;
+      untracked(() => {
+        if (this.layersOpen()) this.onToggleLayers();
+      });
+    });
     registerChalkShortcuts({
       toggleMode: () => this.onToggleActive(),
       pickChalk: () => this.active() && this.tool.set('chalk'),

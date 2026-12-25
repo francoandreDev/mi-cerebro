@@ -1,0 +1,56 @@
+<button
+  #trigger
+  type="button"
+  class="mc-btn mc-btn--primary"
+  data-tutorial="music-add"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  (click)="open.set(!open())"
+>
+  <mc-icon name="plus" />
+  {{ t('music.add') }}
+</button>
+@if (open()) {
+  <div class="panel" role="dialog" [attr.aria-label]="t('music.add')">
+    <label class="mc-btn mc-btn--block" data-tutorial="music-upload">
+      <mc-icon name="upload-simple" />
+      {{ t('music.upload') }}
+      <input
+        type="file"
+        class="mc-visually-hidden"
+        accept="audio/mpeg,.mp3"
+        multiple
+        (change)="onFiles($event)"
+      />
+    </label>
+    <p class="hint">{{ t('music.add.dropHint') }}</p>
+    <h2 class="mc-section-title">{{ t('music.add.youtube') }}</h2>
+    <mc-text-field
+      icon="link-simple"
+      data-tutorial="music-youtube-input"
+      [placeholder]="t('music.youtube.placeholder')"
+      [disabled]="imports.downloading()"
+      [(value)]="url"
+      (submitted)="submitUrl()"
+    />
+    <button
+      type="button"
+      class="mc-btn mc-btn--block"
+      data-tutorial="music-youtube-download"
+      [disabled]="imports.downloading() || url().trim() === ''"
+      (click)="submitUrl()"
+    >
+      @if (imports.youtubeAvailable) {
+        {{ t(imports.downloading() ? 'music.youtube.downloading' : 'music.youtube.download') }}
+      } @else {
+        {{ t('music.youtube.cmd.open') }}
+      }
+    </button>
+    @if (!imports.youtubeAvailable) {
+      <p class="hint">{{ t('music.youtube.unavailableTooltip') }}</p>
+    }
+  </div>
+}
+@if (commandOpen()) {
+  <mc-youtube-command-modal [url]="url()" (closed)="closeCommand()" />
+}

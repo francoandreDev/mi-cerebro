@@ -107,8 +107,8 @@ export class BrowserNativeFs implements NativeFs {
   // why: createWritable({keepExistingData:false}) truncates the destination
   //      immediately, so any failure between createWritable() and close()
   //      leaves an empty file on disk. We instead stage the bytes in a
-  //      sibling `<name>.tmp`, then swap atomically: remove the old dest
-  //      (if any) and move the tmp into place. If anything fails before
+  //      sibling `<name>.tmp`, then move it over the old dest, with
+  //      remove + move only if that is refused. If anything fails before
   //      the swap, dest is untouched; if it fails during cleanup, the
   //      .tmp remains and the next refresh ignores it (suffix mismatch).
   async writeFileAtomic(parent: NativeDirRef, name: string, contents: string): Promise<void> {
@@ -137,11 +137,13 @@ export class BrowserNativeFs implements NativeFs {
       await writable.close();
       staged = true;
       try {
-        await parent.removeEntry(name);
+        // why: move() replaces the old file in one step. Removing it first left a gap in
+        //      which closing the page lost the file and kept only the .tmp.
+        await tmpHandle.move(parent, name);
       } catch {
-        /* may not exist yet */
+        await parent.removeEntry(name);
+        await tmpHandle.move(parent, name);
       }
-      await tmpHandle.move(parent, name);
     } catch (cause) {
       if (!staged) {
         try {

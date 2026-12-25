@@ -1,0 +1,57 @@
+/* Controls shared by the settings sections. */
+.options {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.options p,
+.status {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.check {
+  margin: 0 11px;
+}
+form {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.text {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--mc-border-default);
+  border-radius: var(--mc-radius-md);
+  background: var(--mc-bg-surface);
+  color: var(--mc-fg-primary);
+  font-size: 14px;
+}
+textarea.text {
+  width: 100%;
+  resize: vertical;
+}
+.error {
+  flex: 1 0 100%;
+  color: var(--mc-danger-text);
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .text {
+    font-size: 16px;
+  }
+}

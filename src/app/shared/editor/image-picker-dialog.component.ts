@@ -25,13 +25,24 @@ interface ThumbEntry {
 @Component({
   selector: 'mc-image-picker-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'dismiss.emit()' },
   imports: [IconComponent],
   template: `
     <div class="backdrop" (click)="dismiss.emit()" role="presentation"></div>
-    <div class="dialog" role="dialog" aria-modal="true">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="t('editor.imagePicker.title')"
+    >
       <header>
         <h3>{{ t('editor.imagePicker.title') }}</h3>
-        <button type="button" class="ghost" (click)="dismiss.emit()" aria-label="Cerrar">
+        <button
+          type="button"
+          class="ghost"
+          (click)="dismiss.emit()"
+          [attr.aria-label]="t('common.close')"
+        >
           <mc-icon name="x" />
         </button>
       </header>
@@ -77,6 +88,15 @@ interface ThumbEntry {
     :host {
       position: fixed;
       inset: 0;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--mc-fg-primary);
+      font: var(--mc-font-size-md) / var(--mc-line-base) var(--mc-font-sans);
+      text-indent: 0;
       display: flex;
       align-items: center;
       justify-content: center;

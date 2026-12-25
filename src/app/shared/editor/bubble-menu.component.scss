@@ -1,44 +1,111 @@
+// The host is the top-layer box positioned by [mcFloating]; everything the
+// browser gives a popover by default (centering, border, clipping) is undone.
+:host {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--mc-fg-primary);
+  font: 14px / 1.45 var(--mc-font-sans);
+  text-indent: 0;
+}
+
 .bubble {
-  position: absolute;
-  display: flex;
-  gap: var(--mc-space-1);
+  position: relative;
+  max-width: calc(100vw - 16px);
+}
+
+.bar,
+.panel {
   background: var(--mc-bg-elevated);
   border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-md);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-  padding: var(--mc-space-1);
-  z-index: 30;
-  transform: translate(-50%, -100%);
-  margin-top: -6px;
-  animation: mc-bubble-fade 0.12s ease-out;
+  border-radius: 9px;
+  box-shadow: var(--mc-shadow-md);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
 }
 
 .action {
   display: inline-flex;
   align-items: center;
-  gap: var(--mc-space-1);
-  background: transparent;
-  border: 0;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
   color: var(--mc-fg-primary);
-  cursor: pointer;
-  font-size: var(--mc-font-size-sm);
-  padding: var(--mc-space-1) var(--mc-space-2);
-  border-radius: var(--mc-radius-sm);
-}
+  white-space: nowrap;
 
-.action:hover,
-.action:focus-visible {
-  background: var(--mc-bg-selected);
-  outline: none;
-}
-
-@keyframes mc-bubble-fade {
-  from {
-    opacity: 0;
-    transform: translate(-50%, calc(-100% + 4px));
+  &:hover,
+  &.on {
+    background: var(--mc-bg-selected);
   }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -100%);
+
+  &:focus-visible {
+    outline: 2px solid var(--mc-accent-primary);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}
+
+.more {
+  padding: 0 6px;
+  color: var(--mc-fg-muted);
+  font-size: 20px;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
+
+  &.up {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+
+  &:has(> mc-highlight-swatches:only-child) {
+    min-width: 0;
+    padding: 8px;
+  }
+}
+
+.row {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.swatches {
+  padding: 8px 10px;
+}
+
+kbd {
+  color: var(--mc-fg-muted);
+  font: 12px var(--mc-font-sans);
+}
+
+// why: six labelled buttons plus the overflow must fit a 390px phone in one row.
+@media (max-width: 480px) {
+  .bar {
+    gap: 0;
+  }
+
+  .action:not(.row) {
+    padding: 0 8px;
+  }
+
+  .more {
+    padding: 0 4px;
   }
 }

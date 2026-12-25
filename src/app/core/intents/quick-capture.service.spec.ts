@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErrorService } from '@core/errors/error.service';
+import { NATIVE_FS } from '@core/fs/native-fs';
 
 import type { Note } from '@features/notes/models/note.types';
 import { emptyDoc } from '@features/notes/models/note.types';
@@ -26,7 +27,7 @@ function makeNote(overrides: Partial<Note> = {}): Note {
 describe('QuickCaptureService', () => {
   let notes: { create: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
   let errors: { report: ReturnType<typeof vi.fn> };
-  let router: { navigate: ReturnType<typeof vi.fn> };
+  let router: { navigate: ReturnType<typeof vi.fn>; url: string };
 
   beforeEach(() => {
     notes = {
@@ -34,7 +35,7 @@ describe('QuickCaptureService', () => {
       save: vi.fn(async (note: Note) => note),
     };
     errors = { report: vi.fn() };
-    router = { navigate: vi.fn(async () => true) };
+    router = { navigate: vi.fn(async () => true), url: '/' };
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -42,6 +43,8 @@ describe('QuickCaptureService', () => {
         { provide: NotesService, useValue: notes },
         { provide: ErrorService, useValue: errors },
         { provide: Router, useValue: router },
+        // why: other injected services reach FsService; nothing here touches the disk.
+        { provide: NATIVE_FS, useValue: {} },
       ],
     });
   });

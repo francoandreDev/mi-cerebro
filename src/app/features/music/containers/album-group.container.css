@@ -1,0 +1,181 @@
+:host {
+  display: block;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-radius: var(--mc-radius-md);
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+mc-track-cover {
+  width: 52px;
+  height: 52px;
+}
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.album {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.artist {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.caret {
+  margin-right: 10px;
+  color: var(--mc-fg-muted);
+  opacity: 0;
+  transition: transform 0.15s;
+}
+summary:hover .caret,
+summary:focus-visible .caret,
+details:not([open]) .caret {
+  opacity: 1;
+}
+details:not([open]) .caret {
+  transform: rotate(-90deg);
+}
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--mc-radius-md);
+}
+li:hover,
+li:focus-within {
+  background: var(--mc-bg-hover);
+}
+li.current,
+li.selected {
+  background: var(--mc-bg-selected);
+}
+.play {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: inherit;
+  color: var(--mc-fg-primary);
+  font-size: 14px;
+  text-align: left;
+}
+.play mc-icon {
+  color: var(--mc-fg-muted);
+  font-size: 15px;
+}
+.current .play mc-icon {
+  color: var(--mc-accent-text);
+}
+.play .active,
+.play:hover .rest,
+.play:focus-visible .rest {
+  display: none;
+}
+.play:hover .active,
+.play:focus-visible .active {
+  display: inline-block;
+}
+.title {
+  flex: 1;
+}
+.current .title {
+  font-weight: 600;
+}
+.time {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tools {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+}
+li:hover .tools,
+li:focus-within .tools,
+li.selected .tools {
+  opacity: 1;
+}
+li:hover .time,
+li:focus-within .time,
+li.selected .time {
+  visibility: hidden;
+}
+/* why: the tools take the duration's place; a long title must stop before them. */
+li:hover .time,
+li:focus-within .time,
+li.selected .time {
+  min-width: 62px;
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  border-radius: 6px;
+  color: var(--mc-fg-muted);
+  font-size: 16px;
+}
+.tools button:hover {
+  color: var(--mc-fg-primary);
+}
+.box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--mc-fg-muted);
+  border-radius: 4px;
+  font-size: 12px;
+}
+[aria-checked='true'] .box {
+  border-color: var(--mc-accent-primary);
+  background: var(--mc-accent-primary);
+  color: var(--mc-accent-fg);
+}
+/* why: without hover the checkbox stays put; deleting goes through the selection bar. */
+@media (hover: none) {
+  .tools {
+    position: static;
+    opacity: 1;
+  }
+  .delete {
+    display: none !important;
+  }
+  li .play .time {
+    min-width: 0;
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    transition: none;
+  }
+}

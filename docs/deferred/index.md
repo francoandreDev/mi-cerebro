@@ -13,6 +13,7 @@ Este índice es sólo un mapa de temas — no lista ítems individuales. Para es
 
 ---
 
+- [`rediseno-2026-12.md`](./rediseno-2026-12.md) — pendientes del rediseño de diciembre 2026.
 - [`responsive.md`](./responsive.md) — pantallas mobile pendientes de verificación/rediseño.
 - [`ux-audit-2026-12.md`](./ux-audit-2026-12.md) — pendientes de la auditoría de usabilidad de diciembre 2026.
 - [`versionado.md`](./versionado.md) — versionado, variantes, historial, merges. **Sección más extensa/compleja — atacar al final.**

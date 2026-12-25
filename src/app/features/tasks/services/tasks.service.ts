@@ -23,6 +23,7 @@ import { enteredHoyAtMigrationStep } from './entered-hoy-at.migration';
 import { taskReminderConfigMigrationStep } from './task-reminder-config.migration';
 import type { SearchDoc } from '@core/search/search.types';
 import { extractPlainText } from '@core/search/tiptap-text';
+import { SettingsService } from '@core/settings/settings.service';
 import { TagsService } from '@core/tags/tags.service';
 import { toSlug, withSuffix } from '@shared/utils/slug';
 
@@ -50,6 +51,7 @@ export class TasksService {
   private readonly search = inject(SearchIndexService);
   private readonly tags = inject(TagsService);
   private readonly errors = inject(ErrorService);
+  private readonly settings = inject(SettingsService);
 
   private readonly idToPath = new Map<string, string>();
   private readonly summariesSignal = signal<readonly TaskSummary[]>([]);
@@ -185,7 +187,7 @@ export class TasksService {
 
   async transplant(id: string, bucket: Bucket, now: Date = new Date()): Promise<Task> {
     const task = await this.read(id);
-    const dueDates = sortDueDates(bucketToDueDate(bucket, now));
+    const dueDates = sortDueDates(bucketToDueDate(bucket, now, this.settings.timezone()));
     const wasInHoy = task.enteredHoyAt !== undefined;
     const goesToHoy = bucket === 'today';
     const enteredHoyAt = goesToHoy ? (wasInHoy ? task.enteredHoyAt : now.toISOString()) : undefined;

@@ -30,6 +30,8 @@ Cada archivo persistido lleva un campo `schemaVersion` (regla §4.15). `core/mig
 
 `core/autosave/autosave.service.ts` guarda borradores incrementales del contenido en edición en IndexedDB (no en disco) mientras el usuario escribe, para no depender de la latencia de escritura en el file system real ni perder trabajo ante un cierre inesperado de pestaña o crash del navegador. Al reabrir una entidad con un draft más nuevo que el último guardado en disco, la app ofrece recuperarlo. Fallas de escritura o lectura del draft se mapean a `MCB-AUT-001`/`MCB-AUT-002`.
 
+Cerrar o recargar con algo sin escribir muestra el aviso del navegador: ese tiempo alcanza para que el guardado llegue al disco (antes se perdían los últimos 2,5 s). La escritura atómica reemplaza el archivo en un solo paso con `move()`; un `.tmp` que quede de una escritura cortada no entra al historial.
+
 ## Concurrencia entre pestañas
 
 Una entidad solo puede editarse en una pestaña a la vez (regla §4.16). El mecanismo es genérico y vive en `core/locks/`:

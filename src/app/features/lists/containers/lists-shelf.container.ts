@@ -1,89 +1,157 @@
-import type { ElementRef } from '@angular/core';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
+  type ElementRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AutosaveService } from '@core/autosave/autosave.service';
+import { AppError } from '@core/errors/app-error';
+import { ERROR_CODES } from '@core/errors/error.codes';
 import { ErrorService } from '@core/errors/error.service';
 import { withReauthIfNeeded } from '@core/errors/with-reauth';
-import { handleCreateFolder, openFolderActionDialog } from '@core/folders/folder-crud';
-import { FoldersService } from '@core/folders/folders.service';
+import { FolderActionsController } from '@core/folders/folder-actions.controller';
 import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
+import { LockService } from '@core/locks/lock.service';
 import { entitySlugSegment } from '@core/routing/entity-slug';
 import { TagsService } from '@core/tags/tags.service';
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
 import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
-import { FolderActionDialogController } from '@shared/folder-action-dialog/folder-action-dialog.controller';
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
-import { IconComponent } from '@shared/icon/icon.component';
+import { MenuButtonComponent, type MenuOption } from '@shared/menu-button/menu-button.component';
+import { TextFieldComponent } from '@shared/ui/text-field.component';
 import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
 import { ChalkEntryComponent } from '../components/chalk-entry.component';
-import { ChalkNewEntryComponent } from '../components/chalk-new-entry.component';
-import { ChalkRailComponent } from '../components/chalk-rail.component';
-import type { ChalkAxis, RailGroup } from '../components/chalk-rail.component';
-import type { ListSummary } from '../models/list.types';
+import { ChalkRailComponent, type RailGroup } from '../components/chalk-rail.component';
+import { LIST_KIND, type ListSummary } from '../models/list.types';
+import { appendListItem } from '../services/append-list-item';
+import {
+  ALPHABET,
+  alphaSections,
+  matchesQuery,
+  recentFirst,
+  tagSections,
+  type ListOrder,
+  type ListSection,
+} from '../services/list-sections';
 import { ListsService } from '../services/lists.service';
 import { registerListsFoldersTutorial } from './lists-folders.tutorial';
 import { registerListsShelfTutorial } from './lists-shelf.tutorial';
 
-interface Section {
-  readonly key: string;
-  readonly label: string;
-  readonly color?: string | undefined;
-  readonly lists: readonly ListSummary[];
-}
-
-const ALPHA = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
-const UNTAGGED_KEY = '__untagged__';
-const HASH_KEY = '#';
-
-const stripDiacritics = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
-
-const firstLetter = (title: string): string => {
-  const trimmed = title.trim();
-  if (!trimmed) return HASH_KEY;
-  const c = trimmed.charAt(0).toUpperCase();
-  if (c === 'Ñ') return 'Ñ';
-  const ascii = stripDiacritics(c);
-  return /^[A-Z]$/.test(ascii) ? ascii : HASH_KEY;
-};
+// Past this many lists, looking for one by date stops working and the A–Z rail returns.
+const RAIL_FROM = 20;
 
 @Component({
   selector: 'mc-lists-shelf',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ConfirmDialogComponent,
-    IconComponent,
     ChalkEntryComponent,
-    ChalkNewEntryComponent,
     ChalkRailComponent,
-    FolderBreadcrumbComponent,
+    ConfirmDialogComponent,
     FolderActionDialogComponent,
+    FolderBreadcrumbComponent,
+    MenuButtonComponent,
+    TextFieldComponent,
   ],
   templateUrl: './lists-shelf.container.html',
   styleUrl: './lists-shelf.container.css',
 })
 export class ListsShelfContainer {
   private readonly listsService = inject(ListsService);
-  private readonly tagsService = inject(TagsService);
   private readonly autosave = inject(AutosaveService);
+  private readonly locks = inject(LockService);
   private readonly workspace = inject(WorkspaceService);
-  private readonly foldersService = inject(FoldersService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly errors = inject(ErrorService);
   private readonly i18n = inject(I18nService);
+  private readonly flow = viewChild<ElementRef<HTMLElement>>('flow');
+  private lastAdd: Promise<void> = Promise.resolve();
+
+  protected readonly tags = inject(TagsService).tags;
+  protected readonly confirm = new ConfirmController();
+  protected readonly folders = new FolderActionsController(LIST_KIND);
+  protected readonly allFolders = this.listsService.folders;
+  protected readonly draft = signal('');
+  protected readonly query = signal('');
+  protected readonly activeKey = signal<string | null>(null);
+  private readonly creating = signal(false);
+  private readonly chosenOrder = signal<ListOrder | null>(null);
+
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  protected readonly currentFolder = computed(() => this.params().get('folder') ?? '');
+  protected readonly inCurrentFolder = computed(() =>
+    this.listsService.summaries().filter((s) => s.folder === this.currentFolder()),
+  );
+  protected readonly visible = computed(() =>
+    this.inCurrentFolder().filter((s) => matchesQuery(s, this.query())),
+  );
+  private readonly many = computed(() => this.inCurrentFolder().length > RAIL_FROM);
+  protected readonly order = computed<ListOrder>(
+    () => this.chosenOrder() ?? (this.many() ? 'alpha' : 'recent'),
+  );
+  protected readonly showRail = computed(
+    () => this.many() && this.order() !== 'recent' && this.visible().length > 0,
+  );
+  // why: adding an item updates its list's date. Re-sorting right then would move the
+  //      column (and the open field) away from under the person's hands, so the order is
+  //      the one from when they arrived; only new lists come in, on top.
+  private readonly recentIds = linkedSignal<readonly ListSummary[], readonly string[]>({
+    source: this.listsService.summaries,
+    computation: (lists, previous) => {
+      const known = new Set(previous?.value);
+      const present = new Set(lists.map((l) => l.id));
+      return [
+        ...recentFirst(lists.filter((l) => !known.has(l.id))).map((l) => l.id),
+        ...(previous?.value.filter((id) => present.has(id)) ?? []),
+      ];
+    },
+  });
+  private readonly byLetter = computed(() => alphaSections(this.visible()));
+  protected readonly sections = computed<readonly ListSection[]>(() => {
+    const lists = this.visible();
+    if (this.order() === 'tag') {
+      return tagSections(lists, this.tags(), this.t('lists.board.untagged'));
+    }
+    if (this.order() === 'alpha') {
+      return [{ key: 'alpha', label: '', lists: this.byLetter().flatMap((s) => s.lists) }];
+    }
+    const position = new Map(this.recentIds().map((id, i) => [id, i]));
+    const rank = (l: ListSummary): number => position.get(l.id) ?? 0;
+    return [{ key: 'recent', label: '', lists: [...lists].sort((a, b) => rank(a) - rank(b)) }];
+  });
+  // First list of each letter: where the A–Z rail jumps to.
+  protected readonly letterOf = computed<ReadonlyMap<string, string>>(
+    () =>
+      new Map(
+        this.order() === 'alpha'
+          ? this.byLetter().flatMap((s) => s.lists.slice(0, 1).map((l) => [l.id, s.key] as const))
+          : [],
+      ),
+  );
+  protected readonly railGroups = computed<readonly RailGroup[]>(() => {
+    if (this.order() === 'tag') return this.sections();
+    const have = new Set(this.byLetter().map((s) => s.key));
+    return ALPHABET.map((key) => ({ key, label: key, empty: !have.has(key) }));
+  });
+  protected readonly moreOptions = computed<readonly MenuOption[]>(() => [
+    { key: 'recent', label: this.t('lists.board.orderRecent'), checked: this.order() === 'recent' },
+    { key: 'alpha', label: this.t('lists.board.orderAlpha'), checked: this.order() === 'alpha' },
+    { key: 'tag', label: this.t('lists.board.orderTag'), checked: this.order() === 'tag' },
+    { key: 'folder', label: this.t('lists.board.newFolder'), icon: 'folder-plus', separator: true },
+  ]);
 
   constructor() {
     registerListsShelfTutorial();
@@ -91,150 +159,38 @@ export class ListsShelfContainer {
     registerListsFoldersTutorial();
   }
 
-  protected readonly tags = this.tagsService.tags;
-  protected readonly summaries = this.listsService.summaries;
-  protected readonly query = signal<string>('');
-  protected readonly axis = signal<ChalkAxis>('alpha');
-  protected readonly activeKey = signal<string | null>(null);
-  protected readonly creating = signal<boolean>(false);
-  protected readonly confirm = new ConfirmController();
-  protected readonly folderActionDialog = new FolderActionDialogController();
-
-  protected readonly flowRef = viewChild<ElementRef<HTMLElement>>('flow');
-
-  private readonly params = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
-  protected readonly currentFolder = computed(() => this.params().get('folder') ?? '');
-  protected readonly allFolders = this.listsService.folders;
-
-  private readonly inCurrentFolder = computed<readonly ListSummary[]>(() =>
-    this.summaries().filter((s) => s.folder === this.currentFolder()),
-  );
-
-  protected readonly untitledLabel = computed(() => this.t('lists.untitledTitle'));
-
-  protected readonly sections = computed<readonly Section[]>(() => {
-    return this.axis() === 'alpha' ? this.alphaSections() : this.tagSections();
-  });
-
-  private readonly alphaSections = computed<readonly Section[]>(() => {
-    const buckets = new Map<string, ListSummary[]>();
-    for (const s of this.inCurrentFolder()) {
-      const k = firstLetter(s.title);
-      const arr = buckets.get(k) ?? [];
-      arr.push(s);
-      buckets.set(k, arr);
-    }
-    const keys = [...ALPHA, HASH_KEY].filter((k) => buckets.has(k));
-    return keys.map((k) => ({
-      key: k,
-      label: k,
-      lists: (buckets.get(k) ?? []).slice().sort(byTitle),
-    }));
-  });
-
-  private readonly tagSections = computed<readonly Section[]>(() => {
-    const byTag = new Map<string, ListSummary[]>();
-    const untagged: ListSummary[] = [];
-    for (const s of this.inCurrentFolder()) {
-      if (s.tags.length === 0) {
-        untagged.push(s);
-        continue;
-      }
-      for (const id of s.tags) {
-        const arr = byTag.get(id) ?? [];
-        arr.push(s);
-        byTag.set(id, arr);
-      }
-    }
-    const out: Section[] = [];
-    for (const t of this.tags()) {
-      const arr = byTag.get(t.id);
-      if (!arr || arr.length === 0) continue;
-      out.push({ key: t.id, label: t.label, color: t.color, lists: arr.slice().sort(byTitle) });
-    }
-    if (untagged.length) {
-      out.push({
-        key: UNTAGGED_KEY,
-        label: this.t('lists.board.untagged'),
-        lists: untagged.slice().sort(byTitle),
-      });
-    }
-    return out;
-  });
-
-  protected readonly railGroups = computed<readonly RailGroup[]>(() => {
-    if (this.axis() === 'tag') {
-      return this.sections().map((s) => ({ key: s.key, label: s.label, color: s.color }));
-    }
-    const have = new Set(this.sections().map((s) => s.key));
-    return [...ALPHA, HASH_KEY].map((k) => ({
-      key: k,
-      label: k,
-      empty: !have.has(k),
-    }));
-  });
-
-  protected readonly empty = computed(
-    () => this.inCurrentFolder().length === 0 && this.query().trim() === '',
-  );
-  protected readonly hasQuery = computed(() => this.query().trim() !== '');
-  protected readonly anyMatch = computed(() => {
-    const q = stripDiacritics(this.query().trim().toLowerCase());
-    if (!q) return true;
-    return this.inCurrentFolder().some((l) => {
-      const hay = stripDiacritics(`${l.title} ${l.previewItems.join(' ')}`.toLowerCase());
-      return hay.includes(q);
-    });
-  });
-
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
+  }
+
+  protected onMore(key: string): void {
+    if (key === 'folder') this.folders.create(this.currentFolder());
+    else this.setOrder(key as ListOrder);
+  }
+
+  protected setOrder(order: ListOrder): void {
+    this.chosenOrder.set(order);
+    this.flow()?.nativeElement.scrollTo({ top: 0 });
+    this.activeKey.set(null);
   }
 
   protected onOpen(id: string, title: string): void {
     void this.router.navigate(['/lists', entitySlugSegment(title, id)]);
   }
 
-  protected onQueryInput(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    if (target) this.query.set(target.value);
-  }
-
-  protected onClearQuery(): void {
-    this.query.set('');
-  }
-
-  protected onAxisChange(next: ChalkAxis): void {
-    this.axis.set(next);
-    this.activeKey.set(null);
-  }
-
   protected onJump(key: string): void {
-    const root = this.flowRef()?.nativeElement;
-    const target = root?.querySelector<HTMLElement>(`[data-section-key="${cssEscape(key)}"]`);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      this.activeKey.set(key);
-    }
+    const target = this.anchors().find((h) => h.dataset['sectionKey'] === key);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.querySelector<HTMLElement>('.open')?.focus({ preventScroll: true });
+    this.activeKey.set(key);
   }
 
-  protected onScroll(event: Event): void {
-    const root = event.target as HTMLElement;
-    const headers = root.querySelectorAll<HTMLElement>('[data-section-key]');
-    let bestKey: string | null = null;
-    let bestDist = Number.POSITIVE_INFINITY;
-    const topRef = root.getBoundingClientRect().top + 24;
-    for (const h of headers) {
-      const top = h.getBoundingClientRect().top;
-      const dist = Math.abs(top - topRef);
-      if (top - topRef <= 0 && dist < bestDist) {
-        bestDist = dist;
-        bestKey = h.dataset['sectionKey'] ?? null;
-      }
-    }
-    if (bestKey && bestKey !== this.activeKey()) this.activeKey.set(bestKey);
+  protected onScroll(): void {
+    const top = (this.flow()?.nativeElement.getBoundingClientRect().top ?? 0) + 24;
+    const passed = this.anchors().filter((h) => h.getBoundingClientRect().top <= top);
+    const key = passed.at(-1)?.dataset['sectionKey'];
+    if (key) this.activeKey.set(key);
   }
 
   protected async onCreate(title: string): Promise<void> {
@@ -242,18 +198,23 @@ export class ListsShelfContainer {
     this.creating.set(true);
     try {
       await this.workspace.ensureWritable();
-      const list = await this.listsService.create(title, this.currentFolder());
-      await this.router.navigate(['/lists', entitySlugSegment(list.title, list.id)]);
+      const list = await this.listsService.create(title.trim(), this.currentFolder());
+      this.draft.set('');
+      this.onOpen(list.id, list.title);
     } catch (e) {
-      this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
+      this.report(e);
     } finally {
       this.creating.set(false);
     }
   }
 
-  protected onDelete(id: string): void {
-    const summary = this.summaries().find((s) => s.id === id);
-    const label = summary?.title || this.untitledLabel();
+  // why: queued, so typing two items quickly can't make the second overwrite the first.
+  protected onAddItem(id: string, text: string): void {
+    this.lastAdd = this.lastAdd.then(() => this.addItem(id, text));
+  }
+
+  protected onDelete(id: string, title: string): void {
+    const label = title || this.t('lists.untitledTitle');
     this.confirm.ask(
       {
         title: this.t('lists.confirm.delete.title'),
@@ -281,29 +242,29 @@ export class ListsShelfContainer {
     });
   }
 
-  protected onCreateSubfolder(): void {
-    handleCreateFolder(
-      'list',
-      this.foldersService,
-      this.i18n,
-      this.folderActionDialog,
-      (e) => this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize())),
-      this.currentFolder(),
-    );
+  private async addItem(id: string, text: string): Promise<void> {
+    try {
+      await this.workspace.ensureWritable();
+      await this.autosave.flush(id);
+      const lock = await this.locks.acquire(LIST_KIND, id);
+      if (!lock.granted) throw new AppError(ERROR_CODES.AUT_005, { severity: 'warning' });
+      try {
+        const list = await this.listsService.read(id);
+        await this.listsService.save({ ...list, body: appendListItem(list.body, text) });
+      } finally {
+        this.locks.release(LIST_KIND, id);
+      }
+    } catch (e) {
+      this.report(e, () => this.onAddItem(id, text));
+    }
   }
 
-  protected onManageFolder(path: string): void {
-    openFolderActionDialog(
-      `list:${path}`,
-      this.foldersService,
-      this.i18n,
-      this.folderActionDialog,
-      (e) => this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize())),
-    );
+  private anchors(): readonly HTMLElement[] {
+    const flow = this.flow()?.nativeElement;
+    return flow ? [...flow.querySelectorAll<HTMLElement>('[data-section-key]')] : [];
+  }
+
+  private report(e: unknown, retry?: () => void): void {
+    this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize(), retry));
   }
 }
-
-const byTitle = (a: ListSummary, b: ListSummary): number =>
-  stripDiacritics(a.title.toLowerCase()).localeCompare(stripDiacritics(b.title.toLowerCase()));
-
-const cssEscape = (s: string): string => s.replace(/["\\]/g, '\\$&');

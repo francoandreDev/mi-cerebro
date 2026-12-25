@@ -1,0 +1,138 @@
+<div class="intro">
+  <h2>{{ i18n.t('backup.github.title') }}</h2>
+  <p>{{ i18n.t('backup.github.text') }}</p>
+</div>
+
+<ol class="steps" data-tutorial="sync-setup">
+  @for (item of steps; track item.n) {
+    <li
+      class="mc-panel"
+      [class.active]="step() === item.n"
+      [attr.aria-current]="step() === item.n ? 'step' : null"
+    >
+      <span class="number" aria-hidden="true">{{ item.n }}</span>
+      <div class="body">
+        <div class="head">
+          <div class="texts">
+            <h3>{{ i18n.t(item.title) }}</h3>
+            <p class="muted">
+              @if (item.n === 1 && step() > 1) {
+                {{ url() }}
+              } @else if (item.n === 2 && step() > 2) {
+                {{ i18n.t('backup.github.step2.done') }}
+              } @else {
+                {{ i18n.t(item.text) }}
+              }
+            </p>
+          </div>
+          @if (step() > item.n) {
+            <button
+              type="button"
+              class="mc-btn mc-btn--quiet"
+              [attr.aria-label]="i18n.t('backup.github.editStep', { step: i18n.t(item.title) })"
+              [disabled]="busy()"
+              (click)="goTo(item.n)"
+            >
+              {{ i18n.t('backup.github.edit') }}
+            </button>
+          }
+        </div>
+
+        @if (step() === item.n) {
+          @switch (item.n) {
+            @case (1) {
+              <div class="controls">
+                <mc-text-field
+                  class="grow"
+                  icon="git-branch"
+                  placeholder="https://github.com/usuario/repositorio"
+                  [label]="i18n.t('backup.github.url')"
+                  [(value)]="url"
+                  (valueChange)="error.set(null)"
+                  (submitted)="acceptUrl()"
+                />
+                <button type="button" class="mc-btn mc-btn--primary" (click)="acceptUrl()">
+                  {{ i18n.t('backup.github.continue') }}
+                </button>
+              </div>
+            }
+            @case (2) {
+              <form
+                class="controls"
+                (submit)="$event.preventDefault(); acceptToken(tokenInput.value)"
+              >
+                <input
+                  #tokenInput
+                  class="token grow"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [placeholder]="i18n.t('backup.github.token')"
+                  [attr.aria-label]="i18n.t('backup.github.token')"
+                  (input)="error.set(null)"
+                />
+                <button type="submit" class="mc-btn mc-btn--primary">
+                  {{ i18n.t('backup.github.continue') }}
+                </button>
+              </form>
+              <p class="muted">{{ i18n.t('backup.github.token.hint') }}</p>
+              <details [open]="!!currentProxy()">
+                <summary>{{ i18n.t('backup.github.proxy') }}</summary>
+                <p class="muted">{{ i18n.t('backup.github.proxy.hint') }}</p>
+                <mc-text-field
+                  icon="arrows-clockwise"
+                  placeholder="https://tu-proxy.workers.dev"
+                  [label]="i18n.t('backup.github.proxy.label')"
+                  [(value)]="proxy"
+                  (valueChange)="error.set(null)"
+                />
+              </details>
+            }
+            @case (3) {
+              <ul class="review">
+                <li>
+                  {{
+                    i18n.t(
+                      variantNames().length === 1
+                        ? 'backup.github.review.variant'
+                        : 'backup.github.review.variants',
+                      { names: names() }
+                    )
+                  }}
+                </li>
+                <li>{{ i18n.t('backup.github.review.content') }}</li>
+                <li>{{ i18n.t('backup.github.review.excluded') }}</li>
+              </ul>
+              <div class="controls">
+                <button
+                  type="button"
+                  class="mc-btn mc-btn--primary"
+                  [disabled]="busy()"
+                  (click)="upload.emit(config())"
+                >
+                  {{ i18n.t(busy() ? 'backup.github.uploading' : 'backup.github.upload') }}
+                </button>
+                <button
+                  type="button"
+                  class="mc-btn mc-btn--quiet"
+                  [disabled]="busy()"
+                  (click)="saveOnly.emit(config())"
+                >
+                  {{ i18n.t('backup.github.saveOnly') }}
+                </button>
+              </div>
+            }
+          }
+          @if (error(); as key) {
+            <p class="error" role="alert">{{ i18n.t(key) }}</p>
+          }
+        }
+      </div>
+    </li>
+  }
+</ol>
+@if (canCancel()) {
+  <button type="button" class="mc-btn cancel" [disabled]="busy()" (click)="cancelled.emit()">
+    {{ i18n.t('backup.github.cancelChange') }}
+  </button>
+}

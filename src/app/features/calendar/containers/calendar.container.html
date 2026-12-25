@@ -1,168 +1,116 @@
-<section class="page">
-  <h1 class="page-title">
-    <mc-icon name="calendar-blank" aria-hidden="true" />
-    {{ t('calendar.title') }}
-  </h1>
-  <mc-calendar-toolbar
-    data-tutorial="calendar-toolbar"
-    [allEvents]="allEvents()"
-    [selectedDay]="cursor().day"
-    (pickResult)="onSearchPick($event)"
-    (pickDay)="onPickDayFromToolbar($event)"
-    (pickToday)="onToday()"
-  />
+<ng-template #createForm>
+  @if (creating(); as kind) {
+    <mc-day-create-form
+      [day]="selectedDay()"
+      [initialKind]="kind"
+      [busy]="saving()"
+      (create)="create($event)"
+      (dismiss)="creating.set(null)"
+    />
+  }
+</ng-template>
 
-  <header class="head">
-    <div class="nav">
-      <button
-        type="button"
-        class="ghost"
-        (click)="onPrev()"
-        [attr.aria-label]="t('calendar.nav.prev')"
-      >
-        <mc-icon name="caret-left" />
-      </button>
-      @if (view() === 'month') {
-        <label class="period-pick">
-          <span class="sr">{{ t('calendar.period.month') }}</span>
-          <select #ms (change)="onMonthSelect(+ms.value)">
-            @for (m of monthOptions; track m.value) {
-              <option [value]="m.value" [selected]="m.value === cursor().month">
-                {{ m.label }}
-              </option>
-            }
-          </select>
-        </label>
-      }
-      <label class="period-pick">
-        <span class="sr">{{ t('calendar.period.year') }}</span>
-        <select #ys (change)="onYearSelect(+ys.value)">
-          @for (y of yearOptions(); track y) {
-            <option [value]="y" [selected]="y === cursor().year">{{ y }}</option>
-          }
-        </select>
-      </label>
-      <button
-        type="button"
-        class="ghost"
-        (click)="onNext()"
-        [attr.aria-label]="t('calendar.nav.next')"
-      >
-        <mc-icon name="caret-right" />
-      </button>
-    </div>
-    <div class="views" data-tutorial="calendar-views">
-      <button
-        type="button"
-        class="chip"
-        [class.active]="view() === 'month'"
-        (click)="setView('month')"
-      >
-        <mc-icon name="grid-four" />
-        {{ t('calendar.view.month') }}
-      </button>
-      <button
-        type="button"
-        class="chip"
-        [class.active]="view() === 'year'"
-        (click)="setView('year')"
-      >
-        <mc-icon name="squares-four" />
-        {{ t('calendar.view.year') }}
-      </button>
-      <button
-        type="button"
-        class="chip"
-        data-tutorial="calendar-view-week"
-        [class.active]="view() === 'week'"
-        (click)="setView('week')"
-      >
-        <mc-icon name="books" />
-        {{ t('calendar.view.week') }}
-      </button>
-    </div>
-  </header>
+<div class="mc-page">
+  <mc-page-header [title]="heading()">
+    <span class="break"></span>
+    <button type="button" class="mc-btn" (click)="step(-1)">
+      {{ i18n.t('calendar.nav.prev') }}
+    </button>
+    <button type="button" class="mc-btn" (click)="goToToday()">
+      {{ i18n.t('calendar.nav.today') }}
+    </button>
+    <button type="button" class="mc-btn" (click)="step(1)">
+      {{ i18n.t('calendar.nav.next') }}
+    </button>
+    <span class="spacer"></span>
+    <span class="break"></span>
+    <mc-segmented
+      data-tutorial="calendar-views"
+      [label]="i18n.t('today.calendar.view')"
+      [options]="views"
+      [value]="view()"
+      (valueChange)="setView($event)"
+    />
+    <button
+      type="button"
+      class="mc-btn"
+      data-tutorial="calendar-filter"
+      [class.on]="filtersOpen() || activeFilters() > 0"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      {{
+        activeFilters() > 0
+          ? i18n.t('today.calendar.filterActive', { n: activeFilters() })
+          : i18n.t('today.calendar.filter')
+      }}
+    </button>
+  </mc-page-header>
 
-  <div class="wall">
-    <div class="grid-col">
-      @if (view() === 'month') {
-        <mc-calendar-light-table
+  @if (filtersOpen()) {
+    <mc-calendar-filters
+      [filters]="filters()"
+      [tags]="tags()"
+      [active]="activeFilters() > 0"
+      [matches]="visible()"
+      (filtersChange)="filters.set($event)"
+      (cleared)="clearFilters()"
+      (pickDay)="jumpTo($event)"
+    />
+  }
+
+  @switch (view()) {
+    @case ('month') {
+      <div class="body">
+        <mc-calendar-month-grid
+          class="grid"
           data-tutorial="calendar-table"
           [year]="cursor().year"
           [month]="cursor().month"
-          [selected]="cursor().day"
-          [events]="monthEvents()"
-          [kindFilter]="kindFilter()"
-          (pick)="onPickDay($event)"
-          (toggleKind)="onToggleKind($event)"
-          (taskRescheduled)="onTaskRescheduled($event)"
+          [today]="today()"
+          [selected]="selectedDay()"
+          [eventsByDay]="eventsByDay()"
+          (pick)="pickDay($event)"
+          (taskRescheduled)="reschedule($event)"
         />
-      } @else if (view() === 'week') {
-        <mc-calendar-leather-book
-          data-tutorial="calendar-book"
-          [weekStart]="weekStart()"
-          [selected]="cursor().day"
-          [events]="weekEvents()"
-          (pick)="onPickBookDay($event)"
-          (prevWeek)="onPrevWeek()"
-          (nextWeek)="onNextWeek()"
-          (dismiss)="onCloseBook()"
-          (openEvent)="onOpenEvent($event)"
-          (createTask)="onCreateTask()"
-          (createGoal)="onCreateGoal()"
-          (createReminder)="onCreateReminder()"
-          (createNote)="onCreateNote()"
-        />
-      } @else {
-        <mc-calendar-year-grid
-          [year]="cursor().year"
-          [events]="yearEvents()"
-          (pick)="onPickYearMonth($event)"
-          (openMonth)="onOpenMonth($event)"
-        />
-      }
-    </div>
-
-    <aside class="cards-col" data-tutorial="calendar-wallboard" aria-label="Wallboard">
-      @if (tags().length > 0) {
-        <mc-calendar-tag-filter
-          [tags]="tags()"
-          [selected]="tagFilter()"
-          (toggleTag)="onToggleTag($event)"
-          (clearTags)="onClearTags()"
-        />
-      }
-      @for (group of wallGroups(); track group.kind) {
-        <mc-calendar-kind-card
-          [kind]="group.kind"
-          [events]="group.events"
-          [active]="kindFilter().has(group.kind)"
-          (toggleActive)="onToggleKind(group.kind)"
-          (openEvent)="onOpenEvent($event)"
-          (create)="onCreateForKind(group.kind)"
-        />
-      } @empty {
-        <div class="wallboard-empty">
-          <p>{{ t('calendar.wallboard.empty') }}</p>
-          <button type="button" class="clear mc-hover-wiggle" (click)="onResetWallFilters()">
-            <mc-icon name="x" />
-            <span>{{ t('calendar.wallboard.clearFilter') }}</span>
-          </button>
-        </div>
-      }
-    </aside>
-  </div>
-
-  @if (modalOpen() && cursor().day; as day) {
-    <mc-calendar-day-modal
-      [date]="day"
-      [events]="dayEvents()"
-      (dismiss)="onCloseDay()"
-      (openEvent)="onOpenEvent($event)"
-      (createTask)="onCreateTask()"
-      (createGoal)="onCreateGoal()"
-      (createReminder)="onCreateReminder()"
-      (openBook)="onOpenBook($event)"
-    />
+        <mc-calendar-day-panel
+          class="panel"
+          [day]="selectedDay()"
+          [events]="dayEvents()"
+          [adding]="creating() !== null"
+          (open)="openEvent($event)"
+          (doneChange)="setDone($event.event, $event.done)"
+          (add)="creating.set('task')"
+          (openWeek)="setView('week')"
+        >
+          <ng-container [ngTemplateOutlet]="createForm" />
+        </mc-calendar-day-panel>
+      </div>
+    }
+    @case ('week') {
+      <mc-calendar-leather-book
+        [weekStart]="weekStart()"
+        [selected]="selectedDay()"
+        [events]="visible()"
+        (pick)="jumpTo($event)"
+        (prevWeek)="step(-1)"
+        (nextWeek)="step(1)"
+        (dismiss)="setView('month')"
+        (openEvent)="openEvent($event)"
+        (create)="creating.set($event)"
+      >
+        <ng-container [ngTemplateOutlet]="createForm" />
+      </mc-calendar-leather-book>
+    }
+    @default {
+      <mc-calendar-year-grid
+        data-tutorial="calendar-table"
+        [year]="cursor().year"
+        [today]="today()"
+        [events]="visible()"
+        (pick)="jumpTo($event)"
+        (openMonth)="openMonth($event)"
+      />
+    }
   }
-</section>
+</div>

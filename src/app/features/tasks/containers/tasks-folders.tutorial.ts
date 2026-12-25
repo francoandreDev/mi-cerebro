@@ -3,25 +3,25 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: mismo patrón genérico que el resto de flujos `*-folders` (§8.86,
-//      roadmap-26-tutoriales.md) — crear, navegar, renombrar/mover/borrar
-//      vía el diálogo de "⋮". Igual que Notes/Goals: `tasks-garden.container.html`
-//      no cablea `(childDragOver)`/`(childDrop)` en `<mc-folder-breadcrumb>` —
-//      sólo `(navigate)`, `(createSubfolder)`, `(manageFolder)` — así que no
-//      hay gesto de "soltar una tarea sobre una subcarpeta"; ese step se
-//      reemplaza por "abrir una subcarpeta con click", verificado contra el
-//      código real antes de asumirlo. Diferido en docs/deferred/files-writings-tasks.md
-//      desde el ítem 8.9 (que sólo pedía tasks/tasks-patio/tasks-editor).
+// why: the breadcrumb only shows with the filters open or once a folder exists, so the
+//      flow starts at the button that brings it and the other steps are skippable.
 export const TASKS_FOLDERS_TUTORIAL: TutorialDefinition = {
   id: 'tasks-folders',
   pageId: 'tasks',
   labelKey: 'tasks.tutorial.flow.folders',
   steps: [
     {
+      anchorSelector: '[data-tutorial="tasks-filter"]',
+      titleKey: 'tasks.tutorial.folders.menu.title',
+      bodyKey: 'tasks.tutorial.folders.menu.body',
+      action: { event: 'click', icon: 'folder-plus' },
+    },
+    {
       anchorSelector: '[data-tutorial="folder-breadcrumb-add"]',
       titleKey: 'tasks.tutorial.folders.create.title',
       bodyKey: 'tasks.tutorial.folders.create.body',
       action: { event: 'click', icon: 'folder-plus' },
+      skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="folder-breadcrumb-child"]',
@@ -47,6 +47,7 @@ export const TASKS_FOLDERS_TUTORIAL: TutorialDefinition = {
       titleKey: 'tasks.tutorial.folders.navigate.title',
       bodyKey: 'tasks.tutorial.folders.navigate.body',
       action: { event: 'click', icon: 'folder' },
+      skipIfMissing: true,
     },
   ],
 };

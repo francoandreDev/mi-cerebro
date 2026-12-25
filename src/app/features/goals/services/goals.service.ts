@@ -49,6 +49,8 @@ import { goalStepsMigrationStep } from './steps.migration';
 const TRASH_DIR = '.mi-cerebro';
 const TRASH_SUBDIR = 'trash';
 
+const EXCERPT_LENGTH = 400;
+
 @Injectable({ providedIn: 'root' })
 export class GoalsService {
   private readonly fs = inject(FsService);
@@ -366,6 +368,7 @@ export class GoalsService {
       steps,
       stepsTotal: steps.length,
       stepsDone,
+      excerpt: extractPlainText(goal.body).slice(0, EXCERPT_LENGTH),
     };
     const withWallCenter = goal.wallCenter ? { ...base, wallCenter: goal.wallCenter } : base;
     const withLead =

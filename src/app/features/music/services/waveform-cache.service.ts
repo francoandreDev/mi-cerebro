@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 
 import { computePeaks, DEFAULT_BUCKET_COUNT } from '../utils/waveform-peaks';
 import { MusicLibraryService } from './music-library.service';
@@ -31,14 +31,6 @@ export class WaveformCacheService {
   statusFor(trackId: string | null): Status {
     if (trackId === null) return 'idle';
     return this.entries().get(trackId)?.status ?? 'idle';
-  }
-
-  selectStatus(trackIdSignal: () => string | null) {
-    return computed(() => this.statusFor(trackIdSignal()));
-  }
-
-  selectPeaks(trackIdSignal: () => string | null) {
-    return computed(() => this.peaksFor(trackIdSignal()));
   }
 
   async ensure(trackId: string): Promise<void> {

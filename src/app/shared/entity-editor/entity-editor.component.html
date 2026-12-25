@@ -1,0 +1,65 @@
+<header class="top">
+  @if (!focusMode.active()) {
+    <nav class="crumbs" [attr.aria-label]="t('entity.location')">
+      @for (c of crumbs(); track $index; let first = $first) {
+        @if (!first) {
+          <span class="sep" aria-hidden="true">/</span>
+        }
+        <a [class.root]="first" [routerLink]="c.link" [queryParams]="c.queryParams">{{
+          c.label
+        }}</a>
+      }
+    </nav>
+  }
+  <span class="spacer"></span>
+  <span class="status" role="status" [attr.data-status]="editable() ? status() : 'readonly'">{{
+    statusLabel()
+  }}</span>
+  @if (!focusMode.active()) {
+    <button type="button" class="to-data mc-btn mc-btn--quiet" (click)="showData(data)">
+      {{ t('entity.data') }}
+    </button>
+  }
+  <ng-content select="[entityActions]" />
+  <mc-more-menu data-tutorial="editor-more" [label]="t('editor.tools.more')">
+    @if (editor(); as ed) {
+      <mc-editor-tools [editor]="ed" />
+    }
+    <div class="own-items">
+      <ng-content select="[entityMenu]" />
+    </div>
+  </mc-more-menu>
+</header>
+<ng-content select="[entityBanner]" />
+<div class="columns" [class.focus]="focusMode.active()">
+  <div class="text" [mcWriteHere]="editor()" [mcWriteHereEnabled]="editable()">
+    <div class="title-row">
+      <ng-content select="[entityTitleStart]" />
+      <h1 class="title">
+        <textarea
+          rows="1"
+          [class.done]="titleDone()"
+          [value]="title()"
+          [placeholder]="titlePlaceholder()"
+          [attr.aria-label]="titlePlaceholder()"
+          [readOnly]="!editable()"
+          (input)="onTitleInput($event)"
+          (keydown.enter)="onTitleEnter($event)"
+        ></textarea>
+      </h1>
+    </div>
+    <ng-content />
+  </div>
+  <aside
+    #data
+    class="data"
+    tabindex="-1"
+    data-tutorial="entity-data"
+    [hidden]="focusMode.active()"
+    [attr.aria-label]="t('entity.data')"
+  >
+    <div class="data-inner">
+      <ng-content select="[entityData]" />
+    </div>
+  </aside>
+</div>

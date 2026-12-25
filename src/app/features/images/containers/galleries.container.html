@@ -3,8 +3,17 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-<div class="pane">
+<div
+  class="mc-page"
+  [class.room]="in3d()"
+  (dragover)="$event.preventDefault()"
+  (drop)="onDrop($event)"
+>
   @if (active(); as gallery) {
+    <a class="back" routerLink="/images" [queryParams]="{ folder: folder() || null }">
+      <mc-icon name="arrow-left" />
+      {{ t('images.breadcrumb.root') }}
+    </a>
     @if (lock.showForeign()) {
       <mc-lock-banner
         kind="foreign"
@@ -24,48 +33,94 @@
         (dismiss)="lock.dismissEvicted()"
       />
     }
-    <mc-gallery-meta-bar
-      [gallery]="gallery"
-      [status]="status()"
-      [availableTags]="tags()"
-      [editable]="lock.editable()"
-      (titleChange)="onTitleChange($event)"
-      (removeGallery)="onDeleteGallery()"
-      (addTag)="onAddTag($event)"
-      (removeTag)="onRemoveTag($event)"
-    />
-    <mc-connections-panel [entityKind]="entityKind" [entityId]="gallery.id" />
-    <mc-museum-room
-      data-tutorial="images-room"
-      [images]="currentCuarto()"
-      [urls]="thumbUrls()"
-      [cuartoIndex]="cuartoIndex()"
-      [cuartos]="cuartosCount()"
-      [editable]="lock.editable()"
-      mode="full"
-      (open)="onOpenImage($event)"
-      (remove)="onRemoveImage($event)"
-      (addFiles)="onAddFiles($event)"
-      (nextCuarto)="onNextCuarto()"
-      (prevCuarto)="onPrevCuarto()"
-    />
-    <mc-room-minimap
-      data-tutorial="images-room-minimap"
-      [cuartoSizes]="cuartoSizes()"
-      [cuartoIndex]="cuartoIndex()"
-      (jump)="onJumpCuarto($event)"
-    />
+    <header>
+      <mc-editable-title
+        [value]="gallery.title"
+        [placeholder]="t('images.placeholderTitle')"
+        [readonly]="!lock.editable()"
+        (valueChange)="edit({ title: $event })"
+      />
+      <span class="summary">{{ summaryLabel() }}</span>
+      @for (tag of galleryTags(); track tag.id) {
+        <mc-tag-chip [tag]="tag" [plain]="true" />
+      }
+      <span class="summary" role="status">{{ statusLabel() }}</span>
+      <div class="actions">
+        @if (images().length > 0) {
+          <button
+            type="button"
+            class="mc-btn"
+            data-tutorial="images-walk"
+            (click)="setView(in3d() ? null : '3d')"
+          >
+            {{ t(in3d() ? 'images.view.photos' : 'images.view.walk') }}
+          </button>
+        }
+        @if (lock.editable()) {
+          <button type="button" class="mc-btn mc-btn--primary" (click)="picker.click()">
+            <mc-icon name="plus" />
+            {{ t('images.images.add') }}
+          </button>
+          <input #picker type="file" accept="image/*" multiple hidden (change)="onPicked($event)" />
+          <mc-menu-button
+            data-tutorial="images-gallery-menu"
+            variant="quiet"
+            icon="dots-three-vertical"
+            [iconOnly]="true"
+            [label]="t('media.more')"
+            [options]="menuOptions()"
+            (choose)="onMenu($event)"
+          />
+        }
+      </div>
+    </header>
+    @if (dataOpen()) {
+      <div class="data mc-panel">
+        <mc-entity-field [label]="t('entity.field.tags')">
+          <mc-tag-picker
+            [plain]="true"
+            [availableTags]="tags()"
+            [selectedIds]="gallery.tags"
+            [editable]="lock.editable()"
+            (addTag)="onAddTag($event)"
+            (removeTag)="onRemoveTag($event)"
+          />
+        </mc-entity-field>
+        <mc-entity-field [label]="t('entity.field.connections')">
+          <mc-connections-panel [plain]="true" [entityKind]="entityKind" [entityId]="gallery.id" />
+        </mc-entity-field>
+      </div>
+    }
+
+    @if (in3d()) {
+      <mc-museum-room
+        [images]="images()"
+        [urls]="thumbUrls()"
+        [editable]="lock.editable()"
+        (open)="onOpenImage($event)"
+        (remove)="onRemoveImage($event)"
+      />
+    } @else {
+      <mc-photo-wall
+        data-tutorial="images-room"
+        [images]="images()"
+        [urls]="thumbUrls()"
+        [removable]="lock.editable()"
+        (open)="onOpenImage($event)"
+        (remove)="onRemoveImage($event)"
+      />
+      @if (lock.editable()) {
+        <p class="drop-hint">
+          {{ t(images().length > 0 ? 'images.view.photosHint' : 'images.images.dropHint') }}
+        </p>
+      }
+    }
     @if (openImage(); as img) {
       <mc-image-lightbox
         [image]="img"
         [url]="originalUrls()[img.id] ?? ''"
-        (dismiss)="onCloseLightbox()"
+        (dismiss)="openImageId.set(null)"
       />
     }
-  } @else {
-    <div class="empty">
-      <mc-icon name="image-square" class="empty-icon mc-anim-float" />
-      <span>{{ t('images.selectOne') }}</span>
-    </div>
   }
 </div>

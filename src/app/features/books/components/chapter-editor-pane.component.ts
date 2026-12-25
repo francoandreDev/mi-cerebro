@@ -1,4 +1,3 @@
-import type { ElementRef } from '@angular/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,573 +8,271 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
+  type ElementRef,
 } from '@angular/core';
 import type { JSONContent } from '@tiptap/core';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
-import type { TtsAction, TtsPaneState, TtsSegment } from '@core/tts/tts.types';
-import { emptyWritingStats, type WritingStats } from '@core/writing-stats/writing-stats.types';
-import { registerChalkShortcuts } from '@shared/chalk/chalk-shortcuts';
+import type { TtsSegment } from '@core/tts/tts.types';
 import { ChalkSurfaceComponent } from '@shared/chalk/chalk-surface.component';
 import type { ChalkExportFormat } from '@shared/chalk/chalk-toolbar.component';
-import { ChalkToolbarComponent } from '@shared/chalk/chalk-toolbar.component';
-import type { ChalkColorId, ChalkLayer, ChalkSize, ChalkTool } from '@shared/chalk/chalk.types';
-import { chalkExportFilename } from '@shared/chalk/chalk.utils';
+import type { ChalkLayer } from '@shared/chalk/chalk.types';
 import { EditorComponent } from '@shared/editor/editor.component';
+import { WriteHereDirective } from '@shared/editor/write-here.directive';
 import { TypewriterModeService } from '@shared/editor/typewriter-mode.service';
-import { IconComponent } from '@shared/icon/icon.component';
-import { TtsControlsComponent } from '@shared/tts-controls/tts-controls.component';
-import { triggerDownload } from '@shared/utils/trigger-download';
 import { toRoman } from '@shared/utils/roman';
-import { svgToPngBlob } from '@shared/utils/svg-to-png';
-import { WritingStatsPopoverComponent } from '@shared/writing-stats-popover/writing-stats-popover.component';
 
 import { BOOK_KIND, type Chapter } from '../models/book.types';
-import type { BookSaveStatus } from './book-meta-bar.component';
+import { PageDrawing, type PageSlot } from './page-drawing';
+import { playPageFlip, type TurnDirection } from './page-flip';
 
-type PageSlot = 'left' | 'right';
+/** Where a chapter opens: its first page, its last one, or the page of a block. */
+export type Landing = 'start' | 'end' | { readonly blockId: string };
 
-const DEFAULT_TTS_STATE: TtsPaneState = {
-  supported: false,
-  speaking: false,
-  paused: false,
-  voices: [],
-  prefs: { rate: 1, voiceURI: null },
-};
-
-export interface ChapterWritingStats {
-  readonly chapter: WritingStats;
-  readonly book: WritingStats;
-  readonly global: WritingStats;
-}
+// why: the count settles over a few frames while fonts and photos load; only the
+//      number that lasts is worth writing.
+const PAGE_COUNT_SETTLE_MS = 600;
 
 @Component({
   selector: 'mc-chapter-editor-pane',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    ChalkSurfaceComponent,
-    ChalkToolbarComponent,
-    EditorComponent,
-    IconComponent,
-    TtsControlsComponent,
-    WritingStatsPopoverComponent,
-  ],
+  imports: [ChalkSurfaceComponent, EditorComponent, WriteHereDirective],
   templateUrl: './chapter-editor-pane.component.html',
   styleUrl: './chapter-editor-pane.component.css',
   host: {
     '[style.--mc-pages-x]': '(-currentSpread() * bandWidth()) + "px"',
     '[class.typewriter-mode]': 'typewriterMode.active()',
+    '[class.drop-cap]': 'dropCap()',
   },
 })
 export class ChapterEditorPaneComponent {
   protected readonly entityKind = BOOK_KIND;
   readonly chapter = input.required<Chapter>();
-  readonly status = input<BookSaveStatus>('saved');
   readonly editable = input<boolean>(true);
-  readonly focusMode = input<boolean>(false);
   readonly chapterIndex = input<number>(-1);
-  readonly chapterTotal = input<number>(0);
-  readonly stats = input<ChapterWritingStats>({
-    chapter: emptyWritingStats(),
-    book: emptyWritingStats(),
-    global: emptyWritingStats(),
-  });
   readonly bookmarkBlockId = input<string | null>(null);
-  readonly ttsState = input<TtsPaneState>(DEFAULT_TTS_STATE);
+  readonly landing = input<Landing>('start');
+  readonly dropCap = input<boolean>(true);
+  /** Off while the layout is temporary (focus mode): its pages are not the book's. */
+  readonly measuring = input<boolean>(true);
+
   readonly titleChange = output<string>();
   readonly bodyChange = output<JSONContent>();
-  readonly toggleFocus = output<void>();
   readonly toggleBookmark = output<string>();
-  readonly ttsAction = output<TtsAction>();
-  // why: persistimos páginas (totalSpreads * 2) en el archivo del capítulo
-  //      para que el índice pueda mostrar el rango "X–Y" sin abrir cada
-  //      capítulo. Se emite cada vez que el cálculo cambia.
   readonly pageCountChange = output<number>();
-  // why: dibujo a mano alzada por página — emitido con el mapa completo
-  //      cada vez que cualquiera de las dos páginas visibles cambia (ver
-  //      onLeftLayersChange/onRightLayersChange). El padre lo guarda con
-  //      el mismo autosave debounced que body/title (scheduleChapterSave).
   readonly pageDrawingsChange = output<Readonly<Record<string, readonly ChalkLayer[]>>>();
 
-  private readonly pagesRef = viewChild<ElementRef<HTMLElement>>('pagesEl');
-  private readonly spreadRef = viewChild<ElementRef<HTMLElement>>('spreadEl');
-  private readonly titleRef = viewChild<ElementRef<HTMLInputElement>>('titleEl');
-  private readonly leftSurfaceRef = viewChild<ChalkSurfaceComponent>('leftSurface');
-  private readonly rightSurfaceRef = viewChild<ChalkSurfaceComponent>('rightSurface');
-  // why: the book pagination CSS hides mc-editor's own toolbar entirely
-  //      (see _book-editor.scss) — list toggling is triggered from the
-  //      pane's ui-bar instead, by calling straight into the editor
-  //      component's public toggle methods.
-  private readonly editorRef = viewChild(EditorComponent);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly pagesRef = viewChild.required<ElementRef<HTMLElement>>('pagesEl');
+  private readonly spreadRef = viewChild.required<ElementRef<HTMLElement>>('spreadEl');
+  private readonly leftSurface = viewChild<ChalkSurfaceComponent>('leftSurface');
+  private readonly rightSurface = viewChild<ChalkSurfaceComponent>('rightSurface');
+  readonly editor = viewChild(EditorComponent);
   protected readonly typewriterMode = inject(TypewriterModeService);
-  protected readonly ttsHighlightBlockId = signal<string | null>(null);
+  private readonly i18n = inject(I18nService);
+  protected readonly spokenBlockId = signal<string | null>(null);
 
-  protected readonly currentSpread = signal<number>(0);
-  // why: el ancho real de un spread en término de columnas es
-  //      2*(col-width + column-gap) = spreadClientWidth - 2*pad + gap.
-  //      Traducimos por bandWidth, NO por clientWidth, si no las páginas
-  //      quedan medio desplazadas en cada salto.
-  protected readonly bandWidth = signal<number>(0);
-  // why: ancho real de UNA página (margen exterior + columna).
-  //      Excluye la mitad de column-gap que pertenece al canalón/lomo
-  //      — esa zona NO debe rotar con la página.
-  private readonly pageWidth = signal<number>(0);
-  private readonly contentWidth = signal<number>(0);
-  private readonly extraOffset = signal<number>(0);
-  protected readonly turning = signal<'forward' | 'backward' | null>(null);
-  protected readonly statsOpen = signal<boolean>(false);
+  // ---- Pagination ----------------------------------------------------------
+  private readonly spreadIndex = signal(0);
+  readonly currentSpread = this.spreadIndex.asReadonly();
+  /** 2 facing pages, or 1 when the paper is too narrow for both. */
+  readonly perSpread = signal(2);
+  // why: the real distance between two spreads is 2 columns + 2 gaps, not the width
+  //      of the paper; translating by clientWidth would drift on every turn.
+  protected readonly bandWidth = signal(0);
+  private readonly pageWidth = signal(0);
+  private readonly contentWidth = signal(0);
+  private readonly extraOffset = signal(0);
+  protected readonly turning = signal<TurnDirection | null>(null);
 
-  protected readonly totalSpreads = computed<number>(() => {
-    const bw = this.bandWidth();
-    if (bw <= 0) return 1;
-    const cw = this.contentWidth();
-    const off = this.extraOffset();
-    return Math.max(1, Math.ceil((cw - off) / bw));
+  readonly totalSpreads = computed(() => {
+    const band = this.bandWidth();
+    if (band <= 0) return 1;
+    // why: scrollWidth is a rounded number; a pixel of excess is not another page.
+    return Math.max(1, Math.ceil((this.contentWidth() - this.extraOffset() - 2) / band));
   });
-  protected readonly atLast = computed(() => this.currentSpread() >= this.totalSpreads() - 1);
-  protected readonly visiblePages = computed(() => {
-    const s = this.currentSpread();
-    return { left: s * 2 + 1, right: s * 2 + 2, total: this.totalSpreads() * 2 };
-  });
-  // why: índice 0-based de cada página física visible — clave de
-  //      `Chapter.pageDrawings` (ver book.types.ts). El trazo queda pegado
-  //      al slot de la página, no al texto que reflowe debajo (mismo
-  //      comportamiento que "modo tiza" en listas: el dibujo no está atado
-  //      a un párrafo específico).
-  protected readonly leftPageIndex = computed(() => this.currentSpread() * 2);
-  protected readonly rightPageIndex = computed(() => this.currentSpread() * 2 + 1);
-  protected readonly leftLayers = computed(
-    () => this.chapter().pageDrawings?.[String(this.leftPageIndex())] ?? [],
-  );
-  protected readonly rightLayers = computed(
-    () => this.chapter().pageDrawings?.[String(this.rightPageIndex())] ?? [],
-  );
+  readonly pageCount = computed(() => this.totalSpreads() * this.perSpread());
+  readonly atFirst = computed(() => this.currentSpread() === 0);
+  readonly atLast = computed(() => this.currentSpread() >= this.totalSpreads() - 1);
 
-  // why: un solo toggle + toolbar arriba del spread controla las dos
-  //      superficies de dibujo (decisión de producto — ver
-  //      docs/proyecto/features.md). `focusedSlot` decide a cuál de las
-  //      dos rutea undo/redo/borrar capa/panel de capas/export; se
-  //      actualiza con el evento `focused` que ChalkSurfaceComponent emite
-  //      en pointerdown.
-  protected readonly drawMode = signal(false);
-  protected readonly drawTool = signal<ChalkTool>('chalk');
-  protected readonly drawColor = signal<ChalkColorId>('white');
-  protected readonly drawSize = signal<ChalkSize>('m');
-  protected readonly focusedSlot = signal<PageSlot>('left');
-  private readonly focusedSurface = computed(() =>
-    this.focusedSlot() === 'left' ? this.leftSurfaceRef() : this.rightSurfaceRef(),
+  // ---- Drawing -------------------------------------------------------------
+  // why: strokes belong to a physical page (0-based, see Chapter.pageDrawings),
+  //      not to the text that reflows under them.
+  protected readonly leftPage = computed(() => this.currentSpread() * this.perSpread());
+  protected readonly rightPage = computed(() => this.leftPage() + 1);
+  protected readonly leftLayers = computed(() => this.layersOf(this.leftPage()));
+  protected readonly rightLayers = computed(() => this.layersOf(this.rightPage()));
+  readonly drawing = new PageDrawing(
+    { left: this.leftSurface, right: this.rightSurface },
+    this.editable,
   );
 
   protected readonly roman = computed(() => {
     const i = this.chapterIndex();
     return i >= 0 ? toRoman(i + 1) : '';
   });
-  // why: el padre actualiza el signal del capítulo en CADA keystroke
-  //      (body cambia → nuevo objeto Chapter). Si el effect dependiera
-  //      de this.chapter() resetearíamos currentSpread a 0 con cada
-  //      tecla y el auto-advance lo llevaría a 1 de nuevo: bounce
-  //      alternado. Acá nos atamos sólo al id, que sólo cambia al
-  //      navegar a otro capítulo.
+  // why: the parent replaces the chapter object on every keystroke; the effects
+  //      below must only run when it is another chapter.
   private readonly chapterId = computed(() => this.chapter().id);
 
   constructor() {
     effect(() => {
       this.chapterId();
-      this.currentSpread.set(0);
-      queueMicrotask(() => this.updateMetrics());
+      const landing = untracked(this.landing);
+      this.spreadIndex.set(0);
+      // why: the editor swaps its document in its own effect; two frames later the
+      //      new columns are laid out and the landing page exists.
+      requestAnimationFrame(() => requestAnimationFrame(() => this.land(landing)));
     });
     effect(() => {
       const max = this.totalSpreads() - 1;
-      if (this.currentSpread() > max) this.currentSpread.set(Math.max(0, max));
+      if (untracked(this.spreadIndex) > max) this.spreadIndex.set(max);
     });
-    effect(() => {
-      const pages = this.totalSpreads() * 2;
-      this.pageCountChange.emit(pages);
+    effect((onCleanup) => {
+      this.chapterId();
+      const pages = this.pageCount();
+      if (this.bandWidth() <= 0 || !this.measuring()) return;
+      const timer = setTimeout(() => this.pageCountChange.emit(pages), PAGE_COUNT_SETTLE_MS);
+      onCleanup(() => clearTimeout(timer));
     });
-    effect(() => {
-      const pagesEl = this.pagesRef()?.nativeElement;
-      const spreadEl = this.spreadRef()?.nativeElement;
-      if (!pagesEl || !spreadEl) return;
-      const ro = new ResizeObserver(() => this.updateMetrics());
-      ro.observe(pagesEl);
-      ro.observe(spreadEl);
-      this.updateMetrics();
-      this.destroyRef.onDestroy(() => ro.disconnect());
+    effect((onCleanup) => {
+      const observer = new ResizeObserver(() => this.updateMetrics());
+      observer.observe(this.pagesRef().nativeElement);
+      observer.observe(this.spreadRef().nativeElement);
+      onCleanup(() => observer.disconnect());
     });
-    const onSel = (): void => this.maybeAdvanceForCursor();
-    document.addEventListener('selectionchange', onSel);
-    this.destroyRef.onDestroy(() => document.removeEventListener('selectionchange', onSel));
-
-    registerChalkShortcuts({
-      toggleMode: () => this.onToggleDrawMode(),
-      pickChalk: () => this.drawMode() && this.drawTool.set('chalk'),
-      pickEraser: () => this.drawMode() && this.drawTool.set('eraser'),
-      pickColor: (c) => this.drawMode() && this.drawColor.set(c),
-      undo: () => this.drawMode() && this.focusedSurface()?.undo(),
-      redo: () => this.drawMode() && this.focusedSurface()?.redo(),
-    });
+    const onSelection = (): void => this.followCursor();
+    document.addEventListener('selectionchange', onSelection);
+    inject(DestroyRef).onDestroy(() =>
+      document.removeEventListener('selectionchange', onSelection),
+    );
   }
 
-  protected onBodyChange(body: JSONContent): void {
-    this.bodyChange.emit(body);
-    // why: en cada tecla SÓLO actualizamos contentWidth. bandWidth
-    //      depende del layout, no del contenido — si lo recomputáramos
-    //      acá, la lectura de getComputedStyle puede devolver valores
-    //      con micro-diferencias por redondeo y la traducción deriva
-    //      1px por keystroke, dando la sensación de "seguir al cursor".
-    requestAnimationFrame(() => {
-      const pagesEl = this.pagesRef()?.nativeElement;
-      if (pagesEl) this.contentWidth.set(pagesEl.scrollWidth);
-    });
-  }
-
-  prevSpread(): void {
-    if (this.currentSpread() === 0) return;
-    this.startTurn('backward');
-  }
-  nextSpread(): void {
-    if (this.atLast()) return;
-    this.startTurn('forward');
-  }
-
-  private startTurn(direction: 'forward' | 'backward'): void {
-    if (this.turning() !== null) return;
-    const pagesEl = this.pagesRef()?.nativeElement;
-    const spreadEl = this.spreadRef()?.nativeElement;
-    if (!pagesEl || !spreadEl) return;
-    const cur = this.currentSpread();
-    const dest = direction === 'forward' ? cur + 1 : cur - 1;
-    const bw = this.bandWidth();
-    if (bw <= 0) {
-      this.currentSpread.set(dest);
-      return;
+  /** False when there is no page left on that side of the chapter. */
+  turn(direction: TurnDirection): boolean {
+    if (direction === 'forward' ? this.atLast() : this.atFirst()) return false;
+    if (this.turning() !== null) return true;
+    const from = this.currentSpread();
+    const to = from + (direction === 'forward' ? 1 : -1);
+    if (this.perSpread() === 1 || this.bandWidth() <= 0 || prefersStillness()) {
+      this.spreadIndex.set(to);
+      return true;
     }
     this.turning.set(direction);
-    const overlay = buildFlipOverlay({
-      direction,
-      innerHtml: pagesEl.innerHTML,
-      curSpread: cur,
-      destSpread: dest,
-      bandWidth: bw,
-      spreadWidth: spreadEl.clientWidth,
-      pageWidth: this.pageWidth(),
-    });
-    // why: Angular ViewEncapsulation.Emulated scope-ea el CSS con un
-    //      atributo _ngcontent-XX. Los elementos creados por JS no lo
-    //      heredan automáticamente; sin él, las reglas de .flip-root /
-    //      .flip-page / animaciones NO matchean y el flip no anima.
-    applyScopeAttr(spreadEl, overlay);
-    spreadEl.appendChild(overlay);
-    void overlay.getBoundingClientRect();
-    overlay.classList.add('active');
-
-    let done = false;
-    const finish = (): void => {
-      if (done) return;
-      done = true;
-      this.currentSpread.set(dest);
-      requestAnimationFrame(() => {
-        overlay.remove();
-        this.turning.set(null);
-      });
-    };
-    const arriving = overlay.querySelector('.flip-page.arriving');
-    arriving?.addEventListener('animationend', finish, { once: true });
-    setTimeout(finish, 950);
-  }
-  protected focusTitle(): void {
-    this.titleRef()?.nativeElement.focus();
+    playPageFlip(
+      {
+        direction,
+        from,
+        to,
+        pages: this.pagesRef().nativeElement,
+        spread: this.spreadRef().nativeElement,
+        bandWidth: this.bandWidth(),
+        pageWidth: this.pageWidth(),
+      },
+      () => this.spreadIndex.set(to),
+      () => this.turning.set(null),
+    );
+    return true;
   }
 
-  // why: la paginación es multi-columna con transform (ver bandWidth), no
-  //      scroll real — "ir al párrafo marcado" significa saltar al spread
-  //      donde cae ese bloque, no hacer scrollIntoView.
+  // why: pages are CSS columns moved with a transform, there is nothing to scroll:
+  //      going to a paragraph means opening the spread it falls in.
   scrollToBlock(blockId: string): void {
-    const pagesEl = this.pagesRef()?.nativeElement;
-    const bw = this.bandWidth();
-    if (!pagesEl || bw <= 0) return;
-    const el = pagesEl.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`);
-    if (!el) return;
-    this.currentSpread.set(Math.max(0, Math.floor(el.offsetLeft / bw)));
+    const band = this.bandWidth();
+    const el = this.pagesRef().nativeElement.querySelector<HTMLElement>(
+      `[data-block-id="${CSS.escape(blockId)}"]`,
+    );
+    if (!el || band <= 0) return;
+    this.spreadIndex.set(Math.max(0, Math.floor(el.offsetLeft / band)));
   }
 
-  // why: TTS reads the rendered DOM instead of re-walking the chapter's
-  //      JSONContent — blocks already carry a stable `data-block-id` (same
-  //      attribute scrollToBlock uses), so segment order matches what's on
-  //      the page exactly, including any live edits.
+  // why: reading aloud walks the rendered text (each block carries its id) so the
+  //      order matches the page exactly, unsaved edits included.
   getReadableSegments(): readonly TtsSegment[] {
-    const pagesEl = this.pagesRef()?.nativeElement;
-    if (!pagesEl) return [];
-    const blocks = Array.from(pagesEl.querySelectorAll<HTMLElement>('[data-block-id]'));
-    return blocks
+    const blocks = this.pagesRef().nativeElement.querySelectorAll<HTMLElement>('[data-block-id]');
+    return Array.from(blocks)
       .map((el) => ({ id: el.dataset['blockId'] ?? '', text: (el.textContent ?? '').trim() }))
       .filter((seg) => seg.id.length > 0 && seg.text.length > 0);
   }
-
   highlightSegment(id: string | null): void {
-    this.ttsHighlightBlockId.set(id);
+    this.spokenBlockId.set(id);
     if (id) this.scrollToBlock(id);
   }
 
-  private updateMetrics(): void {
-    const pagesEl = this.pagesRef()?.nativeElement;
-    const spreadEl = this.spreadRef()?.nativeElement;
-    if (!pagesEl || !spreadEl) return;
-    const cs = window.getComputedStyle(pagesEl);
-    const padL = parseFloat(cs.paddingLeft) || 0;
-    const padR = parseFloat(cs.paddingRight) || 0;
-    const colGap = parseFloat(cs.columnGap) || 0;
-    // why: mobile breakpoint pisa column-count a 1 (ver @media en el CSS)
-    //      para que el texto no se aplaste en 2 columnas ilegibles. colW
-    //      generalizado a N columnas en vez de hardcodear /2, si no el
-    //      cálculo de pageWidth queda desalineado con el layout real y el
-    //      flip de página anima con el ancho equivocado.
-    const n = Math.max(1, Number.parseInt(cs.columnCount, 10) || 2);
-    const spreadW = spreadEl.clientWidth;
-    const innerW = Math.max(0, spreadW - padL - padR);
-    const colW = Math.max(0, (innerW - (n - 1) * colGap) / n);
-    this.bandWidth.set(Math.max(1, spreadW - padL - padR + colGap));
-    this.pageWidth.set(Math.max(1, padL + colW));
-    this.contentWidth.set(pagesEl.scrollWidth);
-    this.extraOffset.set(padL + padR - colGap);
+  exportDrawing(format: ChalkExportFormat): Promise<void> {
+    const right = this.perSpread() === 2 && this.drawing.focusedSlot() === 'right';
+    const page = right ? this.rightPage() : this.leftPage();
+    return this.drawing.export(`${this.chapter().title}-p${page + 1}`, format);
   }
 
-  private maybeAdvanceForCursor(): void {
-    if (this.turning() !== null) return;
-    const spread = this.spreadRef()?.nativeElement;
-    if (!spread) return;
-    const cursor = readCursorRect(spread);
-    if (!cursor) return;
-    const sr = spread.getBoundingClientRect();
-    if (cursor.left > sr.right && !this.atLast()) this.nextSpread();
-    else if (cursor.right < sr.left && this.currentSpread() > 0) this.prevSpread();
-  }
-
-  private readonly i18n = inject(I18nService);
   protected t(key: TranslationKey, params?: Record<string, string | number>): string {
     return this.i18n.t(key, params);
   }
-  protected statusLabel(): string {
-    return this.t(`books.status.${this.status()}` as TranslationKey);
-  }
-  protected focusLabel(): string {
-    return this.focusMode() ? this.t('books.editor.exitFocus') : this.t('books.editor.toggleFocus');
-  }
   protected onTitleInput(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    if (target) this.titleChange.emit(target.value);
+    this.titleChange.emit((event.target as HTMLTextAreaElement).value.replace(/\n/g, ' '));
   }
-  protected toggleBulletList(): void {
-    this.editorRef()?.toggleBulletList();
+  protected onTitleEnter(event: Event): void {
+    event.preventDefault();
+    this.editor()?.focusStart();
   }
-  protected toggleOrderedList(): void {
-    this.editorRef()?.toggleOrderedList();
+  protected onBodyChange(body: JSONContent): void {
+    this.bodyChange.emit(body);
+    // why: only the content grew. Measuring the paper again on each key brings
+    //      sub-pixel differences that make the page creep after the cursor.
+    requestAnimationFrame(() => this.contentWidth.set(this.pagesRef().nativeElement.scrollWidth));
   }
-  protected bulletListActive(): boolean {
-    return this.editorRef()?.isBulletListActive() ?? false;
-  }
-  protected orderedListActive(): boolean {
-    return this.editorRef()?.isOrderedListActive() ?? false;
-  }
-  protected toggleBold(): void {
-    this.editorRef()?.toggleBold();
-  }
-  protected toggleItalic(): void {
-    this.editorRef()?.toggleItalic();
-  }
-  protected boldActive(): boolean {
-    return this.editorRef()?.isBoldActive() ?? false;
-  }
-  protected italicActive(): boolean {
-    return this.editorRef()?.isItalicActive() ?? false;
-  }
-  protected insertSceneBreak(): void {
-    this.editorRef()?.insertSceneBreak();
-  }
-  protected openImagePicker(): void {
-    this.editorRef()?.openImagePicker();
-  }
-  protected triggerLink(): void {
-    this.editorRef()?.triggerLink();
-  }
-  protected hasImageGalleries(): boolean {
-    return this.editorRef()?.hasImageGalleries() ?? false;
-  }
-  protected setHeadingLevel(level: 2 | 3 | 4): void {
-    this.editorRef()?.setHeadingLevel(level);
-  }
-  protected toggleCitation(): void {
-    this.editorRef()?.toggleCitation();
-  }
-  protected headingLevelActive(level: 2 | 3 | 4): boolean {
-    return this.editorRef()?.isHeadingLevelActive(level) ?? false;
-  }
-  protected citationActive(): boolean {
-    return this.editorRef()?.isCitationActive() ?? false;
-  }
-  protected toggleStats(): void {
-    this.statsOpen.update((v) => !v);
-  }
-  protected toggleTypewriterMode(): void {
-    this.typewriterMode.toggle();
-  }
-  protected triggerComment(): void {
-    this.editorRef()?.triggerComment();
-  }
-  protected triggerPropose(): void {
-    this.editorRef()?.triggerPropose();
-  }
-  protected hasCommentableSelection(): boolean {
-    return this.editorRef()?.hasCommentableSelection() ?? false;
+  protected onLayersChange(slot: PageSlot, layers: readonly ChalkLayer[]): void {
+    const page = slot === 'left' ? this.leftPage() : this.rightPage();
+    this.pageDrawingsChange.emit({ ...this.chapter().pageDrawings, [String(page)]: layers });
   }
 
-  protected onToggleDrawMode(): void {
-    if (!this.editable()) return;
-    this.drawMode.update((v) => !v);
+  private layersOf(page: number): readonly ChalkLayer[] {
+    return this.chapter().pageDrawings?.[String(page)] ?? [];
   }
-  protected onLeftFocused(): void {
-    this.focusedSlot.set('left');
+
+  private land(landing: Landing): void {
+    this.updateMetrics();
+    if (landing === 'end') this.spreadIndex.set(this.totalSpreads() - 1);
+    else if (landing !== 'start') this.scrollToBlock(landing.blockId);
   }
-  protected onRightFocused(): void {
-    this.focusedSlot.set('right');
+
+  private updateMetrics(): void {
+    const pages = this.pagesRef().nativeElement;
+    const css = getComputedStyle(pages);
+    const padLeft = parseFloat(css.paddingLeft) || 0;
+    const padRight = parseFloat(css.paddingRight) || 0;
+    const gap = parseFloat(css.columnGap) || 0;
+    const columns = Math.max(1, Number.parseInt(css.columnCount, 10) || 2);
+    const inner = Math.max(0, this.spreadRef().nativeElement.clientWidth - padLeft - padRight);
+    if (inner === 0) return;
+    this.perSpread.set(columns);
+    this.bandWidth.set(inner + gap);
+    this.pageWidth.set(padLeft + (inner - (columns - 1) * gap) / columns);
+    this.contentWidth.set(pages.scrollWidth);
+    this.extraOffset.set(padLeft + padRight - gap);
   }
-  protected onLeftLayersChange(layers: readonly ChalkLayer[]): void {
-    this.emitPageDrawings(this.leftPageIndex(), layers);
-  }
-  protected onRightLayersChange(layers: readonly ChalkLayer[]): void {
-    this.emitPageDrawings(this.rightPageIndex(), layers);
-  }
-  private emitPageDrawings(pageIndex: number, layers: readonly ChalkLayer[]): void {
-    const current = this.chapter().pageDrawings ?? {};
-    this.pageDrawingsChange.emit({ ...current, [String(pageIndex)]: layers });
-  }
-  protected drawUndo(): void {
-    this.focusedSurface()?.undo();
-  }
-  protected drawRedo(): void {
-    this.focusedSurface()?.redo();
-  }
-  protected drawClearActive(): void {
-    this.focusedSurface()?.clearActive();
-  }
-  protected drawToggleLayers(): void {
-    this.focusedSurface()?.toggleLayers();
-  }
-  protected drawLayersOpen(): boolean {
-    return this.focusedSurface()?.layersOpen() ?? false;
-  }
-  protected drawLayerCount(): number {
-    return this.focusedSlot() === 'left' ? this.leftLayers().length : this.rightLayers().length;
-  }
-  protected drawCanUndo(): boolean {
-    return this.focusedSurface()?.canUndo() ?? false;
-  }
-  protected drawCanRedo(): boolean {
-    return this.focusedSurface()?.canRedo() ?? false;
-  }
-  protected drawCanClear(): boolean {
-    return this.focusedSurface()?.canClear() ?? false;
-  }
-  protected async onExportDrawing(format: ChalkExportFormat): Promise<void> {
-    const data = this.focusedSurface()?.exportData();
-    if (!data) return;
-    const slotLabel =
-      this.focusedSlot() === 'left' ? this.visiblePages().left : this.visiblePages().right;
-    const filename = chalkExportFilename(`${this.chapter().title}-p${slotLabel}`, format);
-    if (format === 'svg') {
-      triggerDownload(new Blob([data.svg], { type: 'image/svg+xml' }), filename);
-      return;
-    }
-    const png = await svgToPngBlob(data.svg, data.width, data.height);
-    triggerDownload(png, filename);
+
+  private followCursor(): void {
+    if (this.turning() !== null) return;
+    const spread = this.spreadRef().nativeElement;
+    const cursor = cursorRect(spread);
+    if (!cursor) return;
+    const paper = spread.getBoundingClientRect();
+    if (cursor.left > paper.right) this.turn('forward');
+    else if (cursor.right < paper.left) this.turn('backward');
   }
 }
 
-interface FlipOpts {
-  direction: 'forward' | 'backward';
-  innerHtml: string;
-  curSpread: number;
-  destSpread: number;
-  bandWidth: number;
-  spreadWidth: number;
-  pageWidth: number;
-}
+const prefersStillness = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const buildFlipOverlay = (opts: FlipOpts): HTMLElement => {
-  const { direction, innerHtml, curSpread, destSpread, bandWidth, spreadWidth, pageWidth } = opts;
-  const fwd = direction === 'forward';
-  const movingSide: 'left' | 'right' = fwd ? 'right' : 'left';
-  const arrivingSide: 'left' | 'right' = fwd ? 'left' : 'right';
-
-  const makeSnapshot = (spread: number, align: 'left' | 'right'): HTMLElement => {
-    const wrap = document.createElement('div');
-    wrap.className = 'pages book-editor flip-snapshot';
-    wrap.innerHTML = innerHtml;
-    wrap.style.position = 'absolute';
-    wrap.style.top = '0';
-    wrap.style.bottom = '0';
-    wrap.style.width = `${spreadWidth}px`;
-    wrap.style.transform = `translateX(${-spread * bandWidth}px)`;
-    wrap.style.transition = 'none';
-    // why: el snapshot vive dentro de un .flip-page más angosto que
-    //      el spread. Anclar por el borde exterior hace que la
-    //      columna visible caiga exactamente sobre el .flip-page,
-    //      con su margen exterior incluido.
-    wrap.style[align] = '0';
-    return wrap;
-  };
-
-  const sizePane = (el: HTMLElement, side: 'left' | 'right'): void => {
-    el.style.width = `${pageWidth}px`;
-    el.style[side] = '0';
-  };
-
-  const root = document.createElement('div');
-  root.className = `flip-root ${direction}`;
-
-  const underlay = document.createElement('div');
-  underlay.className = `flip-underlay ${movingSide}`;
-  sizePane(underlay, movingSide);
-  underlay.appendChild(makeSnapshot(destSpread, movingSide));
-  root.appendChild(underlay);
-
-  const leaving = document.createElement('div');
-  leaving.className = `flip-page leaving ${movingSide}`;
-  sizePane(leaving, movingSide);
-  leaving.appendChild(makeSnapshot(curSpread, movingSide));
-  root.appendChild(leaving);
-
-  const arriving = document.createElement('div');
-  arriving.className = `flip-page arriving ${arrivingSide}`;
-  sizePane(arriving, arrivingSide);
-  arriving.appendChild(makeSnapshot(destSpread, arrivingSide));
-  root.appendChild(arriving);
-
-  return root;
-};
-
-const applyScopeAttr = (sample: HTMLElement, target: HTMLElement): void => {
-  let attr: string | null = null;
-  for (const a of Array.from(sample.attributes)) {
-    if (a.name.startsWith('_ngcontent-')) {
-      attr = a.name;
-      break;
-    }
-  }
-  if (!attr) return;
-  target.setAttribute(attr, '');
-  target.querySelectorAll('*').forEach((el) => el.setAttribute(attr as string, ''));
-};
-
-const readCursorRect = (spread: HTMLElement): DOMRect | null => {
-  const sel = document.getSelection();
-  if (!sel?.rangeCount) return null;
-  const range = sel.getRangeAt(0);
+const cursorRect = (spread: HTMLElement): DOMRect | null => {
+  const selection = document.getSelection();
+  if (!selection?.rangeCount) return null;
+  const range = selection.getRangeAt(0);
   if (!spread.contains(range.startContainer)) return null;
-  const r = range.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return null;
-  return r;
+  const rect = range.getBoundingClientRect();
+  return rect.width === 0 && rect.height === 0 ? null : rect;
 };

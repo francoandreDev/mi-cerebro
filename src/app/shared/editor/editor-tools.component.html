@@ -1,0 +1,85 @@
+@let ed = editor();
+@if (ed.isEditable()) {
+  <div
+    class="format"
+    role="group"
+    data-tutorial="editor-toolbar-format"
+    [attr.aria-label]="t('editor.tools.format')"
+  >
+    @for (f of format; track f.icon) {
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        class="glyph"
+        [attr.aria-checked]="f.active(ed.formatState())"
+        [attr.aria-label]="t(f.labelKey)"
+        [title]="t(f.labelKey)"
+        (click)="f.run(ed)"
+      >
+        <mc-icon [name]="f.icon" />
+      </button>
+    }
+  </div>
+  <div class="group" role="group" [attr.aria-label]="t('editor.tools.insert')">
+    @if (ed.hasImageGalleries()) {
+      <mc-menu-item
+        icon="image"
+        data-tutorial="editor-toolbar-insert-image"
+        [label]="t('editor.insertImage')"
+        (picked)="ed.openImagePicker()"
+      />
+    }
+    <mc-menu-item
+      icon="link-simple"
+      hint="@"
+      data-tutorial="editor-toolbar-link"
+      [label]="t('editor.bubble.link')"
+      (picked)="ed.triggerLink()"
+    />
+    <mc-menu-item
+      icon="minus"
+      data-tutorial="editor-toolbar-structure"
+      [label]="t('editor.sceneBreak')"
+      (picked)="ed.insertSceneBreak()"
+    />
+  </div>
+}
+<div class="group" role="group" [attr.aria-label]="t('editor.tools.view')">
+  @if (ed.isEditable()) {
+    <mc-menu-item
+      icon="target"
+      data-tutorial="editor-toolbar-typewriter"
+      [label]="t('editor.typewriter.button')"
+      [checked]="ed.isTypewriterActive()"
+      (picked)="ed.toggleTypewriterMode()"
+    />
+  }
+  <mc-menu-item
+    icon="eye"
+    [hint]="'Alt+Shift+F'"
+    [label]="t('editor.tools.focusMode')"
+    [checked]="focusMode.active()"
+    (picked)="focusMode.toggle()"
+  />
+  @if (ed.areCommentsAvailable()) {
+    <mc-menu-item
+      icon="note-pencil"
+      data-tutorial="editor-toolbar-view-combined"
+      [label]="t('editor.tools.combined')"
+      [checked]="ed.isCombinedView()"
+      (picked)="ed.toggleCombinedView()"
+    />
+    <mc-menu-item
+      icon="chat-circle"
+      data-tutorial="editor-toolbar-comments-index"
+      [label]="t('comments.title')"
+      (picked)="ed.openCommentsIndex()"
+    />
+    <mc-menu-item
+      icon="clipboard-text"
+      data-tutorial="editor-toolbar-drafts-index"
+      [label]="t('drafts.title')"
+      (picked)="ed.openDraftsIndex()"
+    />
+  }
+</div>

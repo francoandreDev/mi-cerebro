@@ -3,165 +3,101 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-@if (current(); as playlist) {
-  <header class="zone-head pl-edit-head">
+@if (compact()) {
+  <button type="button" class="mc-btn mc-btn--quiet back" (click)="closed.emit()">
+    <mc-icon name="arrow-left" />
+    {{ t('music.tabs.playlists') }}
+  </button>
+}
+<header>
+  <h2>
     <input
+      #name
       type="text"
-      class="title-input"
-      [value]="playlist.title"
-      (change)="onTitleInput(asInput($event.target).value)"
+      autocomplete="off"
+      [value]="playlist().title"
       [placeholder]="t('music.untitledPlaylist')"
+      [attr.aria-label]="t('music.playlist.name')"
+      (change)="setTitle(name.value)"
+      (keydown.enter)="name.blur()"
     />
+  </h2>
+  <span class="meta">{{ meta() }}</span>
+  <button
+    type="button"
+    class="mc-btn mc-btn--primary"
+    data-tutorial="music-playlist-play"
+    [disabled]="tracks().length === 0"
+    (click)="playFrom(0)"
+  >
+    <mc-icon name="play" />
+    {{ t('music.playAll') }}
+  </button>
+  <div class="more-actions">
     <button
       type="button"
-      class="icon-btn"
-      data-tutorial="music-playlist-favorite"
-      [class.fav-active]="playlist.favorite === true"
-      (click)="onToggleFavorite()"
-      [title]="t('music.favoriteToggle')"
-      [attr.aria-label]="t('music.favoriteToggle')"
-      [attr.aria-pressed]="playlist.favorite === true"
-    >
-      @if (playlist.favorite === true) {
-        <mc-icon name="star-fill" />
-      } @else {
-        <mc-icon name="star" />
-      }
-    </button>
-    <button
-      type="button"
-      class="icon-btn"
-      data-tutorial="music-playlist-play"
-      (click)="onPlayPlaylist()"
-      [disabled]="activeTracks().length === 0"
-      [title]="t('music.playAll')"
-      [attr.aria-label]="t('music.playAll')"
-    >
-      <mc-icon name="play" />
-    </button>
-    <button
-      type="button"
-      class="icon-btn"
+      class="mc-btn"
       data-tutorial="music-playlist-shuffle"
-      (click)="onShufflePlaylist()"
-      [disabled]="activeTracks().length === 0"
-      [title]="t('music.playShuffled')"
-      [attr.aria-label]="t('music.playShuffled')"
+      [disabled]="tracks().length === 0"
+      (click)="playShuffled()"
     >
-      <mc-icon name="shuffle" />
+      {{ t('music.shuffle') }}
     </button>
-    <button
-      type="button"
-      class="icon-btn danger"
-      data-tutorial="music-playlist-delete"
-      (click)="onDelete()"
-      [title]="t('common.delete')"
-      [attr.aria-label]="t('common.delete')"
-    >
-      <mc-icon name="trash" />
-    </button>
-    <button
-      type="button"
-      class="ghost back"
-      (click)="onBack()"
-      [attr.aria-label]="t('music.backToPlaylists')"
-      [title]="t('music.backToPlaylists')"
-    >
-      ✕
-    </button>
-  </header>
-
-  <mc-tag-picker
-    class="pl-tags"
-    [availableTags]="availableTags()"
-    [selectedIds]="playlist.tags"
-    (addTag)="onAddTag($event)"
-    (removeTag)="onRemoveTag($event)"
-  />
-
-  @if (activeTracks().length === 0) {
-    <p class="empty">{{ t('music.emptyPlaylist') }}</p>
-  } @else {
-    <ul class="list pl-tracks">
-      @for (track of activeTracks(); track track.id; let i = $index) {
-        <li
-          class="row"
-          draggable="true"
-          data-tutorial="music-playlist-track-row"
-          [class.playing]="currentTrackId() === track.id"
-          [class.drag-over]="dragOverIdx() === i"
-          (dragstart)="onTrackDragStart(i, $event)"
-          (dragover)="onTrackDragOver(i, $event)"
-          (dragleave)="onTrackDragLeave()"
-          (drop)="onTrackDrop(i, $event)"
-        >
-          <span class="handle" aria-hidden="true">⋮⋮</span>
-          <button type="button" class="play" (click)="onPlayTrack(track)">
-            @if (currentTrackId() === track.id && isPlaying()) {
-              <mc-icon name="pause" />
-            } @else {
-              <mc-icon name="play" />
-            }
-          </button>
-          <span class="title">
-            @if (currentTrackId() === track.id) {
-              <span class="eq" [class.paused]="!isPlaying()" aria-hidden="true">
-                <i></i><i></i><i></i>
-              </span>
-            }
-            {{ track.originalName }}
-          </span>
-          <button
-            type="button"
-            class="ghost"
-            (click)="onRemove(track.id)"
-            [attr.aria-label]="t('music.removeFromPlaylist')"
-          >
-            <mc-icon name="x" />
-          </button>
-        </li>
-      }
-    </ul>
-  }
-
-  <div class="add-section">
-    <button
-      type="button"
-      class="primary add-toggle"
-      data-tutorial="music-playlist-add-toggle"
-      (click)="togglePicker()"
-    >
-      {{ picking() ? t('music.done') : '+ ' + t('music.addTracks') }}
-    </button>
-    @if (picking()) {
-      <input
-        type="search"
-        class="search-input"
-        [value]="pickerQuery()"
-        (input)="onPickerQueryInput(asInput($event.target).value)"
-        [placeholder]="t('music.searchTracks')"
-      />
-      @if (availableForActive().length === 0) {
-        <p class="empty">{{ t('music.allTracksAdded') }}</p>
-      } @else if (pickerResults().length === 0) {
-        <p class="empty">{{ t('music.noTracksMatch') }}</p>
-      } @else {
-        <ul class="list picker-list">
-          @for (track of pickerResults(); track track.id) {
-            <li class="row picker-row">
-              <button
-                type="button"
-                class="picker-add"
-                (click)="onAdd(track)"
-                [attr.aria-label]="t('music.addToPlaylist')"
-              >
-                <span class="plus">+</span>
-                <span class="title">{{ track.originalName }}</span>
-              </button>
-            </li>
-          }
-        </ul>
-      }
-    }
+    <mc-menu-button
+      variant="secondary"
+      data-tutorial="music-playlist-more"
+      [label]="t('music.more')"
+      [options]="options()"
+      (choose)="onOption($event)"
+    />
   </div>
+</header>
+
+@if (editingTags() || playlist().tags.length > 0) {
+  <mc-tag-picker
+    [plain]="true"
+    [availableTags]="availableTags()"
+    [selectedIds]="playlist().tags"
+    (addTag)="addTag($event)"
+    (removeTag)="removeTag($event)"
+  />
+}
+
+@if (tracks().length === 0) {
+  <p class="empty">{{ t('music.emptyPlaylist') }}</p>
+}
+@for (track of tracks(); track track.id; let i = $index) {
+  <mc-playlist-track-row
+    draggable="true"
+    data-tutorial="music-playlist-track-row"
+    [class.drag-over]="dragOverIndex() === i"
+    [track]="track"
+    [current]="currentTrackId() === track.id"
+    [playing]="isPlaying()"
+    (song)="playTrack(i)"
+    (action)="remove(track.id)"
+    (move)="moveTrack(track.id, i + $event)"
+    (dragstart)="onDragStart(track.id, $event)"
+    (dragover)="onDragOver(i, $event)"
+    (dragleave)="dragOverIndex.set(null)"
+    (drop)="onDrop(i, $event)"
+  />
+}
+
+<div class="add">
+  <button
+    type="button"
+    class="mc-btn"
+    data-tutorial="music-playlist-add-toggle"
+    [attr.aria-expanded]="picking()"
+    (click)="picking.set(!picking())"
+  >
+    @if (!picking()) {
+      <mc-icon name="plus" />
+    }
+    {{ t(picking() ? 'music.done' : 'music.addTracks') }}
+  </button>
+</div>
+@if (picking()) {
+  <mc-playlist-add-songs [playlist]="playlist()" (add)="add($event)" />
 }

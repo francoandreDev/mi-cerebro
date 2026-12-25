@@ -3,29 +3,34 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: "modo tiza" es un botón sin preview de lo que hay adentro — al
-//      activarlo aparece de golpe una toolbar completa (paleta, grosores,
-//      capas, exportar). El botón vive siempre en el DOM (activo o no), así
-//      que ancla ambos pasos aunque el usuario todavía no haya tocado nada.
+// why: chalk mode is a menu entry that gives no hint of what it opens. Its item and
+//      its toolbar only exist after the previous gesture, hence skipIfMissing.
 export const LISTS_TUTORIAL: TutorialDefinition = {
   id: 'lists',
   pageId: 'lists',
   labelKey: 'lists.tutorial.flow.essentials',
   steps: [
     {
-      anchorSelector: '[data-tutorial="lists-chalk-bar"]',
+      anchorSelector: '[data-tutorial="editor-more"]',
+      titleKey: 'lists.tutorial.menu.title',
+      bodyKey: 'lists.tutorial.menu.body',
+      placement: 'left',
+      action: { event: 'click', icon: 'plus-circle' },
+    },
+    {
+      anchorSelector: '[data-tutorial="lists-chalk-toggle"]',
       titleKey: 'lists.tutorial.toggle.title',
       bodyKey: 'lists.tutorial.toggle.body',
-      placement: 'bottom',
-      // why: practica el click real del toggle en vez de solo leer sobre
-      // él — antes de activarlo, el toggle es lo único clickeable ahí.
+      placement: 'left',
       action: { event: 'click', icon: 'paint-brush' },
+      skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="lists-chalk-bar"]',
       titleKey: 'lists.tutorial.tools.title',
       bodyKey: 'lists.tutorial.tools.body',
       placement: 'bottom',
+      skipIfMissing: true,
     },
   ],
 };

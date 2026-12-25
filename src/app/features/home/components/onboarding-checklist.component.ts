@@ -10,22 +10,16 @@ import { IconComponent } from '@shared/icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent],
   template: `
-    <section class="onboarding" aria-labelledby="onboarding-title">
+    <section class="mc-panel onboarding" aria-labelledby="onboarding-title">
       <header class="head">
-        <div class="head-text">
-          <h2 class="title" id="onboarding-title">{{ t('home.onboarding.title') }}</h2>
+        <div>
+          <h2 class="mc-section-title" id="onboarding-title">{{ t('home.onboarding.title') }}</h2>
           <p class="subtitle">
             {{ t('home.onboarding.progress', { done: completedCount(), total: total() }) }}
           </p>
         </div>
-        <button
-          type="button"
-          class="dismiss"
-          [attr.aria-label]="t('home.onboarding.dismiss')"
-          (click)="dismiss.emit()"
-        >
-          <mc-icon name="eye-slash" aria-hidden="true" />
-          <span>{{ t('home.onboarding.dismiss') }}</span>
+        <button type="button" class="mc-btn mc-btn--quiet" (click)="dismiss.emit()">
+          {{ t('home.onboarding.dismiss') }}
         </button>
       </header>
       <ol class="list">
@@ -55,109 +49,51 @@ import { IconComponent } from '@shared/icon/icon.component';
   styles: `
     :host {
       display: block;
-      margin-bottom: var(--mc-space-7);
     }
     .onboarding {
       display: flex;
       flex-direction: column;
-      gap: var(--mc-space-4);
-      padding: var(--mc-space-4) var(--mc-space-5);
-      border-radius: var(--mc-radius-lg);
-      border: 1px solid var(--mc-border-default);
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--mc-accent-primary) 6%, var(--mc-bg-elevated)),
-        var(--mc-bg-elevated) 65%
-      );
+      gap: 12px;
+      padding: 16px;
     }
     .head {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: var(--mc-space-3);
-      flex-wrap: wrap;
-    }
-    .head-text {
-      display: flex;
-      flex-direction: column;
-      gap: var(--mc-space-1);
-      min-width: 0;
-    }
-    .title {
-      margin: 0;
-      font-size: var(--mc-font-size-lg);
-      color: var(--mc-fg-default);
-      letter-spacing: 0.02em;
-    }
-    .subtitle {
-      margin: 0;
-      color: var(--mc-fg-muted);
-      font-size: var(--mc-font-size-sm);
-    }
-    .dismiss {
-      display: inline-flex;
       align-items: center;
-      gap: var(--mc-space-2);
-      padding: 0.35rem 0.8rem;
-      border-radius: var(--mc-radius-pill);
-      border: 1px solid var(--mc-border-default);
-      background: transparent;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .subtitle,
+    .step-desc {
       color: var(--mc-fg-muted);
-      font-size: var(--mc-font-size-sm);
-      cursor: pointer;
-      flex: 0 0 auto;
-    }
-    .dismiss:hover {
-      background: var(--mc-bg-hover);
-      color: var(--mc-fg-default);
-    }
-    .dismiss:focus-visible {
-      outline: 2px solid var(--mc-accent-primary);
-      outline-offset: 2px;
+      font-size: 13px;
     }
     .list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: var(--mc-space-3);
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 4px 16px;
     }
     .step {
       display: flex;
       align-items: flex-start;
-      gap: var(--mc-space-2);
+      gap: 12px;
       width: 100%;
-      padding: var(--mc-space-3);
+      height: 100%;
+      margin: 0 -8px;
+      padding: 8px;
       border-radius: var(--mc-radius-md);
-      border: 1px solid var(--mc-border-default);
-      background: var(--mc-bg-default);
-      color: var(--mc-fg-default);
-      font: inherit;
       text-align: left;
-      cursor: pointer;
-      transition:
-        border-color 140ms ease,
-        opacity 140ms ease;
     }
     .step:hover {
-      border-color: var(--mc-accent-primary);
-    }
-    .step:focus-visible {
-      outline: 2px solid var(--mc-accent-primary);
-      outline-offset: 2px;
-    }
-    .step.done {
-      opacity: 0.7;
-      border-style: dashed;
+      background: var(--mc-bg-hover);
     }
     .step-icon {
-      flex: 0 0 auto;
-      margin-top: 0.15em;
-      color: var(--mc-accent-primary);
+      flex: none;
+      margin-top: 2px;
+      color: var(--mc-accent-text);
+      font-size: 18px;
     }
-    .step.done .step-icon {
-      color: var(--mc-fg-muted);
+    .done .step-icon {
+      color: var(--mc-success-text);
     }
     .step-text {
       display: flex;
@@ -166,25 +102,11 @@ import { IconComponent } from '@shared/icon/icon.component';
       min-width: 0;
     }
     .step-title {
-      font-size: var(--mc-font-size-sm);
-      font-weight: 600;
+      font-size: 15px;
     }
-    .step.done .step-title {
-      text-decoration: line-through;
-      text-decoration-color: var(--mc-fg-muted);
-    }
-    .step-desc {
-      font-size: var(--mc-font-size-xs, 0.72rem);
+    .done .step-title {
       color: var(--mc-fg-muted);
-      line-height: 1.4;
-    }
-    @media (max-width: 480px) {
-      .onboarding {
-        padding: var(--mc-space-4);
-      }
-      .list {
-        grid-template-columns: 1fr;
-      }
+      text-decoration: line-through;
     }
   `,
 })

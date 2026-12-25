@@ -1,336 +1,246 @@
-// 13b-iii — `/variants` page. UI on top of the safe primitives provided
-// by VariantsService (create / rename / delete / setColor / refreshActivity)
-// and the switch flow owned by SwitchVariantService. No git logic here.
-//
-// Full-canvas delta view: VariantsDeltaComponent renders every family
-// as a channel in an SVG river; VariantDrawerComponent slides under it
-// with the selected variant's compact detail + actions. Selection
-// auto-syncs to the active variant on first load and after any switch.
-
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
 import type { OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { ErrorService } from '@core/errors/error.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { SettingsService } from '@core/settings/settings.service';
+import {
+  countKinds,
+  genderOf,
+  kindCountsText,
+  type ChangedPath,
+} from '@core/versioning/change-summary';
+import { RestoreService } from '@core/versioning/restore.service';
 import { SwitchVariantService } from '@core/versioning/switch-variant.service';
 import { isDormant } from '@core/versioning/variants-activity';
 import { VariantsService } from '@core/versioning/variants.service';
 import { PRINCIPAL_VARIANT_ID, type Variant } from '@core/versioning/variants.types';
-
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
 import { IconComponent } from '@shared/icon/icon.component';
+import { BackupHeaderComponent } from '@shared/ui/backup-header.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
+import { TextFieldComponent } from '@shared/ui/text-field.component';
 
-import { VariantDrawerComponent } from '../components/variant-drawer.component';
-import { VariantsDeltaComponent } from '../components/variants-delta.component';
 import {
-  VariantsCreateModalComponent,
+  VariantFormComponent,
   type CreateVariantRequest,
-} from '../components/variants-create-modal.component';
-import { VariantsStatsService, type VariantOverview } from '../services/variants-stats.service';
-import { registerVariantsDrawerTutorial } from './variants-drawer.tutorial';
-import { registerVariantsTutorial } from './variants.tutorial';
+} from '../components/variant-form.component';
+import { VariantMapComponent } from '../components/variant-map.component';
+import { VariantRowComponent } from '../components/variant-row.component';
+import { VariantChangesService } from '../services/variant-changes.service';
+import { registerVariantsTutorials } from './variants.tutorial';
+
+const SEARCH_FROM = 7;
+const DAY_MS = 86_400_000;
+const EXAMPLE_COLOR = '#a9c8ff';
 
 @Component({
   selector: 'mc-variants-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [VariantsStatsService],
+  providers: [VariantChangesService],
   imports: [
-    FormsModule,
-    VariantsDeltaComponent,
-    VariantDrawerComponent,
-    VariantsCreateModalComponent,
-    IconComponent,
+    BackupHeaderComponent,
     ConfirmDialogComponent,
+    EmptyStateComponent,
+    IconComponent,
+    TextFieldComponent,
+    VariantFormComponent,
+    VariantMapComponent,
+    VariantRowComponent,
   ],
   templateUrl: './variants.container.html',
   styleUrl: './variants.container.css',
 })
 export class VariantsContainer implements OnInit {
   private readonly variants = inject(VariantsService);
+  private readonly restore = inject(RestoreService);
   private readonly switcher = inject(SwitchVariantService);
-  private readonly stats = inject(VariantsStatsService);
+  private readonly changes = inject(VariantChangesService);
   private readonly settings = inject(SettingsService);
   private readonly i18n = inject(I18nService);
   private readonly errors = inject(ErrorService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly file = this.variants.file;
-  protected readonly switching = this.switcher.switching;
-  protected readonly busy = signal(false);
-  protected readonly refreshing = signal(false);
-
-  protected readonly thresholdDays = computed(
-    () => this.settings.state().variants.dormantThresholdDays,
-  );
-
-  protected readonly visibleVariants = computed(() =>
-    this.file().variants.filter((v) => !v.pendingDelete),
-  );
-
-  protected readonly dormantIds = computed<ReadonlySet<string>>(() => {
-    const now = Date.now();
-    const days = this.thresholdDays();
-    const out = new Set<string>();
-    for (const v of this.visibleVariants()) {
-      if (v.id === PRINCIPAL_VARIANT_ID) continue;
-      if (isDormant(v.lastActivityAt, days, now)) out.add(v.id);
-    }
-    return out;
-  });
-
-  protected readonly query = signal('');
-  protected readonly renamingId = signal<string | null>(null);
-  protected readonly renameValue = signal('');
   protected readonly confirm = new ConfirmController();
-  protected readonly overviews = signal<Record<string, VariantOverview>>({});
-  protected readonly showCreate = signal(false);
-  protected readonly selectedId = signal<string | null>(null);
-  // why: set from ?justMerged=<id> on arrival from /variants/merge so
-  //      the delta can play the confluence animation once. Cleared on a
-  //      timer after the animation ends; URL param is stripped on read.
-  protected readonly justMergedId = signal<string | null>(null);
-  private mergedClearTimer: ReturnType<typeof setTimeout> | null = null;
-  protected readonly showLegend = signal(false);
+  protected readonly creating = signal(false);
+  protected readonly query = signal('');
+  protected readonly mergedName = signal<string | null>(null);
+  private readonly working = signal(false);
+  private readonly differences = signal<ReadonlyMap<string, readonly ChangedPath[]>>(new Map());
 
-  protected toggleLegend(): void {
-    this.showLegend.update((v) => !v);
-  }
-
-  protected closeLegend(): void {
-    this.showLegend.set(false);
-  }
-
-  protected readonly selected = computed<Variant | null>(() => {
-    const id = this.selectedId();
-    if (!id) return null;
-    return this.visibleVariants().find((v) => v.id === id) ?? null;
+  protected readonly busy = computed(() => this.working() || !!this.switcher.switching());
+  protected readonly activeId = computed(() => this.variants.file().activeId);
+  protected readonly all = computed(() =>
+    this.variants
+      .file()
+      .variants.filter((v) => !v.pendingDelete)
+      .sort((a, b) => Number(b.protected) - Number(a.protected)),
+  );
+  protected readonly searchable = computed(() => this.all().length >= SEARCH_FROM);
+  protected readonly visible = computed(() => {
+    const q = this.searchable() ? this.query().trim().toLowerCase() : '';
+    return q ? this.all().filter((v) => v.name.toLowerCase().includes(q)) : this.all();
   });
 
-  protected readonly selectedOverview = computed<VariantOverview | null>(() => {
-    const id = this.selectedId();
-    if (!id) return null;
-    return this.overviews()[id] ?? null;
+  /** The drawing uses a real variant when there is one: the active, or the latest touched. */
+  protected readonly drawn = computed(() => {
+    const own = this.all().filter((v) => !v.protected);
+    const pick =
+      own.find((v) => v.id === this.activeId()) ??
+      own.sort((a, b) => b.lastActivityAt - a.lastActivityAt)[0];
+    return {
+      principal: this.principal()?.name ?? '',
+      name: pick?.name ?? this.t('backup.variants.map.example'),
+      color: pick?.color ?? EXAMPLE_COLOR,
+    };
   });
 
-  protected readonly selectedParentName = computed<string | null>(() => {
-    const v = this.selected();
-    if (!v?.parentId) return null;
-    return this.visibleVariants().find((p) => p.id === v.parentId)?.name ?? null;
-  });
-
-  private lastActiveId = '';
+  private readonly principal = computed(() =>
+    this.all().find((v) => v.id === PRINCIPAL_VARIANT_ID),
+  );
 
   constructor() {
-    registerVariantsTutorial();
-    registerVariantsDrawerTutorial();
-    // why: keep selection pinned to the active variant on first load and
-    //      after every switch. Manual clicks in the tree override until
-    //      the next switch flips activeId again.
-    effect(() => {
-      const aid = this.file().activeId;
-      if (aid && aid !== this.lastActiveId) {
-        this.lastActiveId = aid;
-        this.selectedId.set(aid);
-      }
-    });
+    registerVariantsTutorials();
   }
 
   async ngOnInit(): Promise<void> {
     try {
       await this.variants.refresh();
-      await this.loadOverviews();
-      this.pickupJustMerged();
+      await this.variants.refreshActivity(this.dormantDays());
+      this.readMergedParam();
+      await this.compareAll();
     } catch (e) {
       this.errors.report(e);
     }
-  }
-
-  private pickupJustMerged(): void {
-    const raw = this.route.snapshot.queryParamMap.get('justMerged');
-    if (!raw) return;
-    const id = raw.trim();
-    const exists = this.visibleVariants().some((v) => v.id === id);
-    if (!exists) return;
-    this.justMergedId.set(id);
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { justMerged: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-    if (this.mergedClearTimer) clearTimeout(this.mergedClearTimer);
-    this.mergedClearTimer = setTimeout(() => {
-      this.justMergedId.set(null);
-      this.mergedClearTimer = null;
-    }, 1800);
   }
 
   protected t(key: TranslationKey, params?: Record<string, string | number>): string {
     return this.i18n.t(key, params);
   }
 
-  protected isActive(v: Variant | null): boolean {
-    return !!v && this.file().activeId === v.id;
-  }
-
-  protected isDormantNow(v: Variant | null): boolean {
-    return !!v && this.dormantIds().has(v.id);
-  }
-
-  protected async refreshActivity(): Promise<void> {
-    this.refreshing.set(true);
-    try {
-      await this.variants.refreshActivity(this.thresholdDays());
-      this.stats.invalidate();
-      await this.loadOverviews();
-    } catch (e) {
-      this.errors.report(e);
-    } finally {
-      this.refreshing.set(false);
+  protected summary(v: Variant): string {
+    const out: string[] = [];
+    if (v.id === this.activeId()) out.push(this.t('backup.variants.active'));
+    if (v.protected) return [...out, this.t('backup.variants.always')].join(' ');
+    if (isDormant(v.lastActivityAt, this.dormantDays(), Date.now())) {
+      const n = Math.floor((Date.now() - v.lastActivityAt) / DAY_MS);
+      out.push(this.t('backup.variants.dormant', { n }));
     }
-  }
-
-  private async loadOverviews(): Promise<void> {
-    const list = this.visibleVariants();
-    const entries = await Promise.all(
-      list.map(async (v) => [v.id, await this.stats.overview(v)] as const),
-    );
-    const next: Record<string, VariantOverview> = {};
-    for (const [id, ov] of entries) next[id] = ov;
-    this.overviews.set(next);
-  }
-
-  protected onSelect(id: string): void {
-    this.selectedId.set(id);
-    if (this.renamingId() && this.renamingId() !== id) this.renamingId.set(null);
-  }
-
-  protected onOpenCommit(oid: string): void {
-    void this.router.navigate(['/history'], { queryParams: { oid } });
-  }
-
-  protected async onSwitch(): Promise<void> {
-    const v = this.selected();
-    if (!v || this.isActive(v) || this.switching()) return;
-    try {
-      await this.switcher.switchTo(v.id);
-    } catch (e) {
-      this.errors.report(e);
+    const parent = this.all().find((p) => p.id === v.parentId);
+    if (parent && !parent.protected) {
+      out.push(this.t('backup.variants.parent', { name: parent.name }));
     }
+    const diff = this.differences().get(v.id);
+    out.push(diff ? this.differenceText(diff) : this.t('backup.variants.diff.loading'));
+    return out.join(' ');
   }
 
-  protected openCreate(): void {
-    this.showCreate.set(true);
-  }
-
-  protected cancelCreate(): void {
-    this.showCreate.set(false);
-  }
-
-  protected async submitCreate(req: CreateVariantRequest): Promise<void> {
-    this.busy.set(true);
-    try {
-      await this.variants.create(req);
-      this.showCreate.set(false);
-      await this.loadOverviews();
-    } catch (e) {
-      this.errors.report(e);
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected startRename(): void {
-    const v = this.selected();
-    if (!v) return;
-    this.renamingId.set(v.id);
-    this.renameValue.set(v.name);
-  }
-
-  protected cancelRename(): void {
-    this.renamingId.set(null);
-  }
-
-  protected async submitRename(): Promise<void> {
-    const v = this.selected();
-    if (!v) return;
-    const next = this.renameValue().trim();
-    if (!next || next === v.name) {
-      this.renamingId.set(null);
-      return;
-    }
-    this.busy.set(true);
-    try {
-      await this.variants.rename(v.id, next);
-      this.renamingId.set(null);
-    } catch (e) {
-      this.errors.report(e);
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected onColorChange(color: string): void {
-    const v = this.selected();
-    if (!v || color === v.color) return;
-    void this.variants.setColor(v.id, color).catch((e) => this.errors.report(e));
-  }
-
-  protected onMerge(): void {
-    const v = this.selected();
-    if (!v || v.protected) return;
+  protected compare(v: Variant): void {
     void this.router.navigate(['/variants/merge'], {
       queryParams: { from: v.id, into: PRINCIPAL_VARIANT_ID },
     });
   }
 
-  protected async requestDelete(): Promise<void> {
-    const v = this.selected();
-    if (!v || this.isActive(v)) return;
-    this.busy.set(true);
-    let unmerged: number;
-    try {
-      unmerged = await this.stats.unmergedAgainstPrincipal(v);
-    } finally {
-      this.busy.set(false);
-    }
-    const message =
-      unmerged > 0
-        ? `${this.t('variants.delete.confirm', { name: v.name })} ${this.t('variants.delete.unmerged.warning', { n: unmerged })}`
-        : this.t('variants.delete.confirm', { name: v.name });
+  protected openHistory(): void {
+    void this.router.navigate(['/history']);
+  }
+
+  protected switchTo(v: Variant): Promise<void> {
+    return this.run(async () => {
+      await this.switcher.switchTo(v.id);
+      await this.compareAll();
+    });
+  }
+
+  protected create(req: CreateVariantRequest): Promise<void> {
+    return this.run(async () => {
+      // why: a variant forks from the last saved version; without this it would start
+      //      without whatever was written since.
+      await this.restore.saveCurrent(`pre-variant: snapshot antes de crear ${req.name}`);
+      await this.variants.create(req);
+      this.creating.set(false);
+      await this.compareAll();
+    });
+  }
+
+  protected rename(v: Variant, name: string): Promise<void> {
+    return this.run(async () => {
+      await this.variants.rename(v.id, name);
+      await this.compareAll();
+    });
+  }
+
+  protected recolor(v: Variant, color: string): Promise<void> {
+    return this.run(() => this.variants.setColor(v.id, color));
+  }
+
+  protected askRemove(v: Variant): void {
+    const diff = this.differences().get(v.id) ?? [];
+    const what = kindCountsText(countKinds(diff), this.i18n.t.bind(this.i18n));
     this.confirm.ask(
       {
-        title: this.t('variants.action.delete'),
-        message,
-        confirmLabel: this.t('variants.delete.confirm.button'),
-        cancelLabel: this.t('variants.form.cancel'),
+        title: this.t('backup.variants.delete.title', { name: v.name }),
+        message: [
+          ...(diff.length > 0 ? [this.t('backup.variants.delete.diff', { what })] : []),
+          this.t('backup.variants.delete.text'),
+        ].join(' '),
+        confirmLabel: this.t('backup.variants.delete.confirm'),
+        cancelLabel: this.t('backup.variants.cancel'),
         tone: 'danger',
       },
-      async () => {
-        this.busy.set(true);
-        try {
-          await this.variants.delete(v.id);
-          this.stats.invalidate();
-          await this.loadOverviews();
-        } catch (e) {
-          this.errors.report(e);
-        } finally {
-          this.busy.set(false);
-        }
-      },
+      () => this.run(() => this.variants.delete(v.id)),
     );
+  }
+
+  private differenceText(diff: readonly ChangedPath[]): string {
+    const counts = countKinds(diff);
+    const what = kindCountsText(counts, this.i18n.t.bind(this.i18n));
+    if (counts.length === 0) return this.t('backup.variants.same');
+    if (counts.length > 1) return this.t('backup.variants.diff.mixed', { what });
+    const { kind, n } = counts[0]!;
+    const form = `${n === 1 ? 'one' : 'many'}.${genderOf(kind)}`;
+    return this.t(`backup.variants.diff.${form}` as TranslationKey, { what });
+  }
+
+  private async compareAll(): Promise<void> {
+    const base = this.principal();
+    if (!base) return;
+    for (const v of this.all()) {
+      if (v.protected) continue;
+      const found = await this.changes.against(v, base);
+      this.differences.update((m) => new Map(m).set(v.id, found));
+    }
+  }
+
+  private readMergedParam(): void {
+    const id = this.route.snapshot.queryParamMap.get('justMerged')?.trim();
+    if (!id) return;
+    this.mergedName.set(this.all().find((v) => v.id === id)?.name ?? null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { justMerged: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private dormantDays(): number {
+    return this.settings.state().variants.dormantThresholdDays;
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<void> {
+    if (this.busy()) return;
+    this.working.set(true);
+    try {
+      await action();
+    } catch (e) {
+      this.errors.report(e);
+    } finally {
+      this.working.set(false);
+    }
   }
 }

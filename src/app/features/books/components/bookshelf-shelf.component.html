@@ -1,0 +1,54 @@
+<section
+  class="shelf"
+  [class.over]="over() && draggingId() !== null"
+  [attr.aria-label]="shelf().label"
+  (dragover)="onDragOver($event)"
+  (dragleave)="over.set(false)"
+  (drop)="onDrop($event, null)"
+>
+  <div class="row">
+    @for (book of shelf().books; track book.id) {
+      <button
+        type="button"
+        class="slot"
+        [class.opening]="openingId() === book.id"
+        [class.dimmed]="openingId() !== null && openingId() !== book.id"
+        [class.dragging]="draggingId() === book.id"
+        [attr.aria-label]="title(book)"
+        [title]="title(book)"
+        draggable="true"
+        (click)="openBook.emit(book)"
+        (dragstart)="dragStart.emit({ id: book.id, event: $event })"
+        (dragend)="dragEnd.emit()"
+        (drop)="onDrop($event, book.id)"
+      >
+        <mc-book-volume
+          [bookId]="book.id"
+          [title]="book.title"
+          [untitledLabel]="t('books.untitledTitle')"
+          [chapterCount]="book.chapterCount"
+          [accent]="book.accent"
+          [density]="density()"
+        />
+      </button>
+    } @empty {
+      <p class="hint">{{ t('books.shelf.emptyShelfHint') }}</p>
+    }
+  </div>
+  <div class="plank">
+    <h2 class="name mc-ellipsis">{{ shelf().label }}</h2>
+    <span class="count">{{ shelf().books.length }}</span>
+    @if (shelf().folder !== '') {
+      <mc-menu-button
+        class="menu"
+        variant="quiet"
+        icon="dots-three-vertical"
+        data-tutorial="books-shelf-menu"
+        [iconOnly]="true"
+        [label]="t('books.shelf.menu.label', { name: shelf().label })"
+        [options]="options()"
+        (choose)="choose($event)"
+      />
+    }
+  </div>
+</section>

@@ -2,7 +2,7 @@
 // comment list (mirrored from the rama via CommentsService), the popover
 // state (which comment is open / a new one being authored), and the
 // persistence flow on save/remove. The editor component owns the UI and
-// position math; this controller owns the data.
+// where the popover floats; this controller owns the data.
 
 import { signal } from '@angular/core';
 import type { JSONContent } from '@tiptap/core';
@@ -11,8 +11,6 @@ import type { TranslationKey } from '@core/i18n/i18n.types';
 import type { CommentRangeUpdate } from '@core/tiptap/comment-range-mapping/comment-range-mapping.ext';
 import type { CommentsService } from '@core/versioning/comments.service';
 import type { Comment, CommentRange, CommentSpan } from '@core/versioning/comments.types';
-
-import type { PopoverPosition } from './comment-popover.component';
 
 // why: mapped offsets arrive on every relevant transaction (potentially
 //      every keystroke); batching them behind a short debounce keeps the
@@ -36,7 +34,6 @@ export interface PopoverState {
   readonly range: CommentRange | null;
   readonly span: CommentSpan | null;
   readonly body: string;
-  readonly position: PopoverPosition;
   readonly error: string;
   readonly busy: boolean;
   readonly editing: boolean;
@@ -70,7 +67,6 @@ export class EditorCommentsCoordinator {
   //      also carries a single-block range.
   openNew(
     blockId: string | null,
-    position: PopoverPosition,
     range: CommentRange | null = null,
     span: CommentSpan | null = null,
   ): void {
@@ -81,14 +77,13 @@ export class EditorCommentsCoordinator {
       range: span ? null : blockId ? range : null,
       span,
       body: '',
-      position,
       error: '',
       busy: false,
       editing: false,
     });
   }
 
-  openExisting(commentId: string, position: PopoverPosition): void {
+  openExisting(commentId: string): void {
     const comment = this.list().find((c) => c.id === commentId);
     if (!comment) return;
     this.popover.set({
@@ -98,7 +93,6 @@ export class EditorCommentsCoordinator {
       range: comment.range ?? null,
       span: comment.anchorType === 'range' ? (comment.span ?? null) : null,
       body: extractText(comment.body),
-      position,
       error: '',
       busy: false,
       editing: true,

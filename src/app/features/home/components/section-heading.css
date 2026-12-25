@@ -1,0 +1,36 @@
+/* Shared by the lists of Hoy. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+h2 a:hover {
+  text-decoration: underline;
+}
+ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.empty {
+  padding: 8px 0;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.more {
+  align-self: flex-start;
+  min-height: 36px;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.more:hover {
+  color: var(--mc-fg-primary);
+  text-decoration: underline;
+}

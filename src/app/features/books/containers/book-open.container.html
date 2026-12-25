@@ -3,360 +3,144 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-<div class="pane">
-  @if (active(); as book) {
-    @if (lock.showForeign()) {
-      <mc-lock-banner
-        kind="foreign"
-        [title]="t('books.lock.foreign.title')"
-        [message]="t('books.lock.foreign.message')"
-        [readonlyLabel]="t('books.lock.foreign.readonly')"
-        [takeoverLabel]="t('books.lock.foreign.takeover')"
-        (readonly)="lock.acceptReadonly()"
-        (takeover)="lock.takeover()"
-      />
-    } @else if (lock.showEvicted()) {
-      <mc-lock-banner
-        kind="evicted"
-        [title]="t('books.lock.evicted.title')"
-        [message]="t('books.lock.evicted.message')"
-        [dismissLabel]="t('books.lock.evicted.dismiss')"
-        (dismiss)="lock.dismissEvicted()"
-      />
-    }
-    <mc-book-meta-bar
-      [book]="book"
-      [status]="bookStatus()"
-      [availableTags]="tags()"
-      [editable]="lock.editable()"
-      [chaptersCount]="chapters().length"
-      [totalWords]="totalWords()"
-      (removeBook)="onDeleteBook()"
-      (duplicateBook)="onDuplicateBook()"
-      (exportBookMarkdown)="onExportBookMarkdown()"
-      (addTag)="onAddTag($event)"
-      (removeTag)="onRemoveTag($event)"
-    />
-
-    @if (!isOpen()) {
-      <section class="closed-wrap" [attr.aria-label]="t('books.open.coverLabel')">
-        <div
-          class="closed-book"
-          [class.opening]="opening()"
-          [style.--mc-book-bg]="coverPalette().bg"
-          [style.--mc-book-fg]="coverPalette().fg"
-        >
-          <div class="closed-flip" [class.flipped]="facing() === 'back'">
-            <button
-              type="button"
-              class="closed-face front"
-              [style.background-image]="
-                coverUrl()
-                  ? 'linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.5)), url(' + coverUrl() + ')'
-                  : null
-              "
-              [attr.aria-label]="t('books.open.openBook')"
-              [title]="t('books.open.openBook')"
-              (click)="onOpenBook($event)"
-            >
-              <span class="cover-stripe top" aria-hidden="true"></span>
-              <span class="cover-eyebrow">{{ t('books.title') }}</span>
-              <input
-                type="text"
-                class="cover-title-input"
-                [value]="book.title"
-                [placeholder]="t('books.placeholderTitle')"
-                [attr.aria-label]="t('books.placeholderTitle')"
-                [readOnly]="!lock.editable()"
-                (click)="$event.stopPropagation()"
-                (input)="onTitleInput($event)"
-              />
-              <input
-                type="text"
-                class="cover-subtitle"
-                [value]="book.subtitle ?? ''"
-                [placeholder]="t('books.open.subtitlePlaceholder')"
-                [attr.aria-label]="t('books.open.subtitlePlaceholder')"
-                [readOnly]="!lock.editable()"
-                (click)="$event.stopPropagation()"
-                (input)="onSubtitleInput($event)"
-              />
-              <span class="cover-meta">
-                @if (chapters().length === 1) {
-                  {{ t('books.chapters.countOne') }}
-                } @else {
-                  {{ t('books.chapters.countMany', { count: chapters().length }) }}
-                }
-                · {{ totalPages() }} p.
-              </span>
-              <span class="cover-stripe bottom" aria-hidden="true"></span>
-              <span class="open-hint">{{ t('books.open.openBook') }}</span>
-            </button>
-            <div
-              class="closed-face back"
-              [style.background-image]="
-                backUrl()
-                  ? 'linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.58)), url(' + backUrl() + ')'
-                  : null
-              "
-            >
-              <section class="back-section">
-                <h4>{{ t('books.open.synopsisLabel') }}</h4>
-                <textarea
-                  class="back-synopsis"
-                  [value]="book.synopsis ?? ''"
-                  [placeholder]="t('books.open.synopsisPlaceholder')"
-                  [attr.aria-label]="t('books.open.synopsisLabel')"
-                  [readOnly]="!lock.editable()"
-                  (click)="$event.stopPropagation()"
-                  (input)="onSynopsisInput($event)"
-                ></textarea>
-              </section>
-              <section class="back-section">
-                <h4>{{ t('books.open.authorLabel') }}</h4>
-                @if (authorBio(); as bio) {
-                  <p class="back-author-bio">{{ bio }}</p>
-                } @else {
-                  <a
-                    class="back-author-empty"
-                    routerLink="/settings"
-                    (click)="$event.stopPropagation()"
-                  >
-                    {{ t('books.open.authorEmptyHint') }}
-                  </a>
-                }
-              </section>
-            </div>
-          </div>
-
-          @if (bookmarkRibbonTop(); as top) {
-            <button
-              type="button"
-              class="bookmark-ribbon"
-              [style.top.%]="top"
-              [attr.aria-label]="t('books.open.goToBookmark')"
-              [title]="t('books.open.goToBookmark')"
-              (click)="onGoToBookmark()"
-            >
-              <mc-icon name="bookmark" />
-            </button>
-          }
-        </div>
-
-        <button
-          type="button"
-          class="flip-btn"
-          [attr.aria-label]="
-            facing() === 'front' ? t('books.open.flipToBack') : t('books.open.flipToFront')
-          "
-          [title]="facing() === 'front' ? t('books.open.flipToBack') : t('books.open.flipToFront')"
-          (click)="onFlip()"
-        >
-          <mc-icon name="arrows-clockwise" />
-        </button>
-
-        @if (lock.editable()) {
-          <div class="face-photo-controls">
-            @if (facing() === 'front') {
-              <button
-                type="button"
-                class="face-photo-btn"
-                (click)="coverFileInput.click()"
-                [attr.aria-label]="t('books.open.coverPick')"
-                [title]="t('books.open.coverPick')"
-              >
-                <mc-icon name="image" />
-              </button>
-              @if (coverUrl()) {
-                <button
-                  type="button"
-                  class="face-photo-btn"
-                  (click)="onRemoveCover()"
-                  [attr.aria-label]="t('books.open.coverRemove')"
-                  [title]="t('books.open.coverRemove')"
-                >
-                  <mc-icon name="trash" />
-                </button>
-              }
-            } @else {
-              <button
-                type="button"
-                class="face-photo-btn"
-                (click)="backFileInput.click()"
-                [attr.aria-label]="t('books.open.backPick')"
-                [title]="t('books.open.backPick')"
-              >
-                <mc-icon name="image" />
-              </button>
-              @if (backUrl()) {
-                <button
-                  type="button"
-                  class="face-photo-btn"
-                  (click)="onRemoveBack()"
-                  [attr.aria-label]="t('books.open.backRemove')"
-                  [title]="t('books.open.backRemove')"
-                >
-                  <mc-icon name="trash" />
-                </button>
-              }
-            }
-          </div>
-          <input
-            #coverFileInput
-            type="file"
-            accept="image/*"
-            hidden
-            (change)="onPickCover($event)"
-          />
-          <input #backFileInput type="file" accept="image/*" hidden (change)="onPickBack($event)" />
+@if (store.book(); as book) {
+  <header class="top">
+    <nav class="crumbs" [attr.aria-label]="t('entity.location')">
+      @for (c of crumbs(); track $index; let first = $first) {
+        @if (!first) {
+          <span aria-hidden="true">/</span>
         }
-      </section>
-    } @else {
-      <section class="open-book" [attr.aria-label]="t('books.open.indexLabel')">
-        <button
-          type="button"
-          class="page-nav prev"
-          [attr.aria-label]="atFirst() ? t('books.open.closeBook') : t('books.open.prevSpread')"
-          [title]="atFirst() ? t('books.open.closeBook') : t('books.open.prevSpread')"
-          (click)="prevSpread()"
-        >
-          ‹
-        </button>
+        <a class="mc-ellipsis" [routerLink]="c.link" [queryParams]="c.queryParams">{{ c.label }}</a>
+      }
+    </nav>
+    <span class="status" role="status" [attr.data-status]="statusKey()">{{
+      statusKey() === 'saved'
+        ? t('entity.status.saved')
+        : statusKey() === 'saving'
+          ? t('entity.status.saving')
+          : statusKey() === 'unsaved'
+            ? t('entity.status.unsaved')
+            : t('entity.status.readonly')
+    }}</span>
+    <mc-more-menu data-tutorial="books-open-more" [label]="t('editor.tools.more')">
+      <mc-menu-item
+        icon="copy"
+        [label]="t('books.menu.duplicate')"
+        [disabled]="!lock.editable()"
+        (picked)="onDuplicate()"
+      />
+      <mc-menu-item
+        icon="download-simple"
+        [label]="t('books.menu.exportMd')"
+        (picked)="onExport()"
+      />
+      @if (lock.editable()) {
+        @if (otherShelves().length > 0) {
+          <hr />
+          @for (s of otherShelves(); track s.folder) {
+            <mc-menu-item icon="folder" [label]="s.label" (picked)="store.moveToShelf(s.folder)" />
+          }
+        }
+        <hr />
+        <mc-menu-item
+          icon="trash"
+          [danger]="true"
+          [label]="t('books.menu.delete')"
+          (picked)="onDeleteBook()"
+        />
+      }
+    </mc-more-menu>
+  </header>
 
-        <div class="spread">
-          <div class="spine" aria-hidden="true"></div>
-
-          <div class="page left">
-            @if (isIndex(current().left)) {
-              <div class="index-page">
-                <header class="index-head">
-                  <h3>{{ t('books.index.title') }}</h3>
-                  @if (lock.editable()) {
-                    <button
-                      type="button"
-                      class="primary tiny"
-                      data-tutorial="books-index-add"
-                      (click)="onAddChapter()"
-                    >
-                      + {{ t('books.chapters.new') }}
-                    </button>
-                  }
-                </header>
-                @if (current().left; as p) {
-                  @if (isIndex(p)) {
-                    @if (p.chapters.length === 0) {
-                      <p class="index-empty">{{ t('books.index.empty') }}</p>
-                    } @else {
-                      <ul class="index-list">
-                        @for (ch of p.chapters; track ch.id) {
-                          <li>
-                            <mc-chapter-index-card
-                              [chapter]="ch"
-                              [index]="$index + (p.pageNumber - 1) * 4"
-                              [total]="chapters().length"
-                              [editable]="lock.editable()"
-                              [thumbUrl]="chapterImageUrls()[ch.id] ?? null"
-                              (open)="onOpenChapter(ch.id)"
-                              (moveUp)="onMoveUp(ch.id)"
-                              (moveDown)="onMoveDown(ch.id)"
-                              (remove)="onRemoveChapter(ch.id)"
-                              (pickImage)="onPickChapterImage(ch.id, $event)"
-                              (removeImage)="onRemoveChapterImage(ch.id)"
-                            />
-                          </li>
-                        }
-                      </ul>
-                    }
-                  }
-                }
-              </div>
-            } @else {
-              <div class="blank-page" aria-hidden="true"></div>
-            }
-            <span class="page-folio left">{{ currentSpread() * 2 }}</span>
-          </div>
-
-          <div class="page right">
-            @if (isIndex(current().right)) {
-              <div class="index-page">
-                <header class="index-head">
-                  <h3>{{ t('books.index.title') }}</h3>
-                  @if (lock.editable()) {
-                    <button
-                      type="button"
-                      class="primary tiny"
-                      data-tutorial="books-index-add"
-                      (click)="onAddChapter()"
-                    >
-                      + {{ t('books.chapters.new') }}
-                    </button>
-                  }
-                </header>
-                @if (current().right; as p) {
-                  @if (isIndex(p)) {
-                    @if (p.chapters.length === 0) {
-                      <p class="index-empty">{{ t('books.index.empty') }}</p>
-                    } @else {
-                      <ul class="index-list">
-                        @for (ch of p.chapters; track ch.id) {
-                          <li>
-                            <mc-chapter-index-card
-                              [chapter]="ch"
-                              [index]="$index + (p.pageNumber - 1) * 4"
-                              [total]="chapters().length"
-                              [editable]="lock.editable()"
-                              [thumbUrl]="chapterImageUrls()[ch.id] ?? null"
-                              (open)="onOpenChapter(ch.id)"
-                              (moveUp)="onMoveUp(ch.id)"
-                              (moveDown)="onMoveDown(ch.id)"
-                              (remove)="onRemoveChapter(ch.id)"
-                              (pickImage)="onPickChapterImage(ch.id, $event)"
-                              (removeImage)="onRemoveChapterImage(ch.id)"
-                            />
-                          </li>
-                        }
-                      </ul>
-                    }
-                  }
-                }
-              </div>
-            } @else {
-              <div class="blank-page" aria-hidden="true"></div>
-            }
-            <span class="page-folio right">{{ currentSpread() * 2 + 1 }}</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="page-nav next"
-          [disabled]="atLast()"
-          [attr.aria-label]="t('books.open.nextSpread')"
-          [title]="t('books.open.nextSpread')"
-          (click)="nextSpread()"
-        >
-          ›
-        </button>
-      </section>
-
-      <footer class="spread-foot">
-        <span>{{
-          t('books.open.spreadOf', {
-            current: currentSpread() + 1,
-            total: spreads().length,
-          })
-        }}</span>
-      </footer>
-    }
-  } @else if (bookLoading()) {
-    <div class="book-skeleton" aria-busy="true" [attr.aria-label]="t('app.loading')">
-      <div class="sk-line sk-title sk-w-60"></div>
-      <div class="sk-line sk-stats sk-w-50"></div>
-      <div class="sk-line sk-card"></div>
-      <div class="sk-line sk-card"></div>
-      <div class="sk-line sk-card"></div>
-    </div>
-  } @else {
-    <div class="empty">{{ t('books.selectOne') }}</div>
+  @if (lock.showForeign()) {
+    <mc-lock-banner
+      kind="foreign"
+      [title]="t('books.lock.foreign.title')"
+      [message]="t('books.lock.foreign.message')"
+      [readonlyLabel]="t('books.lock.foreign.readonly')"
+      [takeoverLabel]="t('books.lock.foreign.takeover')"
+      (readonly)="lock.acceptReadonly()"
+      (takeover)="lock.takeover()"
+    />
+  } @else if (lock.showEvicted()) {
+    <mc-lock-banner
+      kind="evicted"
+      [title]="t('books.lock.evicted.title')"
+      [message]="t('books.lock.evicted.message')"
+      [dismissLabel]="t('books.lock.evicted.dismiss')"
+      (dismiss)="lock.dismissEvicted()"
+    />
   }
-</div>
+
+  <div class="spread">
+    <mc-book-cover
+      class="cover"
+      data-tutorial="books-open-cover"
+      [book]="book"
+      [face]="face()"
+      [photoUrl]="store.photos.faces()[face()] ?? null"
+      [summary]="summary()"
+      [resume]="resume()"
+      [editable]="lock.editable()"
+      [availableTags]="tags()"
+      [authorBio]="authorBio()"
+      (titleChange)="store.patch({ title: $event })"
+      (subtitleChange)="store.patch({ subtitle: $event })"
+      (synopsisChange)="store.patch({ synopsis: $event })"
+      (faceChange)="face.set($event)"
+      (resumeAt)="openChapter($event)"
+      (pickPhoto)="store.setFace(face() === 'front' ? 'cover' : 'back', $event)"
+      (removePhoto)="store.clearFace(face() === 'front' ? 'cover' : 'back')"
+      (addTag)="store.addTag($event)"
+      (removeTag)="store.removeTag($event)"
+    />
+    <section class="index" [attr.aria-label]="t('books.index.title')">
+      <header class="index-head">
+        <h2>{{ t('books.index.title') }}</h2>
+        @if (lock.editable()) {
+          <button
+            type="button"
+            class="mc-btn"
+            data-tutorial="books-index-add"
+            (click)="onAddChapter()"
+          >
+            <mc-icon name="plus" />
+            {{ t('books.chapters.new') }}
+          </button>
+        }
+      </header>
+      <ol class="chapters">
+        @for (ch of store.chapters(); track ch.id; let first = $first, last = $last) {
+          <li>
+            <mc-chapter-row
+              [chapter]="ch"
+              [first]="first"
+              [last]="last"
+              [bookmarked]="ch.id === bookmarkId()"
+              [editable]="lock.editable()"
+              [thumbUrl]="store.photos.chapters()[ch.id] ?? null"
+              (open)="openChapter(ch.id)"
+              (move)="store.moveChapter(ch.id, $event)"
+              (remove)="onRemoveChapter(ch.id, ch.title)"
+              (pickImage)="store.setChapterImage(ch.id, $event)"
+              (removeImage)="store.clearChapterImage(ch.id)"
+            />
+          </li>
+        } @empty {
+          <li class="none">{{ t('books.index.empty') }}</li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else if (store.loading()) {
+  <div class="book-skeleton" aria-busy="true" [attr.aria-label]="t('app.loading')">
+    <div class="sk-line sk-title sk-w-60"></div>
+    <div class="sk-line sk-card"></div>
+    <div class="sk-line sk-card"></div>
+    <div class="sk-line sk-card"></div>
+  </div>
+} @else {
+  <mc-empty-state class="mc-panel missing" icon="books" [title]="t('books.open.notFound')">
+    <a class="mc-btn" routerLink="/books">{{ t('books.open.backToShelf') }}</a>
+  </mc-empty-state>
+}

@@ -16,6 +16,29 @@
 .row:focus-within {
   outline: 2px solid var(--mc-accent-primary);
 }
+.row.plain {
+  gap: 6px 14px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.row.plain:focus-within {
+  outline: none;
+}
+.row.plain .input {
+  flex: 1 1 100%;
+  min-height: 28px;
+  padding: 0;
+  font-size: 14px;
+}
+.row.plain .input::placeholder {
+  color: var(--mc-fg-muted);
+}
+.row.plain .input:focus {
+  box-shadow: 0 1px 0 var(--mc-accent-primary);
+  border-radius: 0;
+}
 .input {
   flex: 1;
   min-width: 120px;

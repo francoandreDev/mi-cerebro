@@ -1,0 +1,119 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+:host(:hover),
+:host(:focus-within),
+:host(:has([aria-expanded='true'])),
+:host(.bookmarked) {
+  background: var(--mc-bg-selected);
+}
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 10px 0;
+  text-align: left;
+}
+/* why: the whole row opens the chapter; the action buttons sit above this layer. */
+.open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  content: '';
+}
+.open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.open:focus-visible::after {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: -2px;
+}
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--thumb);
+}
+.thumb svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.title {
+  font: 600 19px / 1.35 var(--mc-font-serif);
+}
+.sub,
+.pages {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.pages {
+  position: relative;
+  flex: 0 0 84px;
+  font-size: 14px;
+  text-align: right;
+}
+.actions {
+  position: relative;
+  z-index: 1;
+  display: none;
+  align-items: center;
+}
+.actions .step {
+  padding: 0 10px;
+  font-size: 14px;
+}
+/* why: hiding the buttons while their menu is open would close it under the pointer. */
+:host(:hover) .actions,
+:host(:focus-within) .actions,
+:host(:has([aria-expanded='true'])) .actions,
+:host(.bookmarked) .actions {
+  display: flex;
+}
+@media (hover: none), (max-width: 900px) {
+  .actions {
+    display: flex;
+  }
+  .actions .step {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  :host {
+    gap: 8px;
+  }
+  .open {
+    gap: 12px;
+  }
+  .pages {
+    flex-basis: 66px;
+    font-size: 13px;
+  }
+}

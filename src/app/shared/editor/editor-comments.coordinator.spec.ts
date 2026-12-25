@@ -50,7 +50,7 @@ describe('EditorCommentsCoordinator', () => {
     const coord = new EditorCommentsCoordinator(ctxOf(svc, pushClouds));
     await coord.loadFor('e-1');
 
-    coord.openNew('b-1', { top: 0, left: 0 });
+    coord.openNew('b-1');
     coord.setBody('hola');
     await coord.save();
 
@@ -68,7 +68,7 @@ describe('EditorCommentsCoordinator', () => {
     const coord = new EditorCommentsCoordinator(ctxOf(svc));
     await coord.loadFor('e-1');
 
-    coord.openNew(null, { top: 0, left: 0 });
+    coord.openNew(null);
     await coord.save();
 
     expect(calls.save).not.toHaveBeenCalled();
@@ -81,7 +81,7 @@ describe('EditorCommentsCoordinator', () => {
     const coord = new EditorCommentsCoordinator(ctxOf(svc));
     await coord.loadFor('e-1');
 
-    coord.openExisting('c-1', { top: 0, left: 0 });
+    coord.openExisting('c-1');
     expect(coord.popover()?.mode).toBe('edit');
     await coord.remove();
 
@@ -95,7 +95,7 @@ describe('EditorCommentsCoordinator', () => {
     const { svc } = fakeService([sample()]);
     const coord = new EditorCommentsCoordinator(ctxOf(svc));
     await coord.loadFor('e-1');
-    coord.openExisting('c-1', { top: 0, left: 0 });
+    coord.openExisting('c-1');
     coord.dismiss();
     expect(coord.popover()).toBeNull();
     expect(coord.list().length).toBe(1);

@@ -3,75 +3,56 @@ import { ChangeDetectionStrategy, Component, inject, output } from '@angular/cor
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { IconComponent } from '@shared/icon/icon.component';
+import type { IconName } from '@shared/icon/icons.data';
+
+interface FolderRow {
+  readonly dir: string;
+  readonly icon: IconName;
+  readonly about: TranslationKey;
+}
+
+// why: real directory names, created as shown by the workspace initializer.
+const FOLDERS: readonly FolderRow[] = [
+  { dir: 'notes', icon: 'note', about: 'onboarding.welcome.dir.notes' },
+  { dir: 'tasks', icon: 'check-square', about: 'onboarding.welcome.dir.tasks' },
+  { dir: 'goals', icon: 'target', about: 'onboarding.welcome.dir.goals' },
+  { dir: 'writings', icon: 'pen-nib', about: 'onboarding.welcome.dir.writings' },
+  { dir: 'books', icon: 'books', about: 'onboarding.welcome.dir.books' },
+  { dir: 'images', icon: 'image', about: 'onboarding.welcome.dir.images' },
+  { dir: 'music', icon: 'music-notes', about: 'onboarding.welcome.dir.music' },
+];
 
 @Component({
   selector: 'mc-welcome-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent],
   template: `
-    <section class="card" role="region" aria-labelledby="welcome-title">
-      <div class="hero">
-        <mc-icon name="sparkle" class="hero-icon mc-anim-float" />
-      </div>
-      <h1 id="welcome-title" class="title">{{ t('onboarding.welcome.title') }}</h1>
-      <p class="line">{{ t('onboarding.welcome.line1') }}</p>
-      <p class="line">{{ t('onboarding.welcome.line2') }}</p>
-      <p class="line">{{ t('onboarding.welcome.line3') }}</p>
-      <button type="button" class="primary mc-hover-grow" (click)="choose.emit()">
-        <mc-icon name="folder-open" />
-        <span>{{ t('common.chooseFolder') }}</span>
+    <section class="intro">
+      <h1>{{ i18n.t('onboarding.welcome.headline') }}</h1>
+      <p class="lead">{{ i18n.t('onboarding.welcome.lead') }}</p>
+      <button type="button" class="mc-btn mc-btn--primary" (click)="choose.emit()">
+        <mc-icon name="folder" />
+        {{ i18n.t('common.chooseFolder') }}
       </button>
+      <p class="returning">{{ i18n.t('onboarding.welcome.returning') }}</p>
+    </section>
+    <section class="mc-panel preview" [attr.aria-label]="i18n.t('onboarding.welcome.previewLabel')">
+      <p class="path">{{ i18n.t('onboarding.welcome.previewPath') }}</p>
+      <ul>
+        @for (row of folders; track row.dir) {
+          <li>
+            <mc-icon [name]="row.icon" />
+            <span class="name">{{ row.dir }}</span>
+            <span class="about">{{ i18n.t(row.about) }}</span>
+          </li>
+        }
+      </ul>
     </section>
   `,
-  styles: `
-    .card {
-      max-width: 560px;
-      margin: 10vh auto;
-      padding: var(--mc-space-6);
-      background: var(--mc-bg-surface);
-      border: 1px solid var(--mc-border-default);
-      border-radius: var(--mc-radius-lg);
-      box-shadow: var(--mc-shadow-md);
-    }
-    .title {
-      font-size: var(--mc-font-size-2xl);
-      margin-bottom: var(--mc-space-4);
-    }
-    .line {
-      color: var(--mc-fg-muted);
-      margin-bottom: var(--mc-space-2);
-      line-height: 1.5;
-    }
-    .hero {
-      text-align: center;
-      margin-bottom: var(--mc-space-3);
-    }
-    .hero-icon {
-      font-size: 3.5rem;
-      color: var(--mc-accent-primary);
-    }
-    .primary {
-      margin-top: var(--mc-space-4);
-      background: var(--mc-accent-primary);
-      color: var(--mc-accent-fg);
-      padding: var(--mc-space-3) var(--mc-space-5);
-      border-radius: var(--mc-radius-md);
-      font-weight: 600;
-      font-size: var(--mc-font-size-md);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .primary:hover {
-      background: var(--mc-accent-hover);
-    }
-  `,
+  styleUrl: './welcome-card.component.css',
 })
 export class WelcomeCardComponent {
   readonly choose = output<void>();
-
-  private readonly i18n = inject(I18nService);
-  protected t(key: TranslationKey): string {
-    return this.i18n.t(key);
-  }
+  protected readonly i18n = inject(I18nService);
+  protected readonly folders = FOLDERS;
 }

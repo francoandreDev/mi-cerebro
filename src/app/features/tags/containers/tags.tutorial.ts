@@ -3,12 +3,8 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: Etiquetas no tiene card propia en home-content.ts — copy nuevo,
-//      verificado contra tags.container.html: las etiquetas se crean desde
-//      otras entidades (no hay alta acá). Recolor/rename/merge/eliminar
-//      viven en el flujo condicional `tags-organize` (registerTagsOrganizeTutorial,
-//      tags-organize.tutorial.ts) porque esas filas solo existen con datos —
-//      este flujo esencial se queda con lo que siempre está disponible.
+// why: tags are created from the entities that use them, so this page has no "new"
+//      step; what needs an existing tag lives in `tags-organize`.
 export const TAGS_TUTORIAL: TutorialDefinition = {
   id: 'tags',
   pageId: 'tags',
@@ -26,14 +22,11 @@ export const TAGS_TUTORIAL: TutorialDefinition = {
       moreDetail: { bodyKey: 'tags.tutorial.filter.moreDetail' },
     },
     {
-      // why: mención de existencia — tag-detail (/tags/:id) no se navega
-      //      desde esta lista (no hay routerLink acá), sino desde el chip
-      //      de etiqueta que aparece en notas/tareas/metas/etc
-      //      (shared/tags/tag-chip.component.ts). Sin gesto propio en esta
-      //      página, así que queda sin `action`.
-      anchorSelector: '[data-tutorial="tags-header"]',
+      anchorSelector: '[data-tutorial="tags-row"]',
       titleKey: 'tags.tutorial.detail.title',
       bodyKey: 'tags.tutorial.detail.body',
+      action: { event: 'click', selector: '[data-tutorial="tags-row"] a', icon: 'tag' },
+      skipIfMissing: true,
     },
   ],
 };

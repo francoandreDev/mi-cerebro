@@ -68,7 +68,8 @@ export class MuseumScene3dComponent {
   private dragging = false;
   private dragDistance = 0;
   private lastPointer = { x: 0, y: 0 };
-  private yaw = Math.PI;
+  // why: 0 looks at the far wall, where the pictures hang; PI faces the empty one.
+  private yaw = 0;
   private pitch = 0;
   private rafId = 0;
   private lastFrameAt = 0;
@@ -117,7 +118,6 @@ export class MuseumScene3dComponent {
     this.dragging = true;
     this.dragDistance = 0;
     this.lastPointer = { x: event.clientX, y: event.clientY };
-    this.host().nativeElement.setPointerCapture(event.pointerId);
   }
 
   protected onPointerMove(event: PointerEvent): void {
@@ -126,13 +126,20 @@ export class MuseumScene3dComponent {
     const dy = event.clientY - this.lastPointer.y;
     this.dragDistance += Math.abs(dx) + Math.abs(dy);
     this.lastPointer = { x: event.clientX, y: event.clientY };
+    // why: capturing from the start would send the click to the host instead of the
+    //      canvas, and pictures would never open.
+    const host = this.host().nativeElement;
+    if (this.dragDistance > DRAG_CLICK_THRESHOLD_PX && !host.hasPointerCapture(event.pointerId)) {
+      host.setPointerCapture(event.pointerId);
+    }
     this.yaw -= dx * LOOK_SENSITIVITY;
     this.pitch = clamp(this.pitch - dy * LOOK_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
   }
 
   protected onPointerUp(event: PointerEvent): void {
     this.dragging = false;
-    this.host().nativeElement.releasePointerCapture(event.pointerId);
+    const host = this.host().nativeElement;
+    if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
   }
 
   private startLoop(): void {

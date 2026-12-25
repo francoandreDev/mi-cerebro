@@ -95,7 +95,7 @@
                       }
                       <span class="polaroid-caption">
                         <span class="polaroid-time">{{ p.date | mcDate }}</span>
-                        <span class="polaroid-message">{{ p.message.split('\n')[0] }}</span>
+                        <span class="polaroid-message">{{ subjectOf(p.message) }}</span>
                         @for (m of milestonesFor(p.oid); track m.name) {
                           <span class="polaroid-fossil-tag">{{
                             i18n.t('versioning.history.detail.polaroidFossil', {
@@ -268,7 +268,7 @@
             [attr.aria-expanded]="expandedPath() === d.filepath"
             (click)="toggleExpanded.emit(d.filepath)"
           >
-            <span class="entity-status">{{ d.status }}</span>
+            <span class="entity-status">{{ i18n.t(statusKey(d.status)) }}</span>
             <span class="entity-path">{{ d.filepath }}</span>
             @if (d.view.kind === 'binary') {
               <span class="entity-meta">

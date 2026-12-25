@@ -36,7 +36,7 @@ import type { TranslationKey, TranslationParams } from '@core/i18n/i18n.types';
       border: 1px solid var(--mc-border-default);
       border-radius: var(--mc-radius-md);
       box-shadow: var(--mc-shadow-md);
-      min-width: 320px;
+      min-width: min(320px, 100%);
       max-width: 480px;
     }
     .title {

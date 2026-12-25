@@ -1,8 +1,10 @@
 export const TRACK_DRAG_MIME = 'application/x-mc-track-ids';
+export const PLAYLIST_REORDER_MIME = 'application/x-mc-playlist-reorder';
+
+export function hasType(event: DragEvent, type: string): boolean {
+  return event.dataTransfer?.types.includes(type) === true;
+}
 
 export function hasFiles(event: DragEvent): boolean {
-  const types = event.dataTransfer?.types;
-  if (!types) return false;
-  for (const t of types) if (t === 'Files') return true;
-  return false;
+  return hasType(event, 'Files');
 }

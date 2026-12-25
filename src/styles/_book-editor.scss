@@ -73,24 +73,30 @@
   // estilo libro y deben aplicar sí o sí.
   mc-editor .ProseMirror {
     font-family: var(--mc-font-serif);
-    font-size: 17px;
-    line-height: 1.7;
+    font-size: 18px;
+    line-height: 1.62;
     color: var(--mc-fg-primary);
     hyphens: auto;
+  }
+  mc-editor .editor-host.is-empty::before {
+    font-family: var(--mc-font-serif);
+    font-size: 18px;
+    line-height: 1.62;
   }
   // why: usar el combinador > para que sólo aplique a párrafos
   //      directos del ProseMirror, no a los <p> dentro de <li>.
   //      Sin esto cada bullet/list item sale con drop cap gigante.
   mc-editor .ProseMirror > p {
-    text-indent: 1.5em;
-    margin: 0;
+    text-indent: 1.4em;
+    margin: 0 0 10px;
     orphans: 2;
     widows: 2;
   }
   mc-editor .ProseMirror > p:first-of-type {
     text-indent: 0;
   }
-  mc-editor .ProseMirror > p:first-of-type:not(.is-editor-empty)::first-letter {
+  // why: on by default and switched off from the reader's "Más" menu.
+  .drop-cap & mc-editor .ProseMirror > p:first-of-type:not(.is-editor-empty)::first-letter {
     font-family: var(--mc-font-serif);
     font-weight: 600;
     font-size: 3.4em;
@@ -137,7 +143,7 @@
     position: relative;
     margin: 1.4em 2.4em;
     font-style: italic;
-    color: var(--mc-book-paper-fg);
+    color: var(--mc-fg-primary);
     break-inside: avoid;
   }
   mc-editor .ProseMirror blockquote::before {
@@ -149,7 +155,7 @@
     font-style: normal;
     font-size: 2.4em;
     line-height: 1;
-    color: var(--mc-book-paper-muted);
+    color: var(--mc-fg-muted);
   }
   // why: mirror image of the opening mark — same font/size/color/offset,
   //      anchored to the LAST paragraph's own box (not the blockquote's,
@@ -167,7 +173,7 @@
     font-style: normal;
     font-size: 2.4em;
     line-height: 1;
-    color: var(--mc-book-paper-muted);
+    color: var(--mc-fg-muted);
   }
   // why: author/year (see citation.ext.ts) are two real <input>s in a
   //      NodeView, not free text — styled to disappear as form fields and
@@ -180,7 +186,7 @@
     letter-spacing: 0.03em;
     font-size: 0.85em;
     text-align: right;
-    color: var(--mc-book-paper-muted);
+    color: var(--mc-fg-muted);
   }
   mc-editor .ProseMirror footer[data-citation-attribution]::before {
     content: '— ';
@@ -198,14 +204,14 @@
     text-align: right;
   }
   mc-editor .ProseMirror footer[data-citation-attribution] input::placeholder {
-    color: var(--mc-book-paper-muted);
+    color: var(--mc-fg-muted);
     opacity: 0.6;
   }
   mc-editor .ProseMirror footer[data-citation-attribution] input:focus {
-    color: var(--mc-book-paper-fg);
+    color: var(--mc-fg-primary);
   }
   mc-editor .ProseMirror .mc-citation-sep {
-    color: var(--mc-book-paper-muted);
+    color: var(--mc-fg-muted);
   }
   mc-editor .ProseMirror hr {
     border: none;
@@ -232,5 +238,57 @@
     background: var(--mc-bg-elevated);
     padding: 0 0.2em;
     border-radius: 2px;
+  }
+}
+
+@media (max-width: 640px) {
+  .book-editor mc-editor .ProseMirror {
+    font-size: 19px;
+  }
+  // why: on a phone the reader brings its own bar at the bottom and a page needs the
+  //      whole screen; the section bar comes back on leaving the chapter.
+  mc-app-shell:has(mc-book-reader) {
+    --mc-bottom-nav-h: 0px !important;
+
+    mc-workspace-sidebar {
+      display: none !important;
+    }
+  }
+}
+
+// Chalk colours are light; on the light theme's paper they turn into their dark
+// counterparts (same hue), strokes and colour picker alike.
+@mixin chalk-on-light-paper {
+  mc-chapter-editor-pane mc-chalk-board,
+  mc-book-reader mc-chalk-toolbar .palette {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+:root[data-theme='light'] {
+  @include chalk-on-light-paper;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    @include chalk-on-light-paper;
+  }
+}
+
+// why: the layers panel is see-through for the blackboard; over text it can't be read.
+mc-chapter-editor-pane mc-chalk-layers-panel {
+  display: block;
+  border-radius: var(--mc-radius-md);
+  background: #1c1f1d;
+}
+
+mc-book-reader mc-more-menu .mc-btn.inline {
+  min-height: 40px;
+  color: var(--mc-fg-primary);
+  font-size: 14px;
+}
+
+// why: at the usual height the reminder notice sits on "Siguiente".
+@media (min-width: 641px) {
+  mc-app-shell:has(mc-book-reader) mc-reminder-toast .toast.toast {
+    bottom: calc(var(--mc-mini-player-h, 0px) + 84px);
   }
 }

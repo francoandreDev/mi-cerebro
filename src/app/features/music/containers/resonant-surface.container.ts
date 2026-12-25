@@ -5,6 +5,7 @@ import {
   ElementRef,
   effect,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -12,85 +13,117 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { PlayerService } from '@core/music/player.service';
+import { ThemeService } from '@core/theme/theme.service';
 
 import {
-  BASE_RADIUS_FACTOR,
   BASS_BIN_RANGE,
   BASS_COOLDOWN_MS,
-  MID_BIN_RANGE,
-  OSCILLOSCOPE_POINTS,
-  TREBLE_BIN_RANGE,
-  TREBLE_COOLDOWN_MS,
+  INNER_RING,
+  OUTER_RING,
   advanceRipples,
-  advanceSpokes,
   bandAverage,
-  clamp01,
   decideRipple,
-  decideSpokes,
   ema,
+  ringRadii,
+  spectrumBands,
   timeDomainPeak,
-  withAlpha,
   type Ripple,
-  type Spoke,
 } from './resonant-surface.audio';
+import { drawRing, drawRipples } from './resonant-surface.draw';
+import { TrackCoverContainer } from './track-cover.container';
 
+const SILENCE = {
+  inner: ringRadii([0], 0, INNER_RING),
+  outer: ringRadii([0], 0, OUTER_RING),
+} as const;
+
+/** The cover, ringed by two lines that move with the real sound of the player. */
 @Component({
   selector: 'mc-resonant-surface',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './resonant-surface.container.html',
-  styleUrl: './resonant-surface.container.css',
+  imports: [TrackCoverContainer],
+  template: `
+    <div
+      class="surface"
+      role="img"
+      [attr.aria-label]="t('music.surface.aria')"
+      [title]="t('music.surface.volumeNote')"
+    >
+      <canvas #canvas></canvas>
+      <mc-track-cover [path]="coverPath()" />
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+      container-type: size;
+    }
+    .surface {
+      position: relative;
+      display: grid;
+      place-items: center;
+      height: 100%;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    mc-track-cover {
+      width: 64cqmin;
+      height: 64cqmin;
+      border-radius: 50%;
+      font-size: 18cqmin;
+    }
+  `,
 })
 export class ResonantSurfaceContainer {
   private readonly player = inject(PlayerService);
+  private readonly theme = inject(ThemeService);
   private readonly i18n = inject(I18nService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
-  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly coverPath = input<string | null | undefined>(null);
 
-  protected readonly analyser = this.player.analyser;
-  protected readonly isPlaying = this.player.isPlaying;
-  protected readonly hasAudioPipeline = signal(false);
-
+  private readonly reducedMotion = signal(false);
   private ctx: CanvasRenderingContext2D | null = null;
-  private dpr = 1;
-  private timeBuf: Uint8Array<ArrayBuffer> | null = null;
-  private freqBuf: Uint8Array<ArrayBuffer> | null = null;
+  private timeBuf = new Uint8Array(0);
+  private freqBuf = new Uint8Array(0);
   private ripples: Ripple[] = [];
-  private spokes: Spoke[] = [];
   private rafId: number | null = null;
   private lastFrameAt = 0;
-  private lastBassSpawnAt = 0;
-  private lastTrebleSpawnAt = 0;
+  private lastRippleAt = 0;
   private bassEMA = 0;
-  private midEMA = 0;
-  private trebleEMA = 0;
-  private accentColor = '#7aa2ff';
+  private accent = 'currentColor';
 
   constructor() {
-    effect(() => this.hasAudioPipeline.set(this.analyser() !== null));
+    const destroyRef = inject(DestroyRef);
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = (): void => this.reducedMotion.set(query.matches);
+    syncMotion();
+    query.addEventListener('change', syncMotion);
+
     effect(() => {
-      const a = this.analyser();
-      if (a !== null && this.isPlaying()) this.startLoop(a);
-      else this.stopLoop();
-    });
-    effect(() => {
-      const canvas = this.canvasRef()?.nativeElement;
-      if (!canvas) return;
-      this.ctx = canvas.getContext('2d');
-      this.readAccentColor();
-      this.resizeCanvas();
-      this.drawStatic();
+      this.theme.resolved();
+      this.ctx = this.canvasRef().nativeElement.getContext('2d');
+      const analyser = this.player.analyser();
+      this.stopLoop();
+      if (analyser !== null && this.player.isPlaying() && !this.reducedMotion()) {
+        this.startLoop(analyser);
+      }
     });
 
-    const ro = new ResizeObserver(() => {
+    const resize = new ResizeObserver(() => {
       this.resizeCanvas();
-      if (this.rafId === null) this.drawStatic();
+      if (this.rafId === null) this.drawSilence();
     });
-    ro.observe(this.hostRef.nativeElement);
-    this.destroyRef.onDestroy(() => {
-      ro.disconnect();
-      this.stopLoop();
+    resize.observe(this.host);
+    destroyRef.onDestroy(() => {
+      resize.disconnect();
+      query.removeEventListener('change', syncMotion);
+      if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     });
   }
 
@@ -99,11 +132,8 @@ export class ResonantSurfaceContainer {
   }
 
   private startLoop(analyser: AnalyserNode): void {
-    if (this.timeBuf === null || this.timeBuf.length !== analyser.fftSize) {
-      this.timeBuf = new Uint8Array(new ArrayBuffer(analyser.fftSize));
-      this.freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
-    }
-    if (this.rafId !== null) return;
+    this.timeBuf = new Uint8Array(analyser.fftSize);
+    this.freqBuf = new Uint8Array(analyser.frequencyBinCount);
     this.lastFrameAt = performance.now();
     const tick = (now: number): void => {
       const dt = Math.min(0.05, (now - this.lastFrameAt) / 1000);
@@ -115,157 +145,57 @@ export class ResonantSurfaceContainer {
   }
 
   private stopLoop(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.rafId = null;
     this.ripples = [];
-    this.spokes = [];
     this.bassEMA = 0;
-    this.midEMA = 0;
-    this.trebleEMA = 0;
-    this.drawStatic();
+    this.accent = getComputedStyle(this.host).getPropertyValue('--mc-accent-primary').trim();
+    this.drawSilence();
   }
 
   private resizeCanvas(): void {
-    const canvas = this.canvasRef()?.nativeElement;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    this.dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.floor(rect.width * this.dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * this.dpr));
-  }
-
-  private readAccentColor(): void {
-    const accent = getComputedStyle(this.hostRef.nativeElement)
-      .getPropertyValue('--mc-accent-primary')
-      .trim();
-    if (accent.length > 0) this.accentColor = accent;
-  }
-
-  private drawStatic(): void {
-    const ctx = this.ctx;
-    const canvas = this.canvasRef()?.nativeElement;
-    if (!ctx || !canvas) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!this.hasAudioPipeline()) return;
-    const { cx, cy, baseR } = this.geometry(canvas);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.strokeStyle = withAlpha(this.accentColor, 0.45);
-    ctx.lineWidth = 1.5 * this.dpr;
-    ctx.beginPath();
-    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    const canvas = this.canvasRef().nativeElement;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(this.host.clientWidth * dpr));
+    canvas.height = Math.max(1, Math.floor(this.host.clientHeight * dpr));
   }
 
   private drawFrame(analyser: AnalyserNode, dt: number, now: number): void {
-    const ctx = this.ctx;
-    const canvas = this.canvasRef()?.nativeElement;
-    if (!ctx || !canvas || this.timeBuf === null || this.freqBuf === null) return;
-
     analyser.getByteTimeDomainData(this.timeBuf);
     analyser.getByteFrequencyData(this.freqBuf);
-
-    const { cx, cy, baseR, maxR } = this.geometry(canvas);
     const bass = bandAverage(this.freqBuf, BASS_BIN_RANGE);
-    const mid = bandAverage(this.freqBuf, MID_BIN_RANGE);
-    const treble = bandAverage(this.freqBuf, TREBLE_BIN_RANGE);
     this.bassEMA = ema(this.bassEMA, bass);
-    this.midEMA = ema(this.midEMA, mid);
-    this.trebleEMA = ema(this.trebleEMA, treble);
+    if (now - this.lastRippleAt >= BASS_COOLDOWN_MS) {
+      const ripple = decideRipple(bass, this.bassEMA);
+      if (ripple !== null) {
+        this.ripples.push(ripple);
+        this.lastRippleAt = now;
+      }
+    }
+    this.ripples = advanceRipples(this.ripples, dt);
     const peak = timeDomainPeak(this.timeBuf);
+    this.draw(
+      ringRadii(spectrumBands(this.freqBuf, 8), peak, INNER_RING),
+      ringRadii(spectrumBands(this.freqBuf, 5), peak, OUTER_RING),
+    );
+  }
 
-    if (now - this.lastBassSpawnAt >= BASS_COOLDOWN_MS) {
-      const r = decideRipple(bass, this.bassEMA);
-      if (r !== null) {
-        this.ripples.push(r);
-        this.lastBassSpawnAt = now;
-      }
-    }
-    if (now - this.lastTrebleSpawnAt >= TREBLE_COOLDOWN_MS) {
-      const s = decideSpokes(treble, this.trebleEMA);
-      if (s !== null) {
-        this.spokes.push(...s);
-        this.lastTrebleSpawnAt = now;
-      }
-    }
-    this.ripples = advanceRipples(this.ripples, dt, this.dpr);
-    this.spokes = advanceSpokes(this.spokes, dt);
+  private drawSilence(): void {
+    this.draw(SILENCE.inner, SILENCE.outer);
+  }
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  private draw(inner: readonly number[], outer: readonly number[]): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const { width, height } = ctx.canvas;
+    const side = Math.min(width, height);
+    const scale = side / 300;
+    ctx.clearRect(0, 0, width, height);
     ctx.save();
-    ctx.translate(cx, cy);
-    for (const r of this.ripples) {
-      if (r.radius > maxR) continue;
-      ctx.strokeStyle = withAlpha(this.accentColor, r.alpha * 0.55);
-      ctx.lineWidth = r.width * this.dpr;
-      ctx.beginPath();
-      ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    this.drawOscilloscope(ctx, baseR, peak, mid);
-    this.drawSpokes(ctx, baseR);
+    ctx.translate(width / 2, height / 2);
+    drawRipples(ctx, side, this.ripples, this.accent, scale);
+    drawRing(ctx, side, outer, { color: this.accent, alpha: 0.35, width: 1.5 * scale });
+    drawRing(ctx, side, inner, { color: this.accent, alpha: 1, width: 2 * scale });
     ctx.restore();
-  }
-
-  // why: wobble tracks the real peak amplitude of this frame so volume
-  // changes are visible 1:1; mid energy thickens the line so a vocal/lead
-  // shows up distinctly from a bass-only signal.
-  private drawOscilloscope(
-    ctx: CanvasRenderingContext2D,
-    baseR: number,
-    peak: number,
-    mid: number,
-  ): void {
-    const buf = this.timeBuf;
-    if (buf === null) return;
-    const step = Math.max(1, Math.floor(buf.length / OSCILLOSCOPE_POINTS));
-    const wobble = baseR * (0.12 + peak * 0.7);
-    const midNorm = clamp01(mid / 200);
-    ctx.strokeStyle = withAlpha(this.accentColor, 0.6 + midNorm * 0.35);
-    ctx.lineWidth = (1.5 + midNorm * 2.5) * this.dpr;
-    ctx.beginPath();
-    for (let i = 0; i < OSCILLOSCOPE_POINTS; i++) {
-      const sample = (buf[i * step] ?? 128) - 128;
-      const r = baseR + (sample / 128) * wobble;
-      const angle = (i / OSCILLOSCOPE_POINTS) * Math.PI * 2;
-      const x = Math.cos(angle) * r;
-      const y = Math.sin(angle) * r;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.stroke();
-  }
-
-  private drawSpokes(ctx: CanvasRenderingContext2D, baseR: number): void {
-    if (this.spokes.length === 0) return;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 1.5 * this.dpr;
-    for (const s of this.spokes) {
-      const inner = baseR * 1.05;
-      const outer = baseR * (1.05 + s.length);
-      const cx = Math.cos(s.angle);
-      const sy = Math.sin(s.angle);
-      ctx.strokeStyle = withAlpha(this.accentColor, s.alpha);
-      ctx.beginPath();
-      ctx.moveTo(cx * inner, sy * inner);
-      ctx.lineTo(cx * outer, sy * outer);
-      ctx.stroke();
-    }
-  }
-
-  private geometry(canvas: HTMLCanvasElement): {
-    cx: number;
-    cy: number;
-    baseR: number;
-    maxR: number;
-  } {
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const minSide = Math.min(canvas.width, canvas.height);
-    return { cx, cy, baseR: minSide * BASE_RADIUS_FACTOR, maxR: Math.hypot(cx, cy) };
   }
 }

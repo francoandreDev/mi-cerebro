@@ -1,0 +1,80 @@
+:host {
+  display: block;
+  padding: 16px 20px 20px;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field > span {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+input:not([type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+textarea {
+  resize: vertical;
+}
+.repeat {
+  display: flex;
+  gap: 12px;
+}
+.repeat .field {
+  flex: 1;
+}
+.repeat .every {
+  flex: 0 0 110px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* why: on a phone the detail would open below the whole list, out of sight. */
+@media (max-width: 640px) {
+  :host {
+    position: fixed;
+    right: 0;
+    bottom: var(--mc-bottom-nav-h, 0px);
+    left: 0;
+    z-index: 120;
+    max-height: 75vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    background: var(--mc-bg-elevated);
+    box-shadow: var(--mc-shadow-lg);
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

@@ -1,4 +1,142 @@
-<div class="reader" [class.focus-mode]="focusMode()">
+@if (store.chapter(); as ch) {
+  @let index = store.index();
+  <header class="bar" [class.focus]="focusMode.active()">
+    @if (focusMode.active()) {
+      <button type="button" class="mc-btn exit" (click)="toggleFocus()">
+        {{ t('books.editor.exitFocus') }}
+      </button>
+    } @else if (drawing()?.active()) {
+      @let draw = drawing()!;
+      <mc-chalk-toolbar
+        class="tools"
+        [docked]="true"
+        [active]="true"
+        [tool]="draw.tool()"
+        [color]="draw.color()"
+        [size]="draw.size()"
+        [layersOpen]="draw.layersOpen()"
+        [layerCount]="draw.layerCount()"
+        [canClear]="draw.canClear()"
+        [canUndo]="draw.canUndo()"
+        [canRedo]="draw.canRedo()"
+        (toggleActive)="draw.toggle()"
+        (toolChange)="draw.tool.set($event)"
+        (colorChange)="draw.color.set($event)"
+        (sizeChange)="draw.size.set($event)"
+        (clearActive)="draw.clear()"
+        (toggleLayers)="draw.toggleLayers()"
+        (exportBoard)="pane()?.exportDrawing($event)"
+        (undo)="draw.undo()"
+        (redo)="draw.redo()"
+      />
+    } @else {
+      <div class="place">
+        <a class="mc-ellipsis" [routerLink]="bookLink()">{{
+          store.book()?.title || t('books.untitledTitle')
+        }}</a>
+        @if (compact()) {
+          <span class="chapter mc-ellipsis">{{ ch.title || t('books.chapters.untitled') }}</span>
+        }
+      </div>
+      <span class="status" role="status" [attr.data-status]="statusKey()">{{
+        statusKey() === 'saved'
+          ? t('entity.status.saved')
+          : statusKey() === 'saving'
+            ? t('entity.status.saving')
+            : statusKey() === 'unsaved'
+              ? t('entity.status.unsaved')
+              : t('entity.status.readonly')
+      }}</span>
+      <button
+        type="button"
+        class="mc-btn mc-btn--quiet"
+        data-tutorial="books-reader-toc"
+        [attr.aria-pressed]="tocOpen()"
+        (click)="tocOpen.set(!tocOpen())"
+      >
+        {{ t('books.index.title') }}
+      </button>
+      @if (!compact()) {
+        @if (ttsState().supported) {
+          <button
+            type="button"
+            class="mc-btn mc-btn--quiet"
+            data-tutorial="books-editor-tts"
+            [attr.aria-pressed]="panel() === 'listen'"
+            (click)="onListenButton()"
+          >
+            {{ t('books.reader.listen') }}
+          </button>
+        }
+        @if (lock.editable()) {
+          <button
+            type="button"
+            class="mc-btn mc-btn--quiet"
+            data-tutorial="books-editor-draw"
+            (click)="drawing()?.toggle()"
+          >
+            {{ t('books.reader.draw') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="mc-btn mc-btn--quiet"
+          data-tutorial="books-editor-stats"
+          [attr.aria-pressed]="panel() === 'progress'"
+          (click)="togglePanel('progress')"
+        >
+          {{ t('books.reader.progressTitle') }}
+        </button>
+      }
+      <mc-more-menu data-tutorial="editor-more" [quiet]="true" [label]="t('editor.tools.more')">
+        @if (pane()?.editor(); as editor) {
+          <mc-editor-tools [editor]="editor" />
+        }
+        <hr />
+        @if (compact()) {
+          @if (ttsState().supported) {
+            <mc-menu-item
+              icon="speaker-high"
+              data-tutorial="books-editor-tts"
+              [label]="t('books.reader.listen')"
+              (picked)="onListenButton()"
+            />
+          }
+          @if (lock.editable()) {
+            <mc-menu-item
+              icon="pencil-simple"
+              data-tutorial="books-editor-draw"
+              [label]="t('books.reader.draw')"
+              (picked)="drawing()?.toggle()"
+            />
+          }
+          <mc-menu-item
+            icon="chart-line"
+            data-tutorial="books-editor-stats"
+            [label]="t('books.reader.progressTitle')"
+            (picked)="togglePanel('progress')"
+          />
+        }
+        <mc-menu-item
+          [label]="t('books.reader.dropCap')"
+          [checked]="dropCap()"
+          (picked)="toggleDropCap()"
+        />
+        <mc-menu-item
+          icon="download-simple"
+          data-tutorial="books-reader-export"
+          [label]="t('books.reader.exportChapter')"
+          (picked)="onExport()"
+        />
+      </mc-more-menu>
+      @if (!compact()) {
+        <button type="button" class="mc-btn" title="Ctrl + ." (click)="toggleFocus()">
+          {{ t('books.editor.focusLabel') }}
+        </button>
+      }
+    }
+  </header>
+
   @if (lock.showForeign()) {
     <mc-lock-banner
       kind="foreign"
@@ -18,161 +156,104 @@
       (dismiss)="lock.dismissEvicted()"
     />
   }
-  @if (!focusMode()) {
-    <header class="crumb">
-      <button type="button" class="crumb-btn" (click)="onBackToDesk()">‹ {{ bookTitle() }}</button>
-      @if (chapter(); as ch) {
-        <span class="crumb-sep">/</span>
-        <span class="crumb-current"
-          >{{ activeIndex() >= 0 ? indexLabel(activeIndex()) + ' · ' : ''
-          }}{{ chapterTitle() }}</span
-        >
-      }
-      <span class="spacer"></span>
-      @if (chapter()) {
+
+  <div class="body">
+    @if (tocOpen() && !focusMode.active()) {
+      @if (tocOverlays()) {
         <button
           type="button"
-          class="ghost"
-          data-tutorial="books-reader-export"
-          [attr.aria-label]="t('books.reader.exportChapter')"
-          [title]="t('books.reader.exportChapter')"
-          (click)="onExportChapterMarkdown()"
-        >
-          ⬇
-        </button>
+          class="veil"
+          [attr.aria-label]="t('books.reader.indexClose')"
+          (click)="tocOpen.set(false)"
+        ></button>
       }
-      <button
-        type="button"
-        class="ghost"
-        data-tutorial="books-reader-toc"
-        [class.active]="indexOpen()"
-        [attr.aria-label]="indexOpen() ? t('books.reader.indexClose') : t('books.reader.indexOpen')"
-        [title]="indexOpen() ? t('books.reader.indexClose') : t('books.reader.indexOpen')"
-        (click)="onToggleIndex()"
-      >
-        📑
-      </button>
-    </header>
-  }
-
-  <div class="body" [class.focus-mode]="focusMode()">
-    @if (!focusMode() && book(); as b) {
-      <mc-reader-toc-rail
-        class="rail-toc"
-        [chapters]="chapters()"
-        [activeChapterId]="chapter()?.id ?? null"
+      <mc-reader-toc
+        class="toc"
+        [chapters]="store.chapters()"
+        [activeChapterId]="ch.id"
         [editable]="lock.editable()"
-        (jumpTo)="onJumpTo($event)"
+        (jumpTo)="jumpTo($event)"
         (addChapter)="onAddChapter()"
       />
     }
-
-    @if (chapter(); as ch) {
+    <div class="page">
       <mc-chapter-editor-pane
         class="pane"
         data-tutorial="books-reader-pane"
         [chapter]="ch"
-        [status]="chapterStatus()"
         [editable]="lock.editable()"
-        [focusMode]="focusMode()"
-        [chapterIndex]="activeIndex()"
-        [chapterTotal]="chapters().length"
-        [stats]="stats()"
-        [bookmarkBlockId]="book()?.bookmark?.chapterId === ch.id ? book()!.bookmark!.blockId : null"
-        [ttsState]="ttsState()"
-        (titleChange)="onChapterTitleChange($event)"
-        (bodyChange)="onChapterBodyChange($event)"
-        (pageCountChange)="onChapterPageCountChange($event)"
-        (pageDrawingsChange)="onChapterPageDrawingsChange($event)"
-        (toggleFocus)="onToggleFocus()"
-        (toggleBookmark)="onToggleBookmarkChapter($event)"
-        (ttsAction)="onTtsAction($event)"
+        [chapterIndex]="index"
+        [bookmarkBlockId]="store.bookmarkBlockId()"
+        [landing]="landing()"
+        [dropCap]="dropCap()"
+        [measuring]="!focusMode.active()"
+        (titleChange)="store.patchChapter({ title: $event })"
+        (bodyChange)="store.patchChapter({ body: $event })"
+        (pageDrawingsChange)="store.patchChapter({ pageDrawings: $event })"
+        (pageCountChange)="store.setPageCount($event)"
+        (toggleBookmark)="store.toggleBookmark($event)"
       />
-    } @else if (chapterLoading()) {
-      <div class="chapter-skeleton" aria-busy="true" [attr.aria-label]="t('app.loading')">
-        <div class="sk-line sk-title"></div>
-        <div class="sk-line sk-body sk-w-95"></div>
-        <div class="sk-line sk-body sk-w-90"></div>
-        <div class="sk-line sk-body sk-w-80"></div>
-      </div>
-    } @else {
-      <div class="empty">{{ t('books.reader.notFound') }}</div>
-    }
-
-    @if (!focusMode() && book(); as b) {
-      <mc-reader-meta-rail
-        class="rail-meta"
-        [book]="b"
-        [chapters]="chapters()"
-        [activeIndex]="activeIndex()"
-      />
-    }
+      <footer class="foot" data-tutorial="books-reader-nav">
+        <button
+          type="button"
+          class="mc-btn"
+          [title]="t('books.editor.pageTurnPrev') + ' (RePág)'"
+          [disabled]="!canGoBack()"
+          (click)="turn('backward')"
+        >
+          {{ t('books.reader.back') }}
+        </button>
+        <mc-progress-bar
+          class="progress"
+          [value]="percent()"
+          [label]="t('books.reader.progressAria')"
+        />
+        <span class="count">{{ pagesLabel() }}</span>
+        <button
+          type="button"
+          class="mc-btn"
+          [title]="t('books.editor.pageTurnNext') + ' (AvPág)'"
+          [disabled]="!canGoOn()"
+          (click)="turn('forward')"
+        >
+          {{ t('books.reader.forward') }}
+        </button>
+      </footer>
+    </div>
   </div>
 
-  @if (!focusMode() && chapter()) {
-    <footer class="nav" data-tutorial="books-reader-nav">
-      @if (prev(); as p) {
+  @if (panel(); as open) {
+    <section
+      class="panel mc-panel"
+      [attr.aria-label]="t(open === 'listen' ? 'books.tts.settings' : 'books.reader.progressTitle')"
+    >
+      <header>
+        <h2>
+          {{ t(open === 'listen' ? 'books.tts.settings' : 'books.reader.progressTitle') }}
+        </h2>
         <button
           type="button"
-          class="nav-btn"
-          [title]="t('books.reader.previous') + ' · Alt + ←'"
-          (click)="onJumpTo(p.id)"
+          class="mc-btn mc-btn--quiet mc-btn--icon"
+          [attr.aria-label]="t('books.reader.closePanel')"
+          (click)="panel.set(null)"
         >
-          ‹ {{ indexLabel(activeIndex() - 1) }} · {{ p.title || t('books.chapters.untitled') }}
-        </button>
-      } @else {
-        <span></span>
-      }
-      <span class="hint">Alt + ← →</span>
-      @if (next(); as n) {
-        <button
-          type="button"
-          class="nav-btn next"
-          [title]="t('books.reader.next') + ' · Alt + →'"
-          (click)="onJumpTo(n.id)"
-        >
-          {{ indexLabel(activeIndex() + 1) }} · {{ n.title || t('books.chapters.untitled') }} ›
-        </button>
-      } @else {
-        <span></span>
-      }
-    </footer>
-  }
-
-  @if (indexOpen()) {
-    <aside class="drawer" role="dialog" [attr.aria-label]="t('books.reader.indexTitle')">
-      <header class="drawer-head">
-        <h3>{{ t('books.reader.indexTitle') }}</h3>
-        <button
-          type="button"
-          class="ghost"
-          [attr.aria-label]="t('books.reader.indexClose')"
-          (click)="onToggleIndex()"
-        >
-          ✕
+          <mc-icon name="x" />
         </button>
       </header>
-      <ul class="drawer-list">
-        @for (ch of chapters(); track ch.id; let i = $index) {
-          <li>
-            <button
-              type="button"
-              class="drawer-item"
-              [class.active]="ch.id === chapter()?.id"
-              (click)="onJumpTo(ch.id)"
-            >
-              <span class="drawer-num">{{ indexLabel(i) }}</span>
-              <span class="drawer-title">{{ ch.title || t('books.chapters.untitled') }}</span>
-              <span class="drawer-words">{{ ch.words || '·' }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-      @if (lock.editable()) {
-        <button type="button" class="drawer-add" (click)="onAddChapter()">
-          + {{ t('books.editor.newChapter') }}
-        </button>
+      @if (open === 'listen') {
+        <mc-tts-controls [state]="ttsState()" (action)="onTtsAction($event)" />
+      } @else {
+        <mc-reader-progress [chapters]="store.chapters()" [activeIndex]="index" [stats]="stats()" />
       }
-    </aside>
+    </section>
   }
-</div>
+} @else if (store.loading()) {
+  <div class="skeleton" aria-busy="true" [attr.aria-label]="t('app.loading')">
+    <div class="sk-page"></div>
+    <div class="sk-page"></div>
+  </div>
+} @else {
+  <mc-empty-state class="mc-panel missing" icon="books" [title]="t('books.reader.notFound')">
+    <a class="mc-btn" [routerLink]="bookLink()">{{ t('books.reader.backToDesk') }}</a>
+  </mc-empty-state>
+}

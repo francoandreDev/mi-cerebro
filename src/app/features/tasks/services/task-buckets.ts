@@ -19,41 +19,59 @@ export interface TaskBuckets {
 //      semanales raros cerca del fin de semana.
 const WEEK_DAYS = 7;
 
-export const bucketTasks = (tasks: readonly TaskSummary[], now: Date): TaskBuckets => {
-  const today = toIsoDate(now);
-  const weekCutoff = toIsoDate(addDays(now, WEEK_DAYS));
-  const today_: BucketedTask[] = [];
-  const week_: BucketedTask[] = [];
-  const backlog_: BucketedTask[] = [];
+// why: the day boundary is the user's, not UTC's — in the Americas the evening is
+//      already "tomorrow" in UTC and today's tasks would show up as overdue.
+export const isoDay = (date: Date, timezone: string): string =>
+  date.toLocaleDateString('sv-SE', { timeZone: timezone });
+
+export const bucketTasks = (
+  tasks: readonly TaskSummary[],
+  now: Date,
+  timezone = 'UTC',
+): TaskBuckets => {
+  const today = isoDay(now, timezone);
+  const weekCutoff = addDays(today, WEEK_DAYS);
+  const out = { today: [], week: [], backlog: [] } as Record<Bucket, BucketedTask[]>;
   for (const summary of tasks) {
-    const next = summary.dueDates[0];
-    if (!next) {
-      backlog_.push({ summary, bucket: 'backlog', overdue: false });
-      continue;
-    }
-    const due = next.slice(0, 10);
-    if (due <= today) {
-      today_.push({ summary, bucket: 'today', overdue: due < today && !summary.done });
-    } else if (due <= weekCutoff) {
-      week_.push({ summary, bucket: 'week', overdue: false });
-    } else {
-      backlog_.push({ summary, bucket: 'backlog', overdue: false });
-    }
+    const due = dueDay(summary);
+    const bucket: Bucket =
+      due === null || due > weekCutoff ? 'backlog' : due <= today ? 'today' : 'week';
+    const overdue = due !== null && due < today && !summary.done;
+    out[bucket].push({ summary, bucket, overdue });
   }
-  return { today: today_, week: week_, backlog: backlog_ };
+  return out;
 };
 
-export const bucketToDueDate = (bucket: Bucket, now: Date): readonly string[] => {
-  if (bucket === 'today') return [toIsoDate(now)];
+const UNDATED = '9999-12-31';
+
+// Soonest first, undated last; the manual position decides between equals.
+export const sortByDue = (entries: readonly BucketedTask[]): readonly BucketedTask[] =>
+  entries
+    .map((entry, i) => ({ entry, i, due: dueDay(entry.summary) ?? UNDATED }))
+    .sort((a, b) => Number(a.due > b.due) - Number(a.due < b.due) || a.i - b.i)
+    .map((x) => x.entry);
+
+/** The task right above `id` that it can be moved past: same due day, so the date order holds. */
+export const taskAbove = (entries: readonly BucketedTask[], id: string): BucketedTask | null => {
+  const i = entries.findIndex((e) => e.summary.id === id);
+  const above = entries[i - 1];
+  const self = entries[i];
+  return above && self && dueDay(above.summary) === dueDay(self.summary) ? above : null;
+};
+
+const dueDay = (s: TaskSummary): string | null => s.dueDates[0]?.slice(0, 10) ?? null;
+
+export const bucketToDueDate = (bucket: Bucket, now: Date, timezone = 'UTC'): readonly string[] => {
+  const today = isoDay(now, timezone);
+  if (bucket === 'today') return [today];
   // why: para "esta semana" cae al cuarto día desde hoy (mitad del rango de 7
   //      días) — un default razonable que el usuario puede ajustar luego.
-  if (bucket === 'week') return [toIsoDate(addDays(now, 3))];
+  if (bucket === 'week') return [addDays(today, 3)];
   return [];
 };
 
-const toIsoDate = (d: Date): string => d.toISOString().slice(0, 10);
-const addDays = (d: Date, n: number): Date => {
-  const copy = new Date(d.getTime());
-  copy.setUTCDate(copy.getUTCDate() + n);
-  return copy;
+const addDays = (iso: string, n: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 };

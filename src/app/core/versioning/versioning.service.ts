@@ -26,6 +26,11 @@ export interface CommitSummary {
   readonly parents: readonly string[];
 }
 
+// why: an interrupted atomic write leaves `<name>.tmp` behind (see writeAtomicViaTmp); it is
+//      not content. One that an older version already committed may still be removed.
+const isStagingLeftover = (filepath: string, head: number): boolean =>
+  filepath.endsWith('.tmp') && head === 0;
+
 @Injectable({ providedIn: 'root' })
 export class VersioningService {
   private readonly workspace = inject(WorkspaceService);
@@ -141,7 +146,10 @@ export class VersioningService {
   async commitAll(message: string): Promise<string | null> {
     const fs = await this.requireAdapter();
     const matrix = await git.statusMatrix({ fs, dir: REPO_DIR });
-    const dirty = matrix.filter(([, head, work, stage]) => head !== work || head !== stage);
+    const dirty = matrix.filter(
+      ([filepath, head, work, stage]) =>
+        (head !== work || head !== stage) && !isStagingLeftover(filepath, head),
+    );
     const ignored = await Promise.all(
       dirty.map(([filepath]) => git.isIgnored({ fs, dir: REPO_DIR, filepath })),
     );
@@ -241,7 +249,10 @@ export class VersioningService {
   async hasUncommittedChanges(): Promise<boolean> {
     const fs = await this.requireAdapter();
     const matrix = await git.statusMatrix({ fs, dir: REPO_DIR });
-    return matrix.some(([, head, work, stage]) => head !== work || head !== stage);
+    return matrix.some(
+      ([filepath, head, work, stage]) =>
+        (head !== work || head !== stage) && !isStagingLeftover(filepath, head),
+    );
   }
 
   // why: lightweight sibling of HistoryDiffService.collectChanges (features/

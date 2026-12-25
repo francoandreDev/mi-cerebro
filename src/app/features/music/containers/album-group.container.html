@@ -1,0 +1,64 @@
+<details [open]="expanded()">
+  <summary [title]="details()">
+    <mc-track-cover [path]="group().coverPath" />
+    <span class="names">
+      <span class="album mc-ellipsis">{{ group().album ?? t('music.album.noAlbum') }}</span>
+      <span class="artist mc-ellipsis">{{ subtitle() }}</span>
+    </span>
+    <mc-icon name="caret-down" class="caret" />
+  </summary>
+  <ul>
+    @for (track of group().tracks; track track.id) {
+      <li
+        draggable="true"
+        data-tutorial="music-row"
+        [class.current]="currentId() === track.id"
+        [class.selected]="selectedIds().has(track.id)"
+        (dragstart)="dragRow.emit({ id: track.id, event: $event })"
+      >
+        <button
+          type="button"
+          class="play"
+          [attr.aria-label]="rowLabel(track)"
+          [attr.aria-current]="currentId() === track.id ? 'true' : null"
+          (click)="playRow.emit(track.id)"
+        >
+          <mc-icon name="play" class="rest" />
+          <mc-icon
+            [name]="currentId() === track.id && playing() ? 'pause' : 'play'"
+            class="active"
+          />
+          <span class="title mc-ellipsis">{{ titleOf(track) }}</span>
+          <span class="time">{{ durationOf(track) }}</span>
+        </button>
+        <span class="tools">
+          <button
+            type="button"
+            role="checkbox"
+            class="select"
+            data-tutorial="music-bulk-select"
+            [attr.aria-checked]="selectedIds().has(track.id)"
+            [attr.aria-label]="t('music.bulk.selectRow') + ': ' + titleOf(track)"
+            [title]="t('music.bulk.selectRow')"
+            (click)="toggleSelect.emit({ id: track.id, range: $event.shiftKey })"
+          >
+            <span class="box">
+              @if (selectedIds().has(track.id)) {
+                <mc-icon name="check" />
+              }
+            </span>
+          </button>
+          <button
+            type="button"
+            class="delete"
+            [attr.aria-label]="t('common.delete') + ': ' + titleOf(track)"
+            [title]="t('common.delete')"
+            (click)="remove.emit(track.id)"
+          >
+            <mc-icon name="trash" />
+          </button>
+        </span>
+      </li>
+    }
+  </ul>
+</details>

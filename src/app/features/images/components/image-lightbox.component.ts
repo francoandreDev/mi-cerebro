@@ -10,6 +10,7 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 
+import { AutofocusDirective } from '@shared/forms/autofocus.directive';
 import { IconComponent } from '@shared/icon/icon.component';
 
 import type { GalleryImage } from '../models/gallery.types';
@@ -17,12 +18,14 @@ import type { GalleryImage } from '../models/gallery.types';
 @Component({
   selector: 'mc-image-lightbox',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  host: { role: 'dialog', 'aria-modal': 'true', '[attr.aria-label]': 'image().originalName' },
+  imports: [AutofocusDirective, IconComponent],
   template: `
     <button
       type="button"
       class="backdrop"
-      [attr.aria-label]="t('common.close')"
+      tabindex="-1"
+      aria-hidden="true"
       (click)="dismiss.emit()"
     ></button>
     <div class="frame">
@@ -34,7 +37,13 @@ import type { GalleryImage } from '../models/gallery.types';
         <span class="meta">{{ image().width }} × {{ image().height }}</span>
       </div>
     </div>
-    <button type="button" class="x" [attr.aria-label]="t('common.close')" (click)="dismiss.emit()">
+    <button
+      mcAutofocus
+      type="button"
+      class="x"
+      [attr.aria-label]="t('common.close')"
+      (click)="dismiss.emit()"
+    >
       <mc-icon name="x" />
     </button>
   `,
@@ -42,7 +51,7 @@ import type { GalleryImage } from '../models/gallery.types';
     :host {
       position: fixed;
       inset: 0;
-      z-index: 10;
+      z-index: 60;
       display: block;
     }
     .backdrop {
@@ -59,6 +68,10 @@ import type { GalleryImage } from '../models/gallery.types';
       right: var(--mc-space-3);
       background: transparent;
       border: 0;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
       color: #fff;
       font-size: 1.5rem;
       cursor: pointer;
@@ -90,7 +103,7 @@ import type { GalleryImage } from '../models/gallery.types';
       pointer-events: auto;
     }
     .meta {
-      color: #888;
+      color: #bbb;
     }
   `,
 })

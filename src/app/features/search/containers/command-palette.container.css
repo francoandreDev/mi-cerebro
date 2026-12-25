@@ -11,7 +11,7 @@
 .dialog {
   background: var(--mc-bg-base);
   color: var(--mc-fg-primary);
-  border: 1px solid var(--mc-border);
+  border: 1px solid var(--mc-border-default);
   border-radius: var(--mc-radius-md);
   width: min(640px, 92vw);
   max-height: 70vh;
@@ -23,7 +23,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--mc-border);
+  border-bottom: 1px solid var(--mc-border-default);
 }
 .input-icon {
   position: absolute;
@@ -44,7 +44,7 @@
 }
 .warn {
   padding: var(--mc-space-2) var(--mc-space-5);
-  color: var(--mc-fg-warn, #c80);
+  color: var(--mc-warning-text);
   font-size: 0.85rem;
   margin: 0;
   display: inline-flex;
@@ -72,7 +72,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--mc-fg-muted);
-  border-bottom: 1px solid var(--mc-border-subtle, transparent);
+  border-bottom: 1px solid var(--mc-border-default);
   list-style: none;
 }
 .hit.query {
@@ -103,7 +103,7 @@
 .hit {
   padding: var(--mc-space-3) var(--mc-space-5);
   cursor: pointer;
-  border-bottom: 1px solid var(--mc-border-subtle, transparent);
+  border-bottom: 1px solid var(--mc-border-default);
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto auto;
@@ -149,6 +149,11 @@
   padding: var(--mc-space-2) var(--mc-space-5);
   color: var(--mc-fg-muted);
   font-size: 0.75rem;
-  border-top: 1px solid var(--mc-border);
+  border-top: 1px solid var(--mc-border-default);
   margin: 0;
+}
+mark {
+  background: transparent;
+  color: var(--mc-accent-text);
+  font-weight: 600;
 }

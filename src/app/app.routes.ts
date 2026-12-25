@@ -7,9 +7,11 @@ export const routes: Routes = [
     loadChildren: () => import('./features/home/home.routes').then((m) => m.homeRoutes),
   },
   {
+    // why: the old summary page became Hoy; saved links and the last visited
+    //      route of existing installs keep working.
     path: 'dashboard',
-    loadChildren: () =>
-      import('./features/dashboard/dashboard.routes').then((m) => m.dashboardRoutes),
+    redirectTo: '',
+    pathMatch: 'full',
   },
   {
     path: 'notes',
@@ -79,6 +81,10 @@ export const routes: Routes = [
   {
     path: 'sync',
     loadChildren: () => import('./features/sync/sync.routes').then((m) => m.syncRoutes),
+  },
+  {
+    path: 'guide',
+    loadChildren: () => import('./features/guide/guide.routes').then((m) => m.guideRoutes),
   },
   {
     // why: internal QA-only page, not linked from the rail/nav.

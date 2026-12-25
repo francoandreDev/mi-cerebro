@@ -1,543 +1,59 @@
-<mc-confirm-dialog
-  [request]="confirm.request()"
-  (confirmed)="confirm.accept()"
-  (cancelled)="confirm.cancel()"
-/>
-<section class="page">
-  <header class="head">
-    <h2><mc-icon name="gear" class="title-icon mc-hover-spin" /> {{ t('settings.title') }}</h2>
-  </header>
+<div class="mc-page">
+  <mc-page-header [title]="i18n.t('settings.title')">
+    <mc-text-field
+      class="search"
+      data-tutorial="settings-search"
+      [placeholder]="i18n.t('backup.settings.search')"
+      [(value)]="query"
+    />
+  </mc-page-header>
 
-  <div class="layout">
-    <nav class="nav" data-tutorial="settings-nav" role="tablist" aria-orientation="vertical">
-      @for (s of sections; track s.id) {
-        <button
-          type="button"
-          class="nav-item"
-          role="tab"
-          [class.active]="activeSection() === s.id"
-          [attr.aria-selected]="activeSection() === s.id"
-          [attr.aria-controls]="'sect-' + s.id"
-          [attr.aria-label]="t(s.labelKey)"
-          [attr.data-tutorial]="'settings-tab-' + s.id"
-          [title]="t(s.labelKey)"
-          (click)="selectSection(s.id)"
-        >
-          <mc-icon class="nav-icon" [name]="s.icon" />
-          <span class="nav-label">{{ t(s.labelKey) }}</span>
-        </button>
-      }
-    </nav>
-
-    <div class="panel">
-      @if (activeSection() === 'general') {
-        <section
-          class="group"
-          id="sect-general"
-          role="tabpanel"
-          data-tutorial="settings-section-general"
-        >
-          <h3>{{ t('settings.section.general') }}</h3>
-
-          <label class="field">
-            <span class="label">{{ t('settings.timezone.label') }}</span>
-            <span class="row">
-              <input
-                type="text"
-                class="grow"
-                list="mc-tz-list"
-                [value]="draft()"
-                (input)="onInput($event)"
-                (keydown.enter)="apply($event)"
-                (keydown.escape)="revert($event)"
-                placeholder="Continent/City"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <button
-                type="button"
-                class="primary"
-                data-tutorial="settings-apply"
-                [disabled]="draft().trim() === state().timezone"
-                (click)="apply()"
-              >
-                {{ t('settings.timezone.apply') }}
-              </button>
-            </span>
-            <datalist id="mc-tz-list">
-              @for (tz of timezones; track tz) {
-                <option [value]="tz"></option>
-              }
-            </datalist>
-            <span class="hint">
-              {{ t('settings.timezone.hint') }}
-              · {{ t('settings.timezone.current') }}: <strong>{{ state().timezone }}</strong>
-            </span>
-            @if (error()) {
-              <span class="error">{{ t('settings.timezone.invalid') }}</span>
-            }
-          </label>
-
-          <div class="field">
-            <span class="label">{{ t('settings.reindex.label') }}</span>
-            <span class="hint">{{ t('settings.reindex.hint') }}</span>
-            <button
-              type="button"
-              class="mc-hover-grow"
-              [disabled]="reindexRunning()"
-              (click)="runReindex()"
-            >
-              @if (reindexRunning()) {
-                <mc-icon name="spinner-gap" class="mc-anim-spin" />
-                <span>{{ t('settings.reindex.button.busy') }}</span>
-              } @else {
-                <mc-icon name="arrows-clockwise" />
-                <span>{{ t('settings.reindex.button') }}</span>
-              }
-            </button>
-            @if (reindexDone() && !reindexRunning()) {
-              <span class="hint">{{ t('settings.reindex.done') }}</span>
-            }
-          </div>
-        </section>
-      }
-
-      @if (activeSection() === 'remote') {
-        <section class="group" id="sect-remote" role="tabpanel">
-          <h3>{{ t('settings.remote.section.title') }}</h3>
-
-          @if (remoteConfig(); as cfg) {
-            <p class="muted">
-              {{ t('settings.remote.configured').replace('{url}', cfg.url) }}
-            </p>
-            @if (remoteLastPushAt(); as when) {
-              <p class="muted">
-                {{ t('settings.remote.lastPush').replace('{when}', when) }}
-              </p>
-            }
-            <p class="muted">
-              {{
-                cfg.corsProxyUrl
-                  ? t('settings.remote.proxy.active.custom').replace('{url}', cfg.corsProxyUrl)
-                  : t('settings.remote.proxy.active.public')
-              }}
-            </p>
-          } @else {
-            <p class="muted">{{ t('settings.remote.notConfigured') }}</p>
-          }
-
-          <label class="field">
-            <span class="label">{{ t('settings.remote.url.label') }}</span>
-            <input
-              type="url"
-              [value]="remoteUrlDraft()"
-              (input)="onRemoteUrlInput($event)"
-              [placeholder]="t('settings.remote.url.placeholder')"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <span class="hint">{{ t('settings.remote.url.hint') }}</span>
-            @if (remoteUrlError()) {
-              <span class="error">{{ t('settings.remote.errors.invalidUrl') }}</span>
-            }
-          </label>
-
-          <label class="field">
-            <span class="label">{{ t('settings.remote.token.label') }}</span>
-            <input
-              type="password"
-              [value]="remoteTokenDraft()"
-              (input)="onRemoteTokenInput($event)"
-              [placeholder]="t('settings.remote.token.placeholder')"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <span class="hint">{{ t('settings.remote.token.hint') }}</span>
-            @if (remoteTokenError()) {
-              <span class="error">{{ t('settings.remote.errors.emptyToken') }}</span>
-            }
-          </label>
-
-          <label class="field">
-            <span class="label">{{ t('settings.remote.proxy.label') }}</span>
-            <input
-              type="url"
-              [value]="remoteProxyDraft()"
-              (input)="onRemoteProxyInput($event)"
-              [placeholder]="t('settings.remote.proxy.placeholder')"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <span class="hint">{{ t('settings.remote.proxy.hint') }}</span>
-            @if (remoteProxyError()) {
-              <span class="error">{{ t('settings.remote.errors.invalidProxy') }}</span>
-            }
-          </label>
-
-          <span class="row">
-            <button type="button" class="primary mc-hover-grow" (click)="saveRemote()">
-              <mc-icon name="floppy-disk" />
-              <span>{{ t('settings.remote.save') }}</span>
-            </button>
-            <button
-              type="button"
-              class="mc-hover-grow"
-              (click)="pushRemote()"
-              [disabled]="!remoteConfig() || isPushing()"
-            >
-              @if (isPushing()) {
-                <mc-icon name="spinner-gap" class="mc-anim-spin" />
-                <span>{{ t('settings.remote.pushing') }}</span>
-              } @else {
-                <mc-icon name="arrow-square-out" />
-                <span>{{ t('settings.remote.push') }}</span>
-              }
-            </button>
-            @if (remoteConfig()) {
-              <button type="button" class="mc-hover-wiggle" (click)="clearRemote()">
-                <mc-icon name="x" />
-                <span>{{ t('settings.remote.clear') }}</span>
-              </button>
-            }
-          </span>
-
-          @if (remoteConfig()) {
-            <a class="row" routerLink="/sync">{{ t('settings.remote.openSync') }} →</a>
-          }
-
-          <label class="field">
-            <input
-              type="checkbox"
-              [checked]="state().versioning.compactWithRemote"
-              (change)="onToggleCompactWithRemote($event)"
-            />
-            <span class="label-inline">{{ t('settings.remote.compactWithRemote.label') }}</span>
-            <span class="hint">{{ t('settings.remote.compactWithRemote.hint') }}</span>
-          </label>
-        </section>
-      }
-
-      @if (activeSection() === 'versioning') {
-        <section class="group" id="sect-versioning" role="tabpanel">
-          <h3>{{ t('settings.section.versioning') }}</h3>
-
-          <label class="field">
-            <span class="label">{{ t('settings.versioning.autocommit') }}</span>
-            <span class="row">
-              <input
-                type="number"
-                min="1"
-                max="180"
-                [value]="autocommitDraft()"
-                (input)="onAutocommitInput($event)"
-                (keydown.enter)="applyAutocommit($event)"
-              />
-              <button
-                type="button"
-                class="primary"
-                [disabled]="autocommitDraft() === state().versioning.autocommitMinutes"
-                (click)="applyAutocommit()"
-              >
-                {{ t('settings.versioning.autocommit.apply') }}
-              </button>
-            </span>
-            <span class="hint">{{ t('settings.versioning.autocommit.hint') }}</span>
-          </label>
-
-          <p class="muted">
-            {{ t('settings.versioning.push') }}:
-            <strong>{{
-              state().versioning.pushAfterAutocommit ? t('common.on') : t('common.off')
-            }}</strong>
-            · <a routerLink="/sync">{{ t('settings.versioning.push.configure') }} →</a>
-          </p>
-
-          <label class="field">
-            <span class="label">{{ t('settings.versioning.compactionThreshold') }}</span>
-            <span class="row">
-              <input
-                type="number"
-                min="50"
-                max="10000"
-                [value]="compactionThresholdDraft()"
-                (input)="onCompactionThresholdInput($event)"
-                (keydown.enter)="applyCompactionThreshold($event)"
-              />
-              <button
-                type="button"
-                class="primary"
-                [disabled]="
-                  compactionThresholdDraft() === state().versioning.compactionThresholdCommits
-                "
-                (click)="applyCompactionThreshold()"
-              >
-                {{ t('settings.versioning.compactionThreshold.apply') }}
-              </button>
-            </span>
-            <span class="hint">{{ t('settings.versioning.compactionThreshold.hint') }}</span>
-          </label>
-        </section>
-      }
-
-      @if (activeSection() === 'variants') {
-        <section class="group" id="sect-variants" role="tabpanel">
-          <h3>{{ t('settings.section.variants') }}</h3>
-          <label class="field">
-            <span class="label">{{ t('settings.variants.dormant') }}</span>
-            <span class="row">
-              <input
-                type="number"
-                min="1"
-                max="365"
-                [value]="dormantDraft()"
-                (input)="onDormantInput($event)"
-                (keydown.enter)="applyDormant($event)"
-              />
-              <button
-                type="button"
-                class="primary"
-                [disabled]="dormantDraft() === state().variants.dormantThresholdDays"
-                (click)="applyDormant()"
-              >
-                {{ t('settings.variants.dormant.apply') }}
-              </button>
-            </span>
-            <span class="hint">{{ t('settings.variants.dormant.hint') }}</span>
-          </label>
-        </section>
-      }
-
-      @if (activeSection() === 'reminders') {
-        <section class="group" id="sect-reminders" role="tabpanel">
-          <h3>{{ t('settings.section.reminders') }}</h3>
-          <fieldset class="field theme-choice">
-            <legend class="label">{{ t('settings.reminders.lead.label') }}</legend>
-            <span class="row" role="radiogroup">
-              @for (preset of leadPresets; track preset.minutes) {
-                <button
-                  type="button"
-                  class="seg"
-                  role="radio"
-                  [class.active]="currentLead() === preset.minutes"
-                  [attr.aria-checked]="currentLead() === preset.minutes"
-                  (click)="selectLeadPreset(preset.minutes)"
-                >
-                  {{ t(asKey(preset.labelKey)) }}
-                </button>
-              }
-            </span>
-            <span class="hint">{{ t('settings.reminders.lead.hint') }}</span>
-          </fieldset>
-        </section>
-      }
-
-      @if (activeSection() === 'goals') {
-        <section class="group" id="sect-goals" role="tabpanel">
-          <h3>{{ t('settings.section.goals') }}</h3>
-          <label class="field">
-            <span class="label">{{ t('settings.goals.dormant') }}</span>
-            <span class="row">
-              <input
-                type="number"
-                min="1"
-                max="365"
-                [value]="goalsDormantDraft()"
-                (input)="onGoalsDormantInput($event)"
-                (keydown.enter)="applyGoalsDormant($event)"
-              />
-              <button
-                type="button"
-                class="primary"
-                [disabled]="goalsDormantDraft() === state().goals.dormantThresholdDays"
-                (click)="applyGoalsDormant()"
-              >
-                {{ t('settings.goals.dormant.apply') }}
-              </button>
-            </span>
-            <span class="hint">{{ t('settings.goals.dormant.hint') }}</span>
-          </label>
-        </section>
-      }
-
-      @if (activeSection() === 'author') {
-        <section class="group" id="sect-author" role="tabpanel">
-          <h3>{{ t('settings.section.author') }}</h3>
-
-          <label class="field">
-            <span class="label">{{ t('settings.authorBio.label') }}</span>
-            <textarea
-              class="grow"
-              rows="5"
-              [value]="authorBioDraft()"
-              (input)="onAuthorBioInput($event)"
-            ></textarea>
-            <span class="hint">{{ t('settings.authorBio.hint') }}</span>
-          </label>
-          <button type="button" class="primary" (click)="applyAuthorBio($event)">
-            {{ t('settings.authorBio.apply') }}
+  @if (groups().length === 0) {
+    <mc-empty-state [title]="i18n.t('backup.settings.noMatch')">
+      <button type="button" class="mc-btn" (click)="query.set('')">
+        {{ i18n.t('backup.settings.showAll') }}
+      </button>
+    </mc-empty-state>
+  } @else {
+    <div class="layout">
+      <nav data-tutorial="settings-nav" [attr.aria-label]="i18n.t('backup.settings.groups')">
+        @for (group of groups(); track group.id) {
+          <button
+            type="button"
+            [attr.data-tutorial]="'settings-group-' + group.id"
+            [attr.aria-current]="current() === group.id ? 'true' : null"
+            (click)="goTo(group.id)"
+          >
+            {{ i18n.t(group.label) }}
           </button>
-        </section>
-      }
-
-      @if (activeSection() === 'theme') {
-        <section class="group" id="sect-theme" role="tabpanel">
-          <h3>{{ t('settings.section.theme') }}</h3>
-
-          <fieldset class="field theme-choice">
-            <legend class="label">{{ t('settings.theme.override') }}</legend>
-            <span class="row" role="radiogroup">
-              @for (opt of themeOptions; track opt.value) {
-                <button
-                  type="button"
-                  class="seg"
-                  role="radio"
-                  [class.active]="state().theme.override === opt.value"
-                  [attr.aria-checked]="state().theme.override === opt.value"
-                  (click)="setTheme(opt.value)"
-                >
-                  {{ t(opt.labelKey) }}
-                </button>
+        }
+      </nav>
+      <div class="sections">
+        @for (group of groups(); track group.id) {
+          <section
+            [id]="'settings-' + group.id"
+            [attr.aria-labelledby]="'settings-title-' + group.id"
+          >
+            <h2 class="mc-section-title" [id]="'settings-title-' + group.id">
+              {{ i18n.t(group.id === 'appearance' ? 'backup.settings.theme' : group.label) }}
+            </h2>
+            @switch (group.id) {
+              @case ('appearance') {
+                <mc-appearance-section />
               }
-            </span>
-            <span class="hint">
-              {{ t('settings.theme.hint') }}
-              · {{ t('settings.theme.resolved') }}:
-              <strong>{{ t(resolvedThemeKey()) }}</strong>
-            </span>
-          </fieldset>
-
-          <fieldset class="field">
-            <legend class="label">{{ t('settings.theme.custom.title') }}</legend>
-            <span class="hint">{{ t('settings.theme.custom.hint') }}</span>
-
-            <label class="field">
-              <span class="label">{{ t('settings.theme.bgHue.label') }}</span>
-              <input
-                type="range"
-                min="0"
-                max="360"
-                step="1"
-                [value]="currentHue()"
-                (input)="onHueInput($event)"
-              />
-              <span class="hint">{{ currentHue() }}°</span>
-            </label>
-
-            <fieldset class="field">
-              <legend class="label">{{ t('settings.theme.bgSat.label') }}</legend>
-              <span class="row" role="radiogroup">
-                @for (s of satLevels; track s) {
-                  <button
-                    type="button"
-                    class="seg"
-                    role="radio"
-                    [class.active]="currentSat() === s"
-                    [attr.aria-checked]="currentSat() === s"
-                    (click)="setSat(s)"
-                  >
-                    {{ t(satLabelKey(s)) }}
-                  </button>
-                }
-              </span>
-            </fieldset>
-
-            <fieldset class="field">
-              <legend class="label">{{ t('settings.theme.accent.label') }}</legend>
-              <span class="row palette-grid" role="radiogroup">
-                @for (sw of accentPalette; track sw.id) {
-                  <button
-                    type="button"
-                    class="swatch-btn"
-                    role="radio"
-                    [mcBgColor]="resolvedTheme() === 'dark' ? sw.dark : sw.light"
-                    [class.active]="currentAccentId() === sw.id"
-                    [attr.aria-checked]="currentAccentId() === sw.id"
-                    [attr.aria-label]="sw.id"
-                    [title]="sw.id"
-                    (click)="setAccent(sw.id)"
-                  ></button>
-                }
-              </span>
-              <span class="hint">
-                {{ t('settings.theme.accent.contrast') }}:
-                <strong>{{ formatRatio(accentContrast().ratio) }}:1</strong>
-                @if (accentContrast().passesAAA) {
-                  <span class="ok">AAA</span>
-                } @else if (accentContrast().passesAA) {
-                  <span class="ok">AA</span>
-                } @else {
-                  <span class="fail">{{ t('settings.theme.wcag.fail') }}</span>
-                }
-              </span>
-            </fieldset>
-
-            <div class="field">
-              <button type="button" (click)="resetTheme()">
-                {{ t('settings.theme.reset') }}
-              </button>
-            </div>
-          </fieldset>
-        </section>
-      }
-
-      @if (activeSection() === 'export') {
-        <section class="group" id="sect-export" role="tabpanel">
-          <h3>{{ t('settings.export.section.title') }}</h3>
-          <p class="hint">{{ t('settings.export.hint') }}</p>
-
-          <label class="field row">
-            <input
-              type="checkbox"
-              [checked]="exportIncludeAllVariants()"
-              (change)="onToggleIncludeVariants($event)"
-            />
-            <span>
-              <span class="label">{{ t('settings.export.option.variants.label') }}</span>
-              <span class="hint">{{ t('settings.export.option.variants.hint') }}</span>
-            </span>
-          </label>
-
-          <label class="field row">
-            <input
-              type="checkbox"
-              [checked]="exportIncludeAssets()"
-              (change)="onToggleIncludeAssets($event)"
-            />
-            <span>
-              <span class="label">{{ t('settings.export.option.assets.label') }}</span>
-              <span class="hint">{{ t('settings.export.option.assets.hint') }}</span>
-            </span>
-          </label>
-
-          <div class="field">
-            <button
-              type="button"
-              class="primary mc-hover-grow"
-              [disabled]="exportRunning()"
-              (click)="runExport()"
-            >
-              @if (exportRunning()) {
-                <mc-icon name="spinner-gap" class="mc-anim-spin" />
-                <span>{{ t('settings.export.button.busy') }}</span>
-              } @else {
-                <mc-icon name="archive" />
-                <span>{{ t('settings.export.button') }}</span>
+              @case ('alerts') {
+                <mc-alerts-section [visible]="visible()" />
               }
-            </button>
-            @if (exportProgress().phase === 'walking') {
-              <span class="hint">{{
-                t('settings.export.progress.walking', { count: exportProgress().count })
-              }}</span>
-            } @else if (exportProgress().phase === 'compressing') {
-              <span class="hint">{{
-                t('settings.export.progress.compressing', { count: exportProgress().count })
-              }}</span>
-            } @else if (exportProgress().phase === 'done') {
-              <span class="hint">{{ t('settings.export.progress.done') }}</span>
+              @case ('backup') {
+                <mc-backup-section [visible]="visible()" />
+              }
+              @case ('workspace') {
+                <mc-workspace-section [visible]="visible()" />
+              }
             }
-          </div>
-        </section>
-      }
+          </section>
+        }
+      </div>
     </div>
-  </div>
-</section>
+  }
+</div>

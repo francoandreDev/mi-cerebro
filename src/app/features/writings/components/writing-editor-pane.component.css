@@ -1,122 +1,22 @@
 :host {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  padding: var(--mc-space-4);
-  gap: var(--mc-space-3);
 }
-/* why: typewriter mode ("máquina de escribir", ver TypewriterModeService)
-   necesita que el propio host sea el scrollport para que scroll-padding
-   surta efecto — Chromium (único navegador soportado, ver reglas.md §3)
-   ya incluye scroll-padding en el cálculo de "traer el caret a la vista"
-   cuando el usuario tipea o mueve el cursor con las flechas, así que no
-   hace falta un plugin de ProseMirror escuchando selectionUpdate. min-height:0
-   deja que el host se achique dentro de `.canvas` (flex column) en vez de
-   forzar la altura del padre — sin eso overflow-y:auto nunca dispara. */
+/* why: typewriter mode needs the host itself to be the scrollport for scroll-padding to
+   work — Chromium (the only supported browser, reglas.md §3) already applies it when
+   bringing the caret into view, so no ProseMirror plugin is needed. min-height: 0 lets
+   the host shrink inside the column; without it overflow-y never kicks in. */
 :host.typewriter-mode {
   min-height: 0;
   overflow-y: auto;
   scroll-padding-block: 40vh;
 }
-.bar {
-  display: flex;
-  align-items: center;
-  gap: var(--mc-space-3);
-}
-.title-icon {
-  color: var(--mc-accent-primary);
-}
-.danger {
+.deadline-reminder {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.title-input {
-  flex: 1;
-  font-size: var(--mc-font-size-xl);
-  background: transparent;
-  border: none;
-  color: var(--mc-fg-primary);
-  padding: var(--mc-space-1) 0;
-}
-.title-input:focus {
-  outline: none;
-  border-bottom: 1px solid var(--mc-accent-primary);
-}
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-}
-.status[data-status='saving'] {
-  color: var(--mc-accent-primary);
-}
-.status[data-status='unsaved'] {
-  color: var(--mc-fg-warning, #d97706);
-}
-.danger {
-  background: transparent;
-  color: var(--mc-fg-muted);
-  border: 1px solid var(--mc-border-default);
-  padding: var(--mc-space-1) var(--mc-space-3);
-  border-radius: var(--mc-radius-md);
-}
-.danger:hover {
-  color: var(--mc-fg-primary);
-  border-color: var(--mc-accent-primary);
-}
-.meta {
-  display: flex;
-  align-items: center;
-  gap: var(--mc-space-2);
-  flex-wrap: wrap;
-}
-.meta-icon {
-  color: var(--mc-fg-muted);
-}
-.label {
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-}
-.deadline-input {
-  background: transparent;
-  border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-sm);
-  color: var(--mc-fg-primary);
-  padding: var(--mc-space-1) var(--mc-space-2);
-  font-size: var(--mc-font-size-sm);
-}
-.deadline-clear {
-  display: inline-flex;
-  align-items: center;
-  background: transparent;
-  border: 0;
-  color: var(--mc-fg-muted);
+  gap: 8px;
+  min-height: 32px;
   cursor: pointer;
-}
-.deadline-clear:hover {
-  color: var(--mc-fg-primary);
-}
-.reminder-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mc-space-1);
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-primary);
-  cursor: pointer;
-}
-.reminder-toggle input:disabled + span {
-  color: var(--mc-fg-dim);
-  cursor: default;
-}
-.reminder-hint {
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-  font-style: italic;
-}
-.editor {
-  flex: 1;
 }

@@ -3,26 +3,25 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: mismo patrón genérico que el resto de flujos `*-folders` (§8.86,
-//      roadmap-26-tutoriales.md) — crear, navegar, renombrar/mover/borrar
-//      vía el diálogo de "⋮". Igual que Notes/Goals (no como Books):
-//      `chalk-entry.component.ts` no tiene `draggable` ni
-//      `lists-shelf.container.html` cablea `(childDragOver)`/`(childDrop)`
-//      en `<mc-folder-breadcrumb>` — sólo `(navigate)`, `(createSubfolder)`,
-//      `(manageFolder)` — así que no hay gesto de "soltar una lista sobre
-//      una subcarpeta"; ese step se reemplaza por "abrir una subcarpeta con
-//      click", verificado contra el código real antes de asumir ninguno de
-//      los dos casos.
+// why: the breadcrumb only shows once there is a folder, so the flow starts at the
+//      menu that creates the first one and the breadcrumb steps are skippable.
 export const LISTS_FOLDERS_TUTORIAL: TutorialDefinition = {
   id: 'lists-folders',
   pageId: 'lists',
   labelKey: 'lists.tutorial.flow.folders',
   steps: [
     {
+      anchorSelector: '[data-tutorial="lists-shelf-more"]',
+      titleKey: 'lists.tutorial.folders.menu.title',
+      bodyKey: 'lists.tutorial.folders.menu.body',
+      action: { event: 'click', icon: 'folder-plus' },
+    },
+    {
       anchorSelector: '[data-tutorial="folder-breadcrumb-add"]',
       titleKey: 'lists.tutorial.folders.create.title',
       bodyKey: 'lists.tutorial.folders.create.body',
       action: { event: 'click', icon: 'folder-plus' },
+      skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="folder-breadcrumb-child"]',
@@ -47,6 +46,7 @@ export const LISTS_FOLDERS_TUTORIAL: TutorialDefinition = {
       titleKey: 'lists.tutorial.folders.navigate.title',
       bodyKey: 'lists.tutorial.folders.navigate.body',
       action: { event: 'click', icon: 'folder' },
+      skipIfMissing: true,
     },
   ],
 };

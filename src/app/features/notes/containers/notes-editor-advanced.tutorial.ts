@@ -3,43 +3,45 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: a diferencia de Books (toolbar propia, oculta la de
-//      `shared/editor/editor-toolbar.component.ts`), Notes usa el toolbar
-//      compartido tal cual — así que estos anchors (`editor-toolbar-*`) son
-//      genéricos, no prefijados `notes-`, y cualquier otra feature que use
-//      `mc-editor` los hereda gratis. Sin `route`: este flujo sólo se
-//      registra dentro de `NotesContainer`, que ya vive en `/notes/:id` —
-//      el picker únicamente aparece con una nota abierta, mismo patrón que
-//      `books-editor-advanced` (tampoco lleva `route`). Agrupado en 2 steps
-//      por categoría (texto / estructura y media), no un step por botón —
-//      `moreDetail` cubre el resto de cada grupo (§8.8, roadmap).
+// why: el formato vive en el menú que aparece al seleccionar texto (efímero:
+//      sólo existe con una selección) y el resto en "Más". Por eso el primer
+//      step apunta al texto, siempre presente, y los de adentro del menú
+//      llevan `skipIfMissing`: si la persona avanza sin abrirlo, se saltan.
+//      `editor-more` y `editor-toolbar-*` son anchors genéricos de
+//      `shared/editor` — cualquier pantalla con `mc-editor` los hereda. Sin
+//      `route`: se registra dentro de `NotesContainer` (`/notes/:id`).
 export const NOTES_EDITOR_ADVANCED_TUTORIAL: TutorialDefinition = {
   id: 'notes-editor-advanced',
   pageId: 'notes',
   labelKey: 'notes.tutorial.flow.editorAdvanced',
   steps: [
     {
-      anchorSelector: '[data-tutorial="editor-toolbar-format"]',
+      anchorSelector: '[data-tutorial="editor-host"]',
       titleKey: 'notes.tutorial.editorAdvanced.format.title',
       bodyKey: 'notes.tutorial.editorAdvanced.format.body',
-      action: { event: 'click', icon: 'text-b' },
       moreDetail: { bodyKey: 'notes.tutorial.editorAdvanced.format.moreDetail' },
+    },
+    {
+      anchorSelector: '[data-tutorial="editor-more"]',
+      titleKey: 'editor.tutorial.more.title',
+      bodyKey: 'editor.tutorial.more.body',
+      action: { event: 'click', icon: 'plus-circle' },
+      placement: 'left',
     },
     {
       anchorSelector: '[data-tutorial="editor-toolbar-structure"]',
       titleKey: 'notes.tutorial.editorAdvanced.structure.title',
       bodyKey: 'notes.tutorial.editorAdvanced.structure.body',
-      action: { event: 'click', icon: 'minus' },
       moreDetail: { bodyKey: 'notes.tutorial.editorAdvanced.structure.moreDetail' },
+      placement: 'left',
+      skipIfMissing: true,
     },
-    // why: sólo visible cuando ya existe al menos una galería de imágenes
-    //      (hasGalleries()) — el botón ni siquiera está en el DOM hasta
-    //      entonces, mismo caso que `books-editor-insert-image`.
+    // why: el ítem sólo existe cuando ya hay al menos una galería.
     {
       anchorSelector: '[data-tutorial="editor-toolbar-insert-image"]',
       titleKey: 'notes.tutorial.editorAdvanced.image.title',
       bodyKey: 'notes.tutorial.editorAdvanced.image.body',
-      action: { event: 'click', icon: 'image' },
+      placement: 'left',
       skipIfMissing: true,
     },
   ],

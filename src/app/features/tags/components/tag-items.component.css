@@ -1,0 +1,88 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 47px;
+  padding: 0;
+  border-bottom: 1px solid var(--mc-border-default);
+}
+.row > mc-icon {
+  flex: none;
+  color: var(--mc-fg-muted);
+  font-size: 18px;
+}
+.check {
+  position: relative;
+  z-index: 1;
+}
+.title,
+.detail {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title {
+  color: var(--mc-fg-primary);
+  font-size: 15px;
+  text-decoration: none;
+}
+.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.row:hover .title {
+  color: var(--mc-accent-text);
+}
+.title:focus-visible {
+  outline: none;
+}
+.row:has(.title:focus-visible) {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: -2px;
+}
+.done .title {
+  color: var(--mc-fg-muted);
+  text-decoration: line-through;
+}
+.detail {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.when {
+  flex: none;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.overdue {
+  color: var(--mc-danger-text);
+}
+
+/* why: on a phone the title and its preview don't fit side by side; stacking them
+   is what keeps titles readable instead of a few letters wide. */
+@media (max-width: 640px) {
+  .row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding: 12px 0;
+  }
+  .detail {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+}

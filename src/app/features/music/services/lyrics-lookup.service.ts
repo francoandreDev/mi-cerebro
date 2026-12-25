@@ -7,7 +7,7 @@ import { ERROR_CODES } from '@core/errors/error.codes';
 // id3-reader.ts). Never called automatically — the user explicitly looks it
 // up per track because artist/title guessed from a messy filename is
 // unreliable and results are unverified. Results aren't persisted to
-// Track/library JSON, only kept in-memory by the caller for the current
+// Track/library JSON, only kept in memory (`remember`) for the current
 // session, so a bad match never gets written to disk as if it were real
 // metadata.
 //
@@ -23,8 +23,25 @@ interface LyricsOvhResponse {
   readonly error?: string;
 }
 
+export interface LyricsSearch {
+  readonly artist: string;
+  readonly title: string;
+  readonly lyrics: string | null;
+  readonly status: 'found' | 'notFound' | 'error';
+}
+
 @Injectable({ providedIn: 'root' })
 export class LyricsLookupService {
+  private readonly searches = new Map<string, LyricsSearch>();
+
+  recall(trackId: string): LyricsSearch | null {
+    return this.searches.get(trackId) ?? null;
+  }
+
+  remember(trackId: string, search: LyricsSearch): void {
+    this.searches.set(trackId, search);
+  }
+
   async lookup(artist: string, title: string): Promise<string | null> {
     const a = artist.trim();
     const t = title.trim();

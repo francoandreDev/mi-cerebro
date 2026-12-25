@@ -20,9 +20,12 @@ export type ChalkExportFormat = 'png' | 'svg';
   imports: [ConfirmDialogComponent, IconComponent, MenuButtonComponent],
   templateUrl: './chalk-toolbar.component.html',
   styleUrl: './chalk-toolbar.component.css',
+  host: { '[class.docked]': 'docked()' },
 })
 export class ChalkToolbarComponent {
   readonly active = input<boolean>(false);
+  /** One row in the colors of the page, to stand in for its header. */
+  readonly docked = input<boolean>(false);
   readonly tool = input<ChalkTool>('chalk');
   readonly color = input<ChalkColorId>('white');
   readonly size = input<ChalkSize>('m');

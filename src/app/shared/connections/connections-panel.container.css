@@ -100,3 +100,60 @@
   background: var(--mc-bg-hover);
   outline: none;
 }
+.plain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+}
+.plain-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.plain-entity {
+  min-width: 0;
+  color: var(--mc-fg-primary);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.plain-entity:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.plain-entity:disabled {
+  color: var(--mc-fg-muted);
+  font-style: italic;
+  cursor: default;
+}
+.plain-unlink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 20px;
+  color: var(--mc-fg-muted);
+  font-size: 12px;
+}
+.plain-unlink:hover {
+  color: var(--mc-danger-text);
+}
+.plain-map {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.plain-map:hover {
+  color: var(--mc-fg-primary);
+  text-decoration: underline;
+}
+@media (hover: hover) {
+  .plain-unlink {
+    opacity: 0;
+  }
+  .plain-row:hover .plain-unlink,
+  .plain-unlink:focus-visible {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,40 @@
+<header>
+  <h2>
+    <button type="button" class="open" [attr.aria-label]="openLabel()" (click)="open.emit()">
+      <mc-highlight-text [text]="title()" [query]="query()" />
+    </button>
+  </h2>
+  @for (tag of shownTags(); track tag.id) {
+    <span class="dot" [style.background]="tag.color" [title]="tag.label"></span>
+  }
+  <time [attr.datetime]="list().updatedAt">{{ list().updatedAt | mcShortDate: 'day' }}</time>
+  <button type="button" class="delete" [attr.aria-label]="deleteLabel()" (click)="remove.emit()">
+    <mc-icon name="trash" />
+  </button>
+</header>
+@if (list().previewItems.length > 0) {
+  <ul>
+    @for (item of list().previewItems; track $index) {
+      <li><mc-highlight-text [text]="item" [query]="query()" /></li>
+    }
+  </ul>
+}
+@if (extraCount() > 0) {
+  <span class="more">{{ moreLabel() }}</span>
+}
+@if (adding()) {
+  <input
+    #field
+    type="text"
+    autocomplete="off"
+    [attr.aria-label]="addLabel()"
+    [placeholder]="t('lists.board.addPlaceholder')"
+    (keydown.enter)="onSubmit(field, $event)"
+    (keydown.escape)="onCancel($event)"
+    (blur)="onBlur(field)"
+  />
+} @else {
+  <button #trigger type="button" class="add" [attr.aria-label]="addLabel()" (click)="startAdding()">
+    {{ t('lists.board.addItem') }}
+  </button>
+}

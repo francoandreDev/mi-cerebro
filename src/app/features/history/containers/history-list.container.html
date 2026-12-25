@@ -1,0 +1,82 @@
+<mc-confirm-dialog
+  [request]="confirm.request()"
+  (confirmed)="confirm.accept()"
+  (cancelled)="confirm.cancel()"
+/>
+@if (empty()) {
+  <mc-empty-state
+    class="empty"
+    icon="clock-counter-clockwise"
+    [title]="t('backup.history.empty.title')"
+    [text]="t('backup.history.empty.text')"
+  >
+    <button type="button" class="mc-btn mc-btn--primary" [disabled]="saving()" (click)="saveNow()">
+      {{ t('backup.history.saveNow') }}
+    </button>
+  </mc-empty-state>
+} @else {
+  <div class="columns" [class.detail-open]="detailOpen()">
+    <div class="left">
+      <mc-text-field
+        data-tutorial="history-search"
+        [placeholder]="t('backup.history.search')"
+        [(value)]="query"
+      />
+      <div class="scroll" data-tutorial="history-timeline">
+        @if (!loaded()) {
+          <p class="muted" role="status">{{ t('backup.history.loading') }}</p>
+        } @else if (visible().length === 0) {
+          <mc-empty-state [title]="t('backup.history.noMatch')">
+            <button type="button" class="mc-btn" (click)="query.set('')">
+              {{ t('backup.history.clearSearch') }}
+            </button>
+          </mc-empty-state>
+        } @else {
+          <mc-change-list
+            [rows]="visible()"
+            [selected]="selectedOid()"
+            [timezone]="timezone()"
+            (pick)="open($event)"
+          />
+          @if (hasMore()) {
+            <button type="button" class="mc-btn mc-btn--quiet more" (click)="showMore()">
+              {{ t('backup.history.showMore') }}
+            </button>
+          }
+        }
+      </div>
+      <button
+        type="button"
+        class="mc-btn mc-btn--block"
+        data-tutorial="history-year"
+        (click)="openYear()"
+      >
+        {{ t('backup.history.year') }}
+      </button>
+    </div>
+
+    <div class="right">
+      <button type="button" class="mc-btn mc-btn--quiet back" (click)="closeDetail()">
+        {{ t('backup.history.backToList') }}
+      </button>
+      @if (selected(); as row) {
+        <mc-change-detail
+          class="mc-panel"
+          [title]="row.title"
+          [when]="whenOf(row.date)"
+          [detail]="detail()"
+          [restoring]="restoring()"
+          [notice]="notice()"
+          (restore)="askRestore($event)"
+          (showAll)="showAllItems()"
+        />
+      } @else {
+        <div class="mc-panel">
+          @if (loaded()) {
+            <mc-empty-state [title]="t('backup.history.pick')" />
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

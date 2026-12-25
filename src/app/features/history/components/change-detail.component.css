@@ -1,0 +1,78 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.heading {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.when {
+  margin-top: 2px;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.notice {
+  color: var(--mc-success-text);
+  font-size: 14px;
+}
+section,
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+section + section {
+  padding-top: 16px;
+  border-top: 1px solid var(--mc-border-default);
+}
+.item-head {
+  display: flex;
+  margin-bottom: -8px;
+  align-items: center;
+  gap: 12px;
+}
+h3 {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.label {
+  margin-bottom: -8px;
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.side {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.before {
+  background: color-mix(in srgb, var(--mc-state-danger) 16%, var(--mc-bg-surface));
+}
+.after {
+  background: color-mix(in srgb, var(--mc-state-success) 16%, var(--mc-bg-surface));
+}
+.muted {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+.more {
+  align-self: flex-start;
+}

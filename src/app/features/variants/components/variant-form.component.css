@@ -1,0 +1,90 @@
+dialog {
+  width: min(460px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--mc-border-default);
+  border-radius: 12px;
+  background: var(--mc-bg-surface);
+  color: var(--mc-fg-primary);
+  box-shadow: var(--mc-shadow-md);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.field input,
+.field select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mc-border-default);
+  border-radius: var(--mc-radius-md);
+  background: var(--mc-bg-base);
+  color: var(--mc-fg-primary);
+  font-size: 16px;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+}
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatch,
+.colors input {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--mc-bg-surface);
+  border-radius: 50%;
+  outline: 1px solid var(--mc-border-default);
+  cursor: pointer;
+}
+.colors input {
+  overflow: hidden;
+  border-radius: var(--mc-radius-md);
+}
+.swatch[aria-pressed='true'],
+.chosen {
+  outline: 3px solid var(--mc-fg-primary);
+}
+.error {
+  color: var(--mc-danger-text);
+  font-size: 14px;
+}
+.error:empty {
+  display: none;
+}
+.hint {
+  color: var(--mc-fg-muted);
+  font-size: 14px;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

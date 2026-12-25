@@ -3,215 +3,51 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-<header class="zone-head">
-  <h3>
-    <mc-icon name="music-note" class="zone-head-icon" />
-    {{ t('music.library') }} ({{ tracks().length }})
-  </h3>
-  <div class="zone-head-actions">
-    <div class="youtube-download" data-tutorial="music-youtube">
-      <input
-        type="url"
-        class="search-input"
-        data-tutorial="music-youtube-input"
-        [value]="youtubeUrl()"
-        [disabled]="youtubeAvailable && youtubeDownloading()"
-        (input)="onYoutubeUrlInput(asInput($event.target).value)"
-        [placeholder]="t('music.youtube.placeholder')"
-      />
-      @if (youtubeAvailable) {
-        <button
-          type="button"
-          class="mc-hover-grow"
-          data-tutorial="music-youtube-download"
-          [disabled]="youtubeDownloading() || youtubeUrl().trim() === ''"
-          (click)="onYoutubeDownload()"
-        >
-          <mc-icon name="download-simple" />
-          <span>{{
-            youtubeDownloading() ? t('music.youtube.downloading') : t('music.youtube.download')
-          }}</span>
-        </button>
-      } @else {
-        <button
-          type="button"
-          class="mc-hover-grow"
-          data-tutorial="music-youtube-download"
-          [title]="t('music.youtube.unavailableTooltip')"
-          [disabled]="youtubeUrl().trim() === ''"
-          (click)="onOpenYoutubeCommandModal()"
-        >
-          <mc-icon name="file" />
-          <span>{{ t('music.youtube.cmd.open') }}</span>
-        </button>
-      }
-    </div>
-    @if (youtubeCommandModalOpen()) {
-      <mc-youtube-command-modal [url]="youtubeUrl()" (closed)="onCloseYoutubeCommandModal()" />
-    }
-    <label class="primary mc-hover-grow" data-tutorial="music-upload">
-      <mc-icon name="upload-simple" />
-      <span>{{ t('music.upload') }}</span>
-      <input type="file" accept="audio/mpeg,.mp3" multiple hidden (change)="onPickFiles($event)" />
-    </label>
+@if (selectedIds().size > 0) {
+  <div
+    class="selection"
+    role="toolbar"
+    data-tutorial="music-bulk-bar"
+    [attr.aria-label]="countLabel()"
+  >
+    <span class="count" aria-live="polite">{{ countLabel() }}</span>
+    <mc-menu-button
+      variant="secondary"
+      data-tutorial="music-bulk-add-select"
+      [label]="t('music.nowPlaying.addTo')"
+      [options]="playlistOptions()"
+      (choose)="addSelectedTo($event)"
+    />
+    <button
+      type="button"
+      class="mc-btn mc-btn--danger"
+      data-tutorial="music-bulk-delete"
+      (click)="deleteSelected()"
+    >
+      {{ t('music.bulk.delete') }}
+    </button>
+    <button
+      type="button"
+      class="mc-btn mc-btn--quiet"
+      data-tutorial="music-bulk-clear"
+      (click)="clearSelection()"
+    >
+      {{ t('music.bulk.clear') }}
+    </button>
   </div>
-</header>
-
-<div
-  class="lib-zone"
-  data-tutorial="music-library"
-  [class.drop-active]="dragOver()"
-  (dragover)="onDragOver($event)"
-  (dragleave)="onDragLeave($event)"
-  (drop)="onDrop($event)"
->
-  @if (tracks().length === 0) {
-    <label class="drop-zone">
-      <mc-icon name="music-notes" />
-      <strong>{{ dragOver() ? t('music.dropZone.dragging') : t('music.dropZone.title') }}</strong>
-      <span>{{ t('music.dropZone.hint') }}</span>
-      <input type="file" accept="audio/mpeg,.mp3" multiple hidden (change)="onPickFiles($event)" />
-    </label>
-  } @else {
-    <div class="lib-search-wrap">
-      <mc-icon name="magnifying-glass" class="lib-search-icon" />
-      <input
-        #libSearch
-        type="search"
-        class="search-input lib-search"
-        [value]="query()"
-        (input)="onQueryInput(asInput($event.target).value)"
-        [placeholder]="t('music.searchTracks')"
-      />
-    </div>
-
-    @if (selectedCount() > 0) {
-      <div class="bulk-bar" data-tutorial="music-bulk-bar" role="toolbar">
-        <span class="bulk-count">{{ bulkCountLabel() }}</span>
-        <button
-          type="button"
-          class="ghost mc-hover-wiggle"
-          data-tutorial="music-bulk-delete"
-          (click)="onBulkDelete()"
-        >
-          <mc-icon name="trash" />
-          <span>{{ t('music.bulk.delete') }}</span>
-        </button>
-        <select
-          class="bulk-select"
-          data-tutorial="music-bulk-add-select"
-          (change)="onBulkAddToPlaylist($event)"
-          [attr.aria-label]="t('music.bulk.addTo')"
-        >
-          <option value="">{{ t('music.bulk.addTo') }}</option>
-          @for (p of playlistSummaries(); track p.id) {
-            <option [value]="p.id">{{ p.title || t('music.untitledPlaylist') }}</option>
-          }
-        </select>
-        <button
-          type="button"
-          class="ghost mc-hover-grow"
-          data-tutorial="music-bulk-clear"
-          (click)="onClearSelection()"
-        >
-          <mc-icon name="x" />
-          <span>{{ t('music.bulk.clear') }}</span>
-        </button>
-      </div>
-    }
-
-    @if (filteredTracks().length === 0) {
-      <p class="empty">
-        <mc-icon name="magnifying-glass" class="mc-anim-pulse" />
-        <span>{{ t('music.noTracksMatch') }}</span>
-      </p>
-    } @else {
-      <div class="albums">
-        @for (g of albumGroups(); track g.key) {
-          <details class="album" open>
-            <summary class="album-head">
-              <span class="album-cover" aria-hidden="true">
-                @if (coverUrlFor(g.coverPath); as coverUrl) {
-                  <img [src]="coverUrl" alt="" />
-                } @else {
-                  <mc-icon name="music-note" />
-                }
-              </span>
-              <span class="album-meta">
-                <span class="album-title">
-                  {{ g.album ?? t('music.album.noAlbum') }}
-                </span>
-                <span class="album-sub">
-                  <span class="album-artist">
-                    {{ g.artist ?? t('music.album.unknownArtist') }}
-                  </span>
-                  @if (g.year !== null) {
-                    <span class="album-year">· {{ g.year }}</span>
-                  }
-                  <span class="album-count">· {{ groupCountLabel(g.tracks.length) }}</span>
-                </span>
-              </span>
-              <mc-icon name="caret-down" class="album-caret" aria-hidden="true" />
-            </summary>
-            <ul class="album-tracks">
-              @for (tr of g.tracks; track tr.id) {
-                <li
-                  class="lib-row"
-                  draggable="true"
-                  (dragstart)="onRowDragStart(tr.id, $event)"
-                  [class.playing]="currentTrackId() === tr.id"
-                  [class.selected]="isSelected(tr.id)"
-                >
-                  <button
-                    type="button"
-                    class="sel"
-                    data-tutorial="music-bulk-select"
-                    (click)="onToggleSelect(tr.id, $event)"
-                    [attr.aria-label]="t('music.bulk.selectRow')"
-                    [attr.aria-pressed]="isSelected(tr.id)"
-                  >
-                    @if (isSelected(tr.id)) {
-                      <mc-icon name="check" />
-                    }
-                  </button>
-                  <button
-                    type="button"
-                    class="play"
-                    (click)="onPlayRow(tr.id)"
-                    [attr.aria-label]="t('music.playPause')"
-                  >
-                    @if (currentTrackId() === tr.id && isPlaying()) {
-                      <mc-icon name="pause" />
-                    } @else {
-                      <mc-icon name="play" />
-                    }
-                  </button>
-                  <span class="title" [attr.title]="tr.title ?? tr.originalName">
-                    @if (currentTrackId() === tr.id) {
-                      <span class="eq" [class.paused]="!isPlaying()" aria-hidden="true">
-                        <i></i><i></i><i></i>
-                      </span>
-                    }
-                    @if (tr.trackNumber !== undefined) {
-                      <span class="tn">{{ tr.trackNumber }}.</span>
-                    }
-                    {{ tr.title ?? tr.originalName }}
-                  </span>
-                  <span class="num">{{ formatDurationMs(tr.durationMs) }}</span>
-                  <button
-                    type="button"
-                    class="ghost mc-hover-wiggle"
-                    (click)="onDeleteRow(tr.id)"
-                    [attr.aria-label]="t('common.delete')"
-                  >
-                    <mc-icon name="trash" />
-                  </button>
-                </li>
-              }
-            </ul>
-          </details>
-        }
-      </div>
-    }
-  }
-</div>
+}
+@for (group of groups(); track group.key) {
+  <mc-album-group
+    [group]="group"
+    [expanded]="isExpanded(group)"
+    [currentId]="currentTrackId()"
+    [playing]="isPlaying()"
+    [selectedIds]="selectedIds()"
+    (playRow)="play($event)"
+    (remove)="askDelete([$event])"
+    (toggleSelect)="toggleSelect($event.id, $event.range)"
+    (dragRow)="onDragRow($event.id, $event.event)"
+  />
+} @empty {
+  <mc-empty-state icon="magnifying-glass" [title]="t('music.noTracksMatch')" />
+}

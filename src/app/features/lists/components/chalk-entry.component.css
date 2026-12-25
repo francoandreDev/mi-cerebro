@@ -1,0 +1,162 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 0 16px;
+  border-top: 2px dashed var(--mc-chalk-line);
+}
+:host(:hover) {
+  border-top-color: var(--mc-chalk-body);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--mc-chalk-title);
+  font:
+    700 28px / 1.26 Caveat,
+    cursive;
+}
+.open {
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+/* why: the whole column opens the list, with a single button for keyboards and
+   screen readers; the other controls sit above this layer. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.open:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.open:focus-visible::after {
+  outline: 2px dashed var(--mc-chalk-title);
+  outline-offset: 4px;
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+time {
+  flex: none;
+  color: var(--mc-chalk-body);
+  font-size: 13px;
+  text-transform: lowercase;
+}
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  color: var(--mc-chalk-title);
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+li::before {
+  content: '';
+  flex: none;
+  align-self: flex-start;
+  width: 6px;
+  height: 6px;
+  margin-top: 0.55em;
+  border-radius: 50%;
+  background: var(--mc-chalk-body);
+}
+.more {
+  color: var(--mc-chalk-body);
+  font-size: 13px;
+}
+.add,
+.delete,
+input {
+  position: relative;
+  z-index: 1;
+}
+.add {
+  color: var(--mc-chalk-body);
+  font-size: 14px;
+  line-height: 1.45;
+}
+/* why: the text keeps the board's rhythm; only the touch area grows. */
+.add::before {
+  content: '';
+  position: absolute;
+  inset: -10px -12px;
+}
+.add:hover {
+  color: var(--mc-chalk-title);
+  text-decoration: underline;
+}
+input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--mc-chalk-line);
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--mc-chalk-title);
+  font-size: 16px;
+}
+input:focus {
+  border-bottom-color: var(--mc-chalk-title);
+  box-shadow: 0 1px 0 var(--mc-chalk-title);
+}
+input::placeholder {
+  color: var(--mc-chalk-body);
+}
+.delete {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  display: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--mc-chalk-raised);
+  color: var(--mc-chalk-title);
+}
+.delete:hover {
+  color: var(--mc-danger-text);
+}
+@media (hover: hover) {
+  .delete {
+    display: grid;
+    opacity: 0;
+  }
+  :host(:hover) .delete,
+  .delete:focus-visible {
+    opacity: 1;
+  }
+}

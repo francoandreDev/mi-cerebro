@@ -1,166 +1,47 @@
 :host {
   display: flex;
-  flex: 1;
-  overflow: hidden;
-}
-.page {
-  display: flex;
   flex-direction: column;
+  min-height: 100%;
+}
+.mc-page {
   flex: 1;
-  padding: var(--mc-space-3);
-  gap: var(--mc-space-3);
-  overflow: hidden;
 }
-.page-title {
-  display: flex;
-  align-items: center;
-  gap: var(--mc-space-2);
-  margin: 0;
-  font-size: var(--mc-font-size-lg);
-  color: var(--mc-fg-primary);
+.spacer {
+  flex: 1;
 }
-.head {
+.break {
+  display: none;
+}
+.on {
+  border-color: var(--mc-accent-text);
+  background: var(--mc-bg-selected);
+}
+.body {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mc-space-3);
+  flex: 1;
   flex-wrap: wrap;
+  gap: 20px;
 }
-.head h2 {
-  margin: 0;
-  font-size: var(--mc-font-size-md);
-  min-width: 12ch;
-  text-align: center;
+.grid {
+  flex: 3 1 480px;
 }
-.nav {
-  display: flex;
-  align-items: center;
-  gap: var(--mc-space-1);
+.panel {
+  flex: 1 1 250px;
 }
-.views {
-  display: flex;
-  gap: var(--mc-space-1);
-}
-.ghost {
-  background: transparent;
-  border: 0;
-  color: var(--mc-fg-primary);
-  cursor: pointer;
-  padding: var(--mc-space-1) var(--mc-space-2);
-  border-radius: var(--mc-radius-sm);
-}
-.ghost:hover {
-  background: var(--mc-bg-hover);
-}
-.ghost.tiny {
-  font-size: var(--mc-font-size-xs);
-  padding: 0 var(--mc-space-1);
-}
-.period-pick {
-  display: inline-flex;
-  align-items: center;
-}
-.period-pick .sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-.period-pick select {
-  appearance: none;
-  background: transparent;
-  color: var(--mc-fg-primary);
-  border: 1px solid transparent;
-  border-radius: var(--mc-radius-sm);
-  padding: 2px var(--mc-space-2);
-  font-size: var(--mc-font-size-md);
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  text-align-last: center;
-}
-.period-pick select:hover {
-  background: var(--mc-bg-hover);
-  border-color: var(--mc-border-default);
-}
-.period-pick select:focus-visible {
-  outline: 2px solid var(--mc-accent-primary);
-  outline-offset: 1px;
-}
-.chip {
-  background: var(--mc-bg-elevated);
-  color: var(--mc-fg-primary);
-  border: 1px solid var(--mc-border-default);
-  padding: 2px var(--mc-space-2);
-  border-radius: var(--mc-radius-pill);
-  cursor: pointer;
-  font-size: var(--mc-font-size-xs);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.chip.active {
-  background: var(--mc-accent-primary);
-  color: var(--mc-accent-fg);
-  border-color: var(--mc-accent-primary);
-}
-.wall {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: var(--mc-space-3);
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-.grid-col {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.cards-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mc-space-2);
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: var(--mc-space-1);
-}
-.wallboard-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--mc-space-2);
-  padding: var(--mc-space-4) var(--mc-space-2);
-  color: var(--mc-fg-muted);
-  font-size: var(--mc-font-size-sm);
-}
-.wallboard-empty p {
-  margin: 0;
-}
-.wallboard-empty .clear {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: transparent;
-  border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-sm);
-  color: var(--mc-fg-secondary);
-  cursor: pointer;
-  font-size: var(--mc-font-size-sm);
-  padding: 4px 8px;
-}
-.wallboard-empty .clear:focus-visible {
-  outline: 2px solid var(--mc-focus-ring, var(--mc-accent-primary));
-  outline-offset: 2px;
-}
-@media (max-width: 900px) {
-  .wall {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
+@media (max-width: 640px) {
+  .spacer {
+    display: none;
   }
-  .cards-col {
-    overflow: visible;
+  .break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
+  }
+  mc-page-header {
+    row-gap: 6px;
+  }
+  .grid,
+  .panel {
+    flex-basis: 100%;
   }
 }

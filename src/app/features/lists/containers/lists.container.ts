@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { JSONContent } from '@tiptap/core';
 
 import { AutosaveService } from '@core/autosave/autosave.service';
 import { ErrorService } from '@core/errors/error.service';
 import { withReauthIfNeeded } from '@core/errors/with-reauth';
+import { FolderActionsController } from '@core/folders/folder-actions.controller';
 import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
@@ -13,10 +22,13 @@ import { entitySlugSegment, extractEntityId } from '@core/routing/entity-slug';
 import { TagsService } from '@core/tags/tags.service';
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
+import type { EntitySaveStatus } from '@shared/entity-editor/entity-editor.component';
+import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { LockBannerComponent } from '@shared/lock-banner/lock-banner.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
 
-import { ListEditorPaneComponent, type SaveStatus } from '../components/list-editor-pane.component';
+import { ListEditorPaneComponent } from '../components/list-editor-pane.component';
 import type { ChalkLayer } from '@shared/chalk/chalk.types';
 import { LIST_KIND, type List } from '../models/list.types';
 import { ListsService } from '../services/lists.service';
@@ -26,7 +38,14 @@ import { registerListsTutorial } from './lists.tutorial';
 @Component({
   selector: 'mc-lists',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmDialogComponent, ListEditorPaneComponent, LockBannerComponent, IconComponent],
+  imports: [
+    ConfirmDialogComponent,
+    EmptyStateComponent,
+    FolderActionDialogComponent,
+    IconComponent,
+    ListEditorPaneComponent,
+    LockBannerComponent,
+  ],
   templateUrl: './lists.container.html',
   styleUrl: './lists.container.css',
 })
@@ -43,9 +62,14 @@ export class ListsContainer {
 
   protected readonly tags = this.tagsService.tags;
   protected readonly active = signal<List | null>(null);
-  protected readonly status = signal<SaveStatus>('saved');
+  protected readonly summary = computed(() => {
+    const id = this.active()?.id;
+    return this.listsService.summaries().find((s) => s.id === id);
+  });
+  protected readonly status = signal<EntitySaveStatus>('saved');
   protected readonly lock = new EntityLockController(LIST_KIND, this.active);
   protected readonly confirm = new ConfirmController();
+  protected readonly folders = new FolderActionsController(LIST_KIND);
   protected readonly creating = signal(false);
 
   constructor() {
@@ -66,10 +90,6 @@ export class ListsContainer {
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
-  }
-
-  protected async onBackToIndex(): Promise<void> {
-    await this.router.navigate(['/lists']);
   }
 
   protected async onCreateNew(): Promise<void> {
@@ -132,6 +152,14 @@ export class ListsContainer {
     const next = { ...current, tags: current.tags.filter((t) => t !== id) };
     this.active.set(next);
     this.scheduleSave(next);
+  }
+
+  protected onMove(id: string): void {
+    this.folders.moveEntity(async (folder) => {
+      await this.workspace.ensureWritable();
+      await this.autosave.flush(id);
+      await this.listsService.moveToFolder(id, folder);
+    });
   }
 
   protected onDelete(): void {

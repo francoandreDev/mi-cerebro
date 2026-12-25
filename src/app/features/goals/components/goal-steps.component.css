@@ -1,0 +1,65 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 47px;
+  border-bottom: 1px solid var(--mc-border-default);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  color: var(--mc-fg-primary);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.done .title {
+  color: var(--mc-fg-muted);
+  text-decoration: line-through;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 15px;
+}
+.next {
+  flex: none;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.more {
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  border-radius: 8px;
+  background: var(--mc-bg-hover);
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.step:hover .more,
+.more:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .more {
+    position: static;
+    margin-right: -10px;
+    background: transparent;
+    opacity: 1;
+    transform: none;
+  }
+}

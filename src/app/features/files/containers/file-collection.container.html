@@ -1,0 +1,108 @@
+<mc-confirm-dialog
+  [request]="confirm.request()"
+  (confirmed)="confirm.accept()"
+  (cancelled)="confirm.cancel()"
+/>
+@if (active(); as collection) {
+  @if (lock.showForeign()) {
+    <mc-lock-banner
+      kind="foreign"
+      [title]="t('files.lock.foreign.title')"
+      [message]="t('files.lock.foreign.message')"
+      [readonlyLabel]="t('files.lock.foreign.readonly')"
+      [takeoverLabel]="t('files.lock.foreign.takeover')"
+      (readonly)="lock.acceptReadonly()"
+      (takeover)="lock.takeover()"
+    />
+  } @else if (lock.showEvicted()) {
+    <mc-lock-banner
+      kind="evicted"
+      [title]="t('files.lock.evicted.title')"
+      [message]="t('files.lock.evicted.message')"
+      [dismissLabel]="t('files.lock.evicted.dismiss')"
+      (dismiss)="lock.dismissEvicted()"
+    />
+  }
+  <header>
+    <mc-editable-title
+      data-tutorial="files-title-input"
+      [value]="collection.title"
+      [placeholder]="t('files.placeholderTitle')"
+      [readonly]="!lock.editable()"
+      (valueChange)="edit({ title: $event })"
+    />
+    @for (tag of collectionTags(); track tag.id) {
+      <mc-tag-chip [tag]="tag" [plain]="true" />
+    }
+    <span class="status" role="status">{{ statusLabel() }}</span>
+    <div class="actions">
+      <mc-segmented
+        data-tutorial="files-view"
+        [label]="t('files.view.label')"
+        [options]="views()"
+        [value]="view()"
+        (valueChange)="setView($event)"
+      />
+      <mc-menu-button
+        class="more"
+        data-tutorial="files-collection-menu"
+        variant="quiet"
+        icon="dots-three-vertical"
+        [iconOnly]="true"
+        [label]="t('media.more')"
+        [options]="menuOptions()"
+        (choose)="onMenu($event)"
+      />
+    </div>
+  </header>
+  @if (dataOpen()) {
+    <div class="data mc-panel">
+      <mc-entity-field [label]="t('entity.field.tags')">
+        <mc-tag-picker
+          data-tutorial="files-tag-picker"
+          [plain]="true"
+          [availableTags]="tags()"
+          [selectedIds]="collection.tags"
+          [editable]="lock.editable()"
+          (addTag)="onAddTag($event)"
+          (removeTag)="onRemoveTag($event)"
+        />
+      </mc-entity-field>
+      <mc-entity-field [label]="t('entity.field.connections')">
+        <mc-connections-panel [plain]="true" [entityKind]="entityKind" [entityId]="collection.id" />
+      </mc-entity-field>
+    </div>
+  }
+  @if (items().length > 0) {
+    @if (view() === 'list') {
+      <mc-file-list
+        [items]="items()"
+        [previews]="previews.urls()"
+        [editable]="lock.editable()"
+        (download)="onDownload($event)"
+        (remove)="onRemoveItem($event)"
+        (moveUp)="onSwap($event, -1)"
+        (moveDown)="onSwap($event, 1)"
+        (reorder)="onReorder($event)"
+        (rename)="onRename($event)"
+      />
+    } @else {
+      <mc-file-grid
+        [items]="items()"
+        [freeLayout]="collection.freeLayout ?? false"
+        [previews]="previews.urls()"
+        [editable]="lock.editable()"
+        (download)="onDownload($event)"
+        (remove)="onRemoveItem($event)"
+        (moveUp)="onSwap($event, -1)"
+        (moveDown)="onSwap($event, 1)"
+        (reorder)="onReorder($event)"
+        (rename)="onRename($event)"
+        (itemMove)="onItemMove($event)"
+      />
+    }
+  }
+  @if (lock.editable()) {
+    <p class="drop-hint" [class.over]="dropping()">{{ t('files.dropColumn') }}</p>
+  }
+}

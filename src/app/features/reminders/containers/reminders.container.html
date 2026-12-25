@@ -3,416 +3,120 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-@if (hoveredNote(); as hn) {
-  <mc-paloma-note-preview [text]="hn.text" [top]="hn.top" [left]="hn.left" />
-}
-<section class="page">
-  <header class="toolbar">
-    <h2>{{ t('reminders.title') }}</h2>
-    <label class="search" data-tutorial="reminders-search">
-      <mc-icon name="magnifying-glass" />
-      <input
-        #searchInput
-        type="search"
-        [value]="query()"
-        (input)="onSearch(asInput($event).value)"
-        [placeholder]="t('reminders.searchPlaceholder')"
-        [attr.aria-label]="t('reminders.searchPlaceholder')"
-      />
-    </label>
-    <div
-      class="date-range"
-      data-tutorial="reminders-filters"
-      role="group"
-      [attr.aria-label]="t('reminders.dateRange')"
-    >
-      <label class="date-field">
-        <span>{{ t('reminders.dateFrom') }}</span>
-        <input type="date" [value]="fromDate()" (input)="onFromDate(asInput($event).value)" />
-      </label>
-      <label class="date-field">
-        <span>{{ t('reminders.dateTo') }}</span>
-        <input type="date" [value]="toDate()" (input)="onToDate(asInput($event).value)" />
-      </label>
-      @if (fromDate() || toDate()) {
-        <button
-          type="button"
-          class="ghost icon"
-          (click)="onClearDateRange()"
-          [attr.aria-label]="t('reminders.dateClear')"
-          [title]="t('reminders.dateClear')"
-        >
-          <mc-icon name="x" />
-        </button>
-      }
-    </div>
+
+<div class="mc-page">
+  <mc-page-header [title]="i18n.t('reminders.title')" [count]="pendingRows().length">
+    <mc-text-field
+      #addField
+      class="add"
+      icon="plus"
+      data-tutorial="reminders-quick-add"
+      [placeholder]="i18n.t('today.reminders.add')"
+      [label]="i18n.t('today.reminders.addLabel')"
+      [(value)]="text"
+      (submitted)="add()"
+    />
     <button
       type="button"
-      class="ghost icon"
-      [attr.aria-pressed]="groupByCategory()"
-      [class.is-active]="groupByCategory()"
-      [title]="t('reminders.category.toggle')"
-      (click)="groupByCategory.set(!groupByCategory())"
+      class="mc-btn"
+      data-tutorial="reminders-search"
+      [class.on]="searching()"
+      [attr.aria-expanded]="searching()"
+      (click)="toggleSearch()"
     >
-      <mc-icon name="folder" />
+      {{ i18n.t('today.reminders.search') }}
     </button>
-    <button type="button" class="primary" (click)="focusQuickAdd()">
-      + {{ t('reminders.new') }} <kbd>N</kbd>
+    <button
+      type="button"
+      class="mc-btn"
+      data-tutorial="reminders-registry"
+      [class.on]="showDelivered()"
+      [attr.aria-pressed]="showDelivered()"
+      (click)="showDelivered.set(!showDelivered())"
+    >
+      {{ i18n.t('today.reminders.delivered') }}
     </button>
-  </header>
+  </mc-page-header>
 
-  <div class="stage">
-    <div
-      class="palomar"
-      data-tutorial="reminders-palomar"
-      [class.has-selection]="selected() !== null"
-    >
-      <div class="roof" aria-hidden="true"></div>
-      <div class="wall">
-        @if (inNichos().length === 0 && onPerch().length === 0) {
-          <div class="empty">
-            <p>{{ t('reminders.emptyPalomar') }}</p>
-            <button type="button" class="primary subtle" (click)="focusQuickAdd()">
-              <mc-icon name="plus-circle" />
-              {{ t('reminders.createFirst') }}
-            </button>
-          </div>
-        }
-        @if (groupByCategory()) {
-          @for (group of nichoGroups(); track group.label) {
-            <section class="nicho-group">
-              <h3 class="nicho-group-label">{{ group.label }}</h3>
-              <div class="nichos">
-                @for (p of group.palomas; track p.summary.id) {
-                  <ng-container *ngTemplateOutlet="nichoTpl; context: { $implicit: p }" />
-                }
-              </div>
-            </section>
+  @if (searching()) {
+    <mc-reminder-filters
+      data-tutorial="reminders-filters"
+      [(filter)]="filter"
+      [byCategory]="byCategory()"
+      (byCategoryChange)="byCategory.set($event)"
+    />
+  }
+
+  <div class="body">
+    <div class="list" data-tutorial="reminders-list">
+      @for (group of groups(); track group.key) {
+        <section>
+          <h2 class="mc-section-title">{{ group.label }}</h2>
+          @for (row of group.rows; track row.summary.id) {
+            <mc-reminder-row
+              [row]="row"
+              [focused]="cursor.focusedId() === row.summary.id"
+              [selected]="selectedId() === row.summary.id"
+              [snoozing]="snoozingId() === row.summary.id"
+              (open)="select(row.summary)"
+              (snooze)="snooze(row.summary, $event)"
+              (complete)="complete(row.summary)"
+              (reopen)="reopen(row.summary)"
+            />
           }
+        </section>
+      } @empty {
+        @if (filtering()) {
+          <mc-empty-state icon="magnifying-glass" [title]="i18n.t('today.reminders.noMatch')">
+            <button type="button" class="mc-btn" (click)="clearFilters()">
+              {{ i18n.t('today.reminders.clearFilters') }}
+            </button>
+          </mc-empty-state>
+        } @else if (showDelivered()) {
+          <mc-empty-state
+            icon="check"
+            [title]="i18n.t('today.reminders.deliveredEmpty')"
+            [text]="i18n.t('today.reminders.deliveredEmptyText')"
+          />
         } @else {
-          <div class="nichos">
-            @for (p of inNichos(); track p.summary.id) {
-              <ng-container *ngTemplateOutlet="nichoTpl; context: { $implicit: p }" />
-            }
-          </div>
+          <mc-empty-state
+            icon="bell"
+            [title]="i18n.t('today.reminders.none')"
+            [text]="i18n.t('today.reminders.noneText')"
+          />
         }
-        <ng-template #nichoTpl let-p>
-          <button
-            type="button"
-            class="nicho"
-            [attr.data-paloma-id]="p.summary.id"
-            [class.is-paused]="p.summary.paused"
-            [class.is-selected]="selectedId() === p.summary.id"
-            [class.is-focused]="cursor.focusedId() === p.summary.id"
-            [class.is-sourced]="p.fromSource"
-            [class.is-snoozing]="snoozingId() === p.summary.id"
-            [attr.data-bucket]="p.bucket"
-            [attr.data-door]="p.door"
-            (click)="onSelectPaloma(p)"
-            (mouseenter)="onPalomaHoverStart(p, $event)"
-            (mouseleave)="onPalomaHoverEnd(p.summary.id)"
-            [attr.aria-label]="p.summary.title || t('reminders.untitled')"
-            [title]="(p.summary.title || t('reminders.untitled')) + ' · ' + bucketLabel(p.bucket)"
-          >
-            <span class="nicho-mouth"></span>
-            <span
-              class="paloma"
-              [style.--ring]="p.ringColor"
-              [class.plumage-veteran]="p.plumageTier >= 1"
-              [class.plumage-elder]="p.plumageTier === 2"
-            >
-              <svg viewBox="0 0 60 60" aria-hidden="true">
-                <ellipse class="body" cx="30" cy="38" rx="18" ry="13" />
-                <ellipse class="wing" cx="26" cy="38" rx="10" ry="6" />
-                @if (p.plumageTier >= 1) {
-                  <!-- why: plumaje rico (docs/deferred/reminders-goals.md) —
-                       cada ciclo cumplido de una recurrente se acumula en
-                       `recurrence.cyclesCompleted`; a partir de cierto
-                       umbral se dibujan detalles extra de plumas sobre el
-                       ala, y a partir de otro más alto un jaspeado en el
-                       cuerpo. Puramente cosmético, no afecta la lectura
-                       del estado (puerta/anillo siguen siendo la fuente
-                       de verdad). -->
-                  <path class="wing-feather" d="M20 34 Q17 38 20 42" />
-                  <path class="wing-feather" d="M24 32 Q21 38 24 44" />
-                }
-                @if (p.plumageTier === 2) {
-                  <path class="wing-feather" d="M28 31 Q25 38 28 45" />
-                  <ellipse class="plume-fleck" cx="32" cy="36" rx="1.4" ry="0.9" />
-                  <ellipse class="plume-fleck" cx="27" cy="41" rx="1.2" ry="0.8" />
-                }
-                <circle class="head" cx="42" cy="22" r="8" />
-                <polygon class="beak" points="50,22 56,21 50,25" />
-                @if (p.summary.paused) {
-                  <path class="eye-shut" d="M41 19 L46 19" />
-                } @else {
-                  <circle class="eye" cx="44" cy="20" r="1.3" />
-                }
-                <rect class="paper" x="46" y="24" width="11" height="5" rx="1.2" />
-                <ellipse class="ring" cx="28" cy="50" rx="7" ry="2" />
-                @if (p.fromSource) {
-                  <circle class="badge" cx="20" cy="30" r="2.4" />
-                }
-              </svg>
-            </span>
-            <span class="door" aria-hidden="true"></span>
-            @if (p.summary.paused) {
-              <span class="curtain" aria-hidden="true"></span>
-            }
-          </button>
-        </ng-template>
-      </div>
-      <div class="repisa" [class.has-items]="onPerch().length > 0">
-        @if (onPerch().length === 0) {
-          <span class="repisa-empty">{{ t('reminders.repisaEmpty') }}</span>
-        }
-        @for (p of onPerch(); track p.summary.id) {
-          <button
-            type="button"
-            class="paloma-perch"
-            [attr.data-paloma-id]="p.summary.id"
-            [class.is-selected]="selectedId() === p.summary.id"
-            [class.is-focused]="cursor.focusedId() === p.summary.id"
-            [class.is-snoozing]="snoozingId() === p.summary.id"
-            (click)="onSelectPaloma(p)"
-            (mouseenter)="onPalomaHoverStart(p, $event)"
-            (mouseleave)="onPalomaHoverEnd(p.summary.id)"
-            [attr.aria-label]="p.summary.title || t('reminders.untitled')"
-            [title]="(p.summary.title || t('reminders.untitled')) + ' · ' + bucketLabel('overdue')"
-          >
-            <span class="paloma tired" [style.--ring]="p.ringColor">
-              <svg viewBox="0 0 60 60" aria-hidden="true">
-                <ellipse class="body" cx="30" cy="42" rx="18" ry="11" />
-                <ellipse class="wing" cx="26" cy="42" rx="10" ry="5" />
-                <circle class="head" cx="42" cy="30" r="7" />
-                <polygon class="beak" points="49,30 55,29 49,33" />
-                <path class="eye-shut" d="M41 28 L45 28" />
-                <rect class="paper" x="46" y="32" width="11" height="5" rx="1.2" />
-                <ellipse class="ring" cx="28" cy="51" rx="7" ry="2" />
-              </svg>
-            </span>
-          </button>
-        }
-      </div>
+      }
     </div>
 
-    <form class="quick-add" data-tutorial="reminders-quick-add" (submit)="onQuickAddSubmit($event)">
-      <mc-icon name="plus-circle" class="quick-plus" />
-      <input
-        #quickAddInput
-        type="text"
-        [value]="quickAdd()"
-        (input)="onQuickAddInput(asInput($event).value)"
-        [placeholder]="t('reminders.quickAddPlaceholder')"
-        [attr.aria-label]="t('reminders.quickAddPlaceholder')"
+    <aside>
+      @if (selectedRow(); as row) {
+        @if (draft(); as d) {
+          <mc-reminder-detail
+            [row]="row"
+            [draft]="d"
+            [availableTags]="tags.tags()"
+            (draftChange)="draft.set($event)"
+            (save)="saveDetail(row.summary.id)"
+            (dismiss)="closeDetail()"
+            (duplicate)="duplicate(row.summary)"
+            (remove)="remove(row.summary)"
+            (addTag)="addTag($event)"
+          />
+        }
+      }
+      <mc-palomar-card
+        data-tutorial="reminders-palomar"
+        [rows]="pendingRows()"
+        (open)="select($event)"
       />
-      <span class="quick-hint">{{ t('reminders.quickAddHint') }}</span>
-    </form>
-
-    <footer class="ribbon" data-tutorial="reminders-registry">
-      <button type="button" class="ribbon-toggle" (click)="onToggleRegistry()">
-        <mc-icon [name]="showRegistry() ? 'caret-down' : 'caret-right'" />
-        <span>{{ t('reminders.registry') }}</span>
-        <span class="ribbon-count">{{ registry().length }}</span>
-      </button>
-      <span class="hints">{{ t('reminders.shortcuts.hint') }}</span>
-    </footer>
-
-    @if (showRegistry() && registry().length > 0) {
-      <ul class="registry-list">
-        @for (r of registry(); track r.id) {
-          <li>
-            <button type="button" class="registry-item" (click)="onTakeNote(r)">
-              <mc-icon name="check" />
-              <span class="registry-title">{{ r.title || t('reminders.untitled') }}</span>
-              <span class="registry-due">{{ r.dueAt | mcDate: true }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-    }
+    </aside>
   </div>
+</div>
 
-  @if (selected(); as s) {
-    @if (editing(); as e) {
-      <aside class="detail" role="dialog" [attr.aria-label]="t('reminders.detailTitle')">
-        <header class="detail-head">
-          <h3>{{ t('reminders.detailTitle') }}</h3>
-          <button
-            type="button"
-            class="ghost icon"
-            (click)="onCloseDetail()"
-            [attr.aria-label]="t('common.close')"
-          >
-            <mc-icon name="x" />
-          </button>
-        </header>
-        <div class="detail-body">
-          <label class="field">
-            <span>{{ t('reminders.titlePlaceholder') }}</span>
-            <input
-              type="text"
-              [value]="e.title"
-              [disabled]="e.readOnlyTitle"
-              (input)="onEditField('title', asInput($event).value)"
-            />
-          </label>
-          @if (e.readOnlyTitle) {
-            <p class="field-hint">{{ sourceBadgeLabel(e.sourceKind) }}</p>
-          }
-          <label class="field" data-tutorial="reminder-note">
-            <span>{{ t('reminders.noteLabel') }}</span>
-            <textarea
-              rows="2"
-              [value]="e.note"
-              [placeholder]="t('reminders.notePlaceholder')"
-              (input)="onEditField('note', asTextarea($event).value)"
-            ></textarea>
-          </label>
-          <label class="field">
-            <span>{{ t('reminders.dueAtLabel') }}</span>
-            <input
-              type="datetime-local"
-              [value]="e.dueAt"
-              (input)="onEditField('dueAt', asInput($event).value)"
-            />
-          </label>
-          <fieldset class="field recurrence" data-tutorial="reminder-recurrence">
-            <legend>{{ t('reminders.recurrenceLabel') }}</legend>
-            <select [value]="e.recurrence" (change)="onEditRecurrence(asInput($event).value)">
-              <option value="none">{{ t('reminders.recurrence.none') }}</option>
-              <option value="day">{{ t('reminders.recurrence.day') }}</option>
-              <option value="week">{{ t('reminders.recurrence.week') }}</option>
-              <option value="month">{{ t('reminders.recurrence.month') }}</option>
-              <option value="year">{{ t('reminders.recurrence.year') }}</option>
-            </select>
-            @if (e.recurrence !== 'none') {
-              <label class="every">
-                <span>{{ t('reminders.recurrence.every') }}</span>
-                <input
-                  type="number"
-                  min="1"
-                  [value]="e.every"
-                  (input)="onEditEvery(asInput($event).value)"
-                />
-              </label>
-            }
-          </fieldset>
-          <label class="field check" data-tutorial="reminder-pause">
-            <input
-              type="checkbox"
-              [checked]="e.paused"
-              (change)="onEditField('paused', asInput($event).checked)"
-            />
-            <span>{{ t('reminders.pausedLabel') }}</span>
-          </label>
-          <div class="field" data-tutorial="reminder-tags">
-            <span>{{ t('reminders.category.tagsLabel') }}</span>
-            <mc-tag-picker
-              [availableTags]="tagsService.tags()"
-              [selectedIds]="e.tags"
-              (addTag)="onAddTag($event)"
-              (removeTag)="onRemoveTag($event)"
-            />
-          </div>
-        </div>
-        <footer class="detail-actions">
-          <button type="button" class="ghost" (click)="onTakeNote(s)">
-            <mc-icon name="check" />
-            {{ s.done ? t('reminders.markPending') : t('reminders.markDone') }}
-          </button>
-          <div class="overflow-wrap" [attr.data-overflow-for]="s.id">
-            <button
-              type="button"
-              class="ghost icon"
-              data-tutorial="reminder-overflow-toggle"
-              [attr.aria-label]="t('reminders.moreActions')"
-              [attr.aria-expanded]="overflowOpenId() === s.id"
-              aria-haspopup="menu"
-              (click)="toggleOverflow(s.id)"
-            >
-              <mc-icon name="dots-three-vertical" />
-            </button>
-            @if (overflowOpenId() === s.id) {
-              <div class="overflow-menu" role="menu" data-tutorial="reminder-overflow-menu">
-                <button type="button" class="menu-item" role="menuitem" (click)="onSnooze(s, 1)">
-                  <mc-icon name="clock-counter-clockwise" />
-                  {{ t('reminders.snooze1h') }}
-                </button>
-                <button type="button" class="menu-item" role="menuitem" (click)="onSnooze(s, 24)">
-                  <mc-icon name="clock-counter-clockwise" />
-                  {{ t('reminders.snooze1d') }}
-                </button>
-                <button
-                  type="button"
-                  class="menu-item"
-                  role="menuitem"
-                  (click)="onSnoozeNextMonday(s)"
-                >
-                  <mc-icon name="clock-counter-clockwise" />
-                  {{ t('reminders.snoozeNextMonday') }}
-                </button>
-                <button
-                  type="button"
-                  class="menu-item"
-                  role="menuitem"
-                  (click)="onSnoozeWeekend(s)"
-                >
-                  <mc-icon name="clock-counter-clockwise" />
-                  {{ t('reminders.snoozeWeekend') }}
-                </button>
-                @if (!e.readOnlyTitle) {
-                  <button
-                    type="button"
-                    class="menu-item"
-                    role="menuitem"
-                    data-tutorial="reminder-duplicate"
-                    (click)="onDuplicate(s)"
-                  >
-                    <mc-icon name="copy" />
-                    {{ t('reminders.duplicate') }}
-                  </button>
-                }
-                <button
-                  type="button"
-                  class="menu-item danger"
-                  role="menuitem"
-                  data-tutorial="reminder-delete"
-                  (click)="onDelete(s)"
-                >
-                  <mc-icon name="trash" />
-                  {{ t('common.delete') }}
-                </button>
-              </div>
-            }
-          </div>
-          <button type="button" class="primary" (click)="onSaveEdit()">
-            <mc-icon name="check" />
-            {{ t('common.save') }}
-          </button>
-        </footer>
-      </aside>
-    }
-  }
-
-  @if (undo(); as u) {
-    <div class="toast" role="status" aria-live="polite">
-      <mc-icon name="trash" class="toast-icon" />
-      <span class="toast-msg">{{
-        t('reminders.deletedToast').replace('{title}', u.title || '—')
-      }}</span>
-      <button type="button" class="toast-btn" (click)="onUndo()">
-        <mc-icon name="arrow-counter-clockwise" />
-        {{ t('reminders.undo') }}
-      </button>
-      <button
-        type="button"
-        class="toast-close"
-        (click)="onDismissUndo()"
-        [attr.aria-label]="t('common.close')"
-      >
-        <mc-icon name="x" />
-      </button>
-    </div>
-  }
-</section>
+@if (undo(); as deleted) {
+  <mc-reminder-undo-toast
+    [title]="deleted.title || i18n.t('reminders.untitled')"
+    (undo)="restore()"
+    (dismiss)="undo.set(null)"
+  />
+}

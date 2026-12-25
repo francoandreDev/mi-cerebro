@@ -48,4 +48,14 @@ export class TaggedItemsService {
   forTag(tagId: string): readonly TaggedItem[] {
     return this.allItems().filter((item) => item.summary.tags.includes(tagId));
   }
+
+  // why: the tag view lets you tick a task in place; the feature itself can't reach
+  //      into tasks (rule 10), so the write goes through here.
+  async setTaskDone(id: string, done: boolean): Promise<void> {
+    if (done) {
+      await this.tasks.harvest(id);
+      return;
+    }
+    await this.tasks.save({ ...(await this.tasks.read(id)), done: false });
+  }
 }

@@ -21,9 +21,22 @@ test('create, rename and delete a file collection', async ({ page }) => {
   await titleInput.fill('Colección de prueba e2e');
   await expect(titleInput).toHaveValue('Colección de prueba e2e');
 
-  await page.getByRole('button', { name: '⋯' }).click();
+  await page.getByRole('button', { name: 'Más', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Eliminar colección' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, mover' }).click();
 
   await expect(page).toHaveURL(/\/files$/);
+});
+
+test('the first files added show up right away', async ({ page }) => {
+  await page
+    .locator('mc-files input[type="file"]')
+    .first()
+    .setInputFiles([
+      { name: 'uno.txt', mimeType: 'text/plain', buffer: Buffer.from('uno') },
+      { name: 'dos.txt', mimeType: 'text/plain', buffer: Buffer.from('dos') },
+    ]);
+  await expect(page).toHaveURL(/\/files\/.+/);
+  await expect(page.getByText('uno.txt')).toBeVisible();
+  await expect(page.getByText('dos.txt')).toBeVisible();
 });

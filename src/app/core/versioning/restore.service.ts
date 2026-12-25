@@ -65,6 +65,59 @@ export class RestoreService {
     }
   }
 
+  // Records what is on disk now, and fails loudly if it cannot. commitNow
+  // swallows errors and skips while another commit is running; going through
+  // the lock waits for it and lets errors out, so callers can stop in time.
+  async saveCurrent(message: string): Promise<void> {
+    await this.autosave.flushAll();
+    await this.fsLock.withLock(() => this.versioning.commitAll(message));
+  }
+
+  // Brings several files back at once, each from the commit that holds it, and
+  // records them as a single version. Does not snapshot first: callers that
+  // promise nothing is lost must commit the current state before. A null oid
+  // means the file did not exist there, so it is removed.
+  async restoreFiles(
+    targets: readonly { readonly oid: string | null; readonly filepath: string }[],
+  ): Promise<void> {
+    const first = targets[0];
+    if (!first) return;
+    try {
+      await this.autosave.flushAll();
+      await this.fsLock.withLock(async () => {
+        const adapter = await this.adapter();
+        // why: read everything first, so an unreadable version leaves the disk as it was.
+        const blobs = await Promise.all(
+          targets.map(({ oid, filepath }) =>
+            oid === null ? null : this.versioning.readBlob(oid, filepath),
+          ),
+        );
+        for (const [i, { filepath }] of targets.entries()) {
+          const blob = blobs[i];
+          if (!blob) {
+            await adapter.promises.unlink('/' + filepath).catch((e: unknown) => {
+              if (!(e instanceof GitFsError) || e.code !== 'ENOENT') throw e;
+            });
+            continue;
+          }
+          await adapter.promises.writeFile('/' + filepath, blob);
+        }
+      });
+      const more = targets.length > 1 ? ` y ${targets.length - 1} más` : '';
+      const short = targets.find((t) => t.oid !== null)?.oid?.slice(0, 7);
+      const from = short ? ` desde ${short}` : '';
+      await this.autocommit.commitNow('restore', `restore: ${first.filepath}${more}${from}`);
+    } catch (cause) {
+      if (cause instanceof AppError) throw cause;
+      throw new AppError(ERROR_CODES.VER_003, {
+        severity: 'error',
+        cause,
+        context: { filepath: first.filepath, count: targets.length },
+        recoverable: true,
+      });
+    }
+  }
+
   // Full-workspace restore: snapshot current state as a `before-restore`
   // safety commit, then write/delete every file to match the target
   // commit's tree, and finally label that as its own commit so /history

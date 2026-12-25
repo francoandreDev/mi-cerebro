@@ -1,0 +1,67 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--mc-border-default);
+}
+:host(:hover) {
+  background: color-mix(in srgb, var(--mc-bg-hover) 50%, transparent);
+}
+.grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 40px;
+  margin: 0 -6px;
+  border-radius: 6px;
+  color: var(--mc-fg-primary);
+  font-size: 22px;
+  cursor: grab;
+}
+.grip:active {
+  cursor: grabbing;
+}
+.song {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  border-radius: 6px;
+  text-align: left;
+}
+mc-track-cover {
+  width: 42px;
+  height: 42px;
+}
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.45;
+}
+.title {
+  color: var(--mc-fg-primary);
+  font-size: 15px;
+}
+:host(.current) .title {
+  color: var(--mc-accent-text);
+  font-weight: 600;
+}
+.artist,
+.time {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  :host,
+  .song {
+    gap: 10px;
+  }
+}

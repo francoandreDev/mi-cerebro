@@ -1,91 +1,87 @@
-@if (!focusMode.active()) {
-  <header class="bar">
-    <mc-icon name="pen-nib" class="title-icon" />
-    <input
-      type="text"
-      class="title-input"
-      [value]="writing().title"
-      [placeholder]="t('writings.placeholderTitle')"
-      [attr.aria-label]="t('writings.placeholderTitle')"
-      [readOnly]="!editable()"
-      (input)="onTitleInput($event)"
-    />
-    <span class="status" [attr.data-status]="status()">
-      <mc-icon
-        [name]="statusIcon()"
-        [class.mc-anim-spin]="status() === 'saving'"
-        [class.mc-anim-pulse]="status() === 'unsaved'"
-      />
-      <span>{{ statusLabel() }}</span>
-    </span>
-    @if (editable()) {
-      <button
-        type="button"
-        class="danger mc-hover-wiggle"
-        data-tutorial="writings-editor-delete"
-        (click)="removeWriting.emit()"
-      >
-        <mc-icon name="trash" />
-        <span>{{ t('writings.delete') }}</span>
-      </button>
-    }
-  </header>
-  <section class="meta" data-tutorial="writings-editor-deadline">
-    <mc-icon name="calendar-dots" class="meta-icon" />
-    <span class="label">{{ t('writings.deadline.label') }}:</span>
-    <input
-      type="date"
-      class="deadline-input"
-      [value]="writing().deadline ?? ''"
-      [disabled]="!editable()"
-      (change)="onDeadlineInput($event)"
-    />
-    @if (writing().deadline) {
-      <button
-        type="button"
-        class="deadline-clear"
-        [disabled]="!editable()"
-        (click)="deadlineChange.emit(null)"
-        [attr.aria-label]="t('writings.deadline.remove')"
-      >
-        <mc-icon name="x" />
-      </button>
-    }
-  </section>
-  <section class="meta reminder">
-    <mc-icon name="bell" class="meta-icon" />
-    <label class="reminder-toggle">
-      <input
-        type="checkbox"
-        [checked]="writing().reminder.enabled"
-        [disabled]="!editable() || writing().deadline === null"
-        (change)="onReminderToggle($event)"
-      />
-      <span>{{ t('writings.reminder.toggleLabel') }}</span>
-    </label>
-    @if (writing().deadline === null) {
-      <span class="reminder-hint">{{ t('writings.reminder.requiresDeadline') }}</span>
-    } @else if (writing().reminder.enabled) {
-      <span class="reminder-hint">{{ t('writings.reminder.toggleHint') }}</span>
-    }
-  </section>
-  <mc-tag-picker
-    data-tutorial="writings-editor-tags"
-    [availableTags]="availableTags()"
-    [selectedIds]="writing().tags"
-    [editable]="editable()"
-    (addTag)="addTag.emit($event)"
-    (removeTag)="removeTag.emit($event)"
-  />
-  <mc-connections-panel [entityKind]="entityKind" [entityId]="writing().id" />
-}
-<mc-editor
-  class="editor"
-  [value]="writing().body"
-  [placeholder]="t('writings.placeholderBody')"
+<mc-entity-editor
+  data-tutorial="writings-editor"
+  [crumbs]="crumbs()"
+  [title]="writing().title"
+  [titlePlaceholder]="t('writings.placeholderTitle')"
+  [status]="status()"
   [editable]="editable()"
-  [entityId]="writing().id"
-  [entityTitle]="writing().title"
-  [entityKind]="entityKind"
-  (valueChange)="bodyChange.emit($event)"
-/>
+  (titleChange)="titleChange.emit($event)"
+>
+  <ng-content select="[entityBanner]" ngProjectAs="[entityBanner]" />
+
+  <mc-editor
+    [value]="writing().body"
+    [placeholder]="t('writings.placeholderBody')"
+    [editable]="editable()"
+    [entityId]="writing().id"
+    [entityTitle]="writing().title"
+    [entityKind]="entityKind"
+    (valueChange)="bodyChange.emit($event)"
+  />
+
+  <ng-container entityData>
+    <mc-entity-field
+      data-tutorial="writings-editor-deadline"
+      [label]="t('writings.deadline.label')"
+    >
+      <mc-entity-date
+        [value]="writing().deadline"
+        [label]="t('writings.deadline.label')"
+        [editable]="editable()"
+        (valueChange)="deadlineChange.emit($event)"
+      />
+      @if (writing().deadline !== null) {
+        <label class="deadline-reminder" [title]="t('writings.reminder.toggleHint')">
+          <input
+            type="checkbox"
+            [checked]="writing().reminder.enabled"
+            [disabled]="!editable()"
+            (change)="onReminderToggle($event)"
+          />
+          {{ t('writings.reminder.toggleLabel') }}
+        </label>
+      }
+    </mc-entity-field>
+    <mc-entity-field data-tutorial="writings-editor-tags" [label]="t('entity.field.tags')">
+      <mc-tag-picker
+        [plain]="true"
+        [availableTags]="availableTags()"
+        [selectedIds]="writing().tags"
+        [editable]="editable()"
+        (addTag)="addTag.emit($event)"
+        (removeTag)="removeTag.emit($event)"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.connections')">
+      <mc-connections-panel [plain]="true" [entityKind]="entityKind" [entityId]="writing().id" />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.reminder')">
+      <mc-entity-reminder
+        [entityKind]="entityKind"
+        [entityId]="writing().id"
+        [entityTitle]="writing().title"
+        [editable]="editable()"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.versions')">
+      <mc-entity-versions [updatedAt]="updatedAt()" />
+    </mc-entity-field>
+  </ng-container>
+
+  <ng-container entityMenu>
+    @if (editable()) {
+      <mc-menu-item
+        icon="folder"
+        [label]="t('entity.move.action')"
+        (picked)="moveToFolder.emit()"
+      />
+      <mc-menu-item
+        data-tutorial="writings-editor-delete"
+        icon="trash"
+        [danger]="true"
+        [label]="t('writings.delete')"
+        (picked)="removeWriting.emit()"
+      />
+    }
+  </ng-container>
+</mc-entity-editor>

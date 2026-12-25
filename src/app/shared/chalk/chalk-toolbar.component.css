@@ -72,7 +72,11 @@
   height: 28px;
   border-radius: 3px 3px 6px 6px;
   border: 1px solid rgba(0, 0, 0, 0.3);
-  background: linear-gradient(180deg, var(--chalk-hex), color-mix(in srgb, var(--chalk-hex) 85%, black));
+  background: linear-gradient(
+    180deg,
+    var(--chalk-hex),
+    color-mix(in srgb, var(--chalk-hex) 85%, black)
+  );
   cursor: pointer;
   position: relative;
   transition: transform 80ms ease-out;
@@ -181,4 +185,60 @@
   font-size: var(--mc-font-size-xs);
   font-weight: 700;
   line-height: 1;
+}
+
+/* Docked: a single row that scrolls sideways, so opening it never moves the page. */
+:host(.docked) .bar {
+  flex-wrap: nowrap;
+  min-height: 44px;
+  padding: 0 6px;
+  overflow-x: auto;
+  overflow-y: clip;
+  border: 1px solid var(--mc-border-default);
+  background: var(--mc-bg-surface);
+  scrollbar-width: none;
+}
+:host(.docked) .bar > * {
+  flex: none;
+}
+:host(.docked) .mode {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  order: 1;
+  min-height: 32px;
+  margin-left: auto;
+  border-color: var(--mc-accent-primary);
+  border-radius: 8px;
+  background: var(--mc-bg-surface);
+  color: var(--mc-accent-text);
+  font: 14px var(--mc-font-sans);
+}
+:host(.docked) .group {
+  border-left-color: var(--mc-border-default);
+}
+:host(.docked) .group:nth-child(2) {
+  border-left: 0;
+}
+:host(.docked) .tool,
+:host(.docked) .ghost {
+  color: var(--mc-fg-primary);
+}
+:host(.docked) .ghost {
+  min-height: 32px;
+  border-color: var(--mc-border-default);
+}
+:host(.docked) .ghost:hover:not(:disabled) {
+  background: var(--mc-bg-hover);
+}
+:host(.docked) .tool.sel,
+:host(.docked) .ghost.on {
+  border-color: var(--mc-accent-primary);
+  background: var(--mc-bg-selected);
+}
+:host(.docked) .size.sel {
+  border-color: var(--mc-accent-primary);
+}
+:host(.docked) .size .dot {
+  background: var(--mc-fg-primary);
 }

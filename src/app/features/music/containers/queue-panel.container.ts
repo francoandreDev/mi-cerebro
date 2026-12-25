@@ -6,10 +6,8 @@ import { PlayerService } from '@core/music/player.service';
 import { IconComponent } from '@shared/icon/icon.component';
 
 import { MusicLibraryService } from '../services/music-library.service';
+import { trackArtist, trackTitle } from '../utils/music-format';
 
-// why: the queue lived inside NowPlaying in v1. v2 splits it into the right
-// column. This container owns nothing new — just renders queue state from
-// PlayerService so Fase 10 ("reubicación, no rewrite") is already done.
 @Component({
   selector: 'mc-queue-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,50 +16,22 @@ import { MusicLibraryService } from '../services/music-library.service';
   styleUrl: './queue-panel.container.css',
 })
 export class QueuePanelContainer {
-  private readonly player = inject(PlayerService);
+  protected readonly player = inject(PlayerService);
   private readonly library = inject(MusicLibraryService);
   private readonly i18n = inject(I18nService);
 
-  protected readonly isPlaying = this.player.isPlaying;
-  protected readonly queue = this.player.queue;
-
-  protected readonly queueTracks = computed(() => {
-    const q = this.queue();
+  protected readonly rows = computed(() => {
+    const queue = this.player.queue();
     const byId = new Map(this.library.tracks().map((t) => [t.id, t] as const));
-    return q.trackIds
-      .map((id, i) => {
-        const t = byId.get(id);
-        if (!t) return null;
-        const title = (t.title?.trim() || t.originalName).trim();
-        const artist = t.artist?.trim() ?? null;
-        return { id: t.id, title, artist, isCurrent: i === q.index, index: i };
-      })
-      .filter(
-        (
-          x,
-        ): x is {
-          id: string;
-          title: string;
-          artist: string | null;
-          isCurrent: boolean;
-          index: number;
-        } => x !== null,
-      );
+    return queue.trackIds.flatMap((id, index) => {
+      const track = byId.get(id);
+      if (!track) return [];
+      const artist = trackArtist(track) ?? this.t('music.album.unknownArtist');
+      return [{ id, index, title: trackTitle(track), artist, offset: index - queue.index }];
+    });
   });
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
-  }
-
-  protected onClearQueue(): void {
-    this.player.stop();
-  }
-
-  protected async onJumpTo(index: number): Promise<void> {
-    await this.player.jumpTo(index);
-  }
-
-  protected onRemoveFromQueue(index: number): void {
-    this.player.removeAt(index);
   }
 }

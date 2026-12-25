@@ -3,16 +3,6 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado (no reciclado de home-content.ts) — un gesto por
-//      step. El estado del palomar (puerta que se abre, vencidos en la
-//      repisa) es pasivo/temporal, así que ese step queda sin `action`.
-//      §8.89: sumó búsqueda (mismo estilo "click en la zona" que filtros,
-//      ya que tipear texto no es un evento practicable), recurrencia
-//      (descriptivo — un <select> no tiene un evento único confiable, ver
-//      goals-constellation.tutorial.ts) + pausa (action real sobre el
-//      checkbox) dentro del detalle, y un step final de mención de
-//      existencia para el toast de undo y el registro de "papelitos
-//      tomados" — ninguno de los dos es un gesto a practicar.
 export const REMINDERS_TUTORIAL: TutorialDefinition = {
   id: 'reminders',
   pageId: 'reminders',
@@ -22,13 +12,19 @@ export const REMINDERS_TUTORIAL: TutorialDefinition = {
       anchorSelector: '[data-tutorial="reminders-quick-add"]',
       titleKey: 'reminders.tutorial.compose.title',
       bodyKey: 'reminders.tutorial.compose.body',
-      action: { event: 'submit', icon: 'plus' },
+      action: { event: 'keydown', key: 'Enter', icon: 'plus' },
     },
     {
-      anchorSelector: '[data-tutorial="reminders-palomar"]',
+      anchorSelector: '[data-tutorial="reminders-list"]',
+      titleKey: 'reminders.tutorial.states.title',
+      bodyKey: 'reminders.tutorial.states.body',
+    },
+    {
+      anchorSelector: '[data-tutorial="reminder-open"]',
       titleKey: 'reminders.tutorial.open.title',
       bodyKey: 'reminders.tutorial.open.body',
       action: { event: 'click', icon: 'pencil-simple' },
+      skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="reminder-recurrence"]',
@@ -45,20 +41,14 @@ export const REMINDERS_TUTORIAL: TutorialDefinition = {
     },
     {
       anchorSelector: '[data-tutorial="reminders-palomar"]',
-      titleKey: 'reminders.tutorial.states.title',
-      bodyKey: 'reminders.tutorial.states.body',
+      titleKey: 'today.reminders.tutorial.palomar.title',
+      bodyKey: 'today.reminders.tutorial.palomar.body',
     },
     {
       anchorSelector: '[data-tutorial="reminders-search"]',
       titleKey: 'reminders.tutorial.search.title',
       bodyKey: 'reminders.tutorial.search.body',
       action: { event: 'click', icon: 'magnifying-glass' },
-    },
-    {
-      anchorSelector: '[data-tutorial="reminders-filters"]',
-      titleKey: 'reminders.tutorial.filters.title',
-      bodyKey: 'reminders.tutorial.filters.body',
-      action: { event: 'click', icon: 'funnel' },
     },
     {
       anchorSelector: '[data-tutorial="reminders-registry"]',

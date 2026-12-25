@@ -1,0 +1,88 @@
+<span class="rule"></span>
+@if (face() === 'front') {
+  <textarea
+    class="title"
+    rows="1"
+    [value]="book().title"
+    [placeholder]="t('books.placeholderTitle')"
+    [attr.aria-label]="t('books.placeholderTitle')"
+    [readOnly]="!editable()"
+    (input)="onTitle($event)"
+    (keydown.enter)="onEnter($event)"
+  ></textarea>
+  @if (editable() || book().subtitle) {
+    <textarea
+      class="subtitle"
+      rows="1"
+      [value]="book().subtitle ?? ''"
+      [placeholder]="t('books.open.subtitlePlaceholder')"
+      [attr.aria-label]="t('books.open.subtitlePlaceholder')"
+      [readOnly]="!editable()"
+      (input)="subtitleChange.emit(valueOf($event))"
+      (keydown.enter)="onEnter($event)"
+    ></textarea>
+  }
+  <span class="space"></span>
+  <p class="summary">{{ summary() }}</p>
+} @else {
+  <div class="back">
+    <h3>{{ t('books.open.synopsisLabel') }}</h3>
+    <textarea
+      class="synopsis"
+      rows="4"
+      [value]="book().synopsis ?? ''"
+      [placeholder]="t('books.open.synopsisPlaceholder')"
+      [attr.aria-label]="t('books.open.synopsisLabel')"
+      [readOnly]="!editable()"
+      (input)="synopsisChange.emit(valueOf($event))"
+    ></textarea>
+    <h3>{{ t('books.open.authorLabel') }}</h3>
+    @if (authorBio()) {
+      <p class="bio">{{ authorBio() }}</p>
+    } @else {
+      <a routerLink="/settings">{{ t('books.open.authorEmptyHint') }}</a>
+    }
+    <h3>{{ t('entity.field.tags') }}</h3>
+    <mc-tag-picker
+      class="tags"
+      [plain]="true"
+      [availableTags]="availableTags()"
+      [selectedIds]="book().tags"
+      [editable]="editable()"
+      (addTag)="addTag.emit($event)"
+      (removeTag)="removeTag.emit($event)"
+    />
+  </div>
+}
+<div class="actions">
+  @if (face() === 'front') {
+    @if (resume(); as r) {
+      <div class="resume">
+        <button type="button" class="mc-btn mc-btn--primary" (click)="resumeAt.emit(r.chapterId)">
+          <mc-icon name="arrow-right" />
+          <span class="mc-ellipsis">{{ r.label }}</span>
+        </button>
+      </div>
+    }
+    <button type="button" class="mc-btn" (click)="faceChange.emit('back')">
+      {{ t('books.open.back') }}
+    </button>
+  } @else {
+    <button type="button" class="mc-btn" (click)="faceChange.emit('front')">
+      {{ t('books.open.front') }}
+    </button>
+  }
+  @if (editable()) {
+    @if (photoUrl()) {
+      <mc-menu-button
+        variant="secondary"
+        [label]="changeLabel()"
+        [options]="photoOptions()"
+        (choose)="onPhotoOption($event, file)"
+      />
+    } @else {
+      <button type="button" class="mc-btn" (click)="file.click()">{{ changeLabel() }}</button>
+    }
+    <input #file type="file" accept="image/*" hidden (change)="onFile(file)" />
+  }
+</div>

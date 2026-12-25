@@ -21,6 +21,7 @@ import {
   FILE_KIND,
   FILES_DIR,
   ITEMS_DIR,
+  displayLabel,
   extFromName,
   type FileCollection,
   type FileCollectionSummary,
@@ -463,6 +464,8 @@ export class FilesService {
       tags: collection.tags,
       folder,
       itemCount: collection.items.length,
+      bytes: collection.items.reduce((sum, item) => sum + item.bytes, 0),
+      fileNames: collection.items.map(displayLabel),
       position: collection.position ?? '',
     };
   }

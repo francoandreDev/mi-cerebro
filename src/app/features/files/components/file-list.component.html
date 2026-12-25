@@ -1,0 +1,62 @@
+<ul>
+  @for (item of items(); track item.id; let first = $first, last = $last) {
+    <li
+      data-tutorial="files-item"
+      [attr.draggable]="editable() && editingId() !== item.id ? true : null"
+      [class.dragging]="draggingId() === item.id"
+      [class.drop-target]="targetId() === item.id"
+      (dragstart)="onDragStart($event, item.id)"
+      (dragover)="onDragOver($event, item.id)"
+      (dragleave)="targetId.set(null)"
+      (drop)="onDrop($event, item.id)"
+      (dragend)="onDragEnd()"
+    >
+      @if (thumb(item); as url) {
+        <img class="badge" alt="" draggable="false" [src]="url" />
+      } @else {
+        <span class="badge" [attr.data-kind]="variant(item)">{{ ext(item) }}</span>
+      }
+      @if (editingId() === item.id) {
+        <input
+          #name
+          mcAutofocus
+          type="text"
+          class="rename"
+          [value]="label(item)"
+          [placeholder]="t('files.items.renamePlaceholder')"
+          [attr.aria-label]="t('files.items.renamePlaceholder')"
+          (keydown.enter)="commitRename(item, name.value)"
+          (keydown.escape)="editingId.set(null)"
+          (blur)="commitRename(item, name.value)"
+        />
+      } @else {
+        <span class="name mc-ellipsis" [title]="label(item)">{{ label(item) }}</span>
+      }
+      @if (editable()) {
+        <mc-menu-button
+          class="menu"
+          data-tutorial="files-item-menu"
+          variant="quiet"
+          icon="dots-three-vertical"
+          [iconOnly]="true"
+          [label]="t('files.itemActions', { name: label(item) })"
+          [options]="menuFor(first, last)"
+          (choose)="onMenu($event, item)"
+        />
+      }
+      <span class="meta">
+        <span>{{ size(item) }}</span>
+        <span>{{ item.addedAt | mcShortDate: 'day' | lowercase }}</span>
+      </span>
+      <button
+        type="button"
+        class="mc-btn"
+        data-tutorial="files-download"
+        [attr.aria-label]="t('files.downloadNamed', { name: label(item) })"
+        (click)="download.emit(item.id)"
+      >
+        {{ t('files.download') }}
+      </button>
+    </li>
+  }
+</ul>

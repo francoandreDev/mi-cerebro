@@ -23,7 +23,7 @@ const RADIUS_MIN = 1.4;
 // shouldn't dwarf every other star into invisibility.
 const RADIUS_MAX = 6;
 
-// why: same hash-to-[0,1) trick as goal-wall-layout.utils.ts stepOffset —
+// why: hash-to-[0,1),
 // deterministic per input, no seeded RNG dependency.
 function hashUnit(seed: number): number {
   let h = seed | 0;

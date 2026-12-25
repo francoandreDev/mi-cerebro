@@ -13,6 +13,7 @@ import type { JSONContent } from '@tiptap/core';
 import { AutosaveService } from '@core/autosave/autosave.service';
 import { ErrorService } from '@core/errors/error.service';
 import { withReauthIfNeeded } from '@core/errors/with-reauth';
+import { FolderActionsController } from '@core/folders/folder-actions.controller';
 import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
@@ -22,10 +23,14 @@ import { SettingsService } from '@core/settings/settings.service';
 import { TagsService } from '@core/tags/tags.service';
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
+import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { LockBannerComponent } from '@shared/lock-banner/lock-banner.component';
+import { shortDate } from '@shared/utils/short-date';
 
 import { GoalEditorPaneComponent, type SaveStatus } from '../components/goal-editor-pane.component';
+import type { StepsEdit } from '../components/goal-steps.component';
+import { goalTone } from '../models/goal-view';
 import { registerGoalsConstellationTutorial } from './goals-constellation.tutorial';
 import {
   GOAL_KIND,
@@ -33,14 +38,19 @@ import {
   isGoalDormant,
   type Goal,
   type GoalPriority,
-  type GoalStep,
 } from '../models/goal.types';
 import { GoalsService } from '../services/goals.service';
 
 @Component({
   selector: 'mc-goals',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmDialogComponent, GoalEditorPaneComponent, LockBannerComponent, IconComponent],
+  imports: [
+    ConfirmDialogComponent,
+    FolderActionDialogComponent,
+    GoalEditorPaneComponent,
+    LockBannerComponent,
+    IconComponent,
+  ],
   templateUrl: './goals.container.html',
   styleUrl: './goals.container.css',
 })
@@ -61,11 +71,24 @@ export class GoalsContainer {
   protected readonly status = signal<SaveStatus>('saved');
   protected readonly lock = new EntityLockController(GOAL_KIND, this.active);
   protected readonly confirm = new ConfirmController();
+  protected readonly folders = new FolderActionsController(GOAL_KIND);
 
   protected readonly globalLeadMinutes = computed(
     () => this.settings.state().reminders.leadMinutes,
   );
 
+  protected readonly folder = computed(
+    () => this.goalsService.summaries().find((s) => s.id === this.active()?.id)?.folder ?? '',
+  );
+  protected readonly tone = computed(() => {
+    const goal = this.active();
+    return goal ? goalTone(goal, new Date()) : 'calm';
+  });
+  protected readonly left = computed(() => {
+    const goal = this.active();
+    if (!goal?.deadline || goal.completed) return '';
+    return shortDate(goal.deadline, 'left', new Date(), this.settings.timezone());
+  });
   protected readonly dormant = computed(() => {
     const goal = this.active();
     if (!goal) return false;
@@ -94,10 +117,6 @@ export class GoalsContainer {
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
-  }
-
-  protected async onBackToIndex(): Promise<void> {
-    await this.router.navigate(['/goals']);
   }
 
   protected onTitleChange(title: string): void {
@@ -148,8 +167,8 @@ export class GoalsContainer {
     this.patch((current) => ({ ...current, reminder: { ...current.reminder, notifyOnDormant } }));
   }
 
-  protected onStepsChange(steps: readonly GoalStep[]): void {
-    this.patch((current) => ({ ...current, steps }));
+  protected onStepsEdit(change: StepsEdit): void {
+    this.patch((current) => ({ ...current, steps: change(current.steps) }));
   }
 
   protected async onAddTag(label: string): Promise<void> {
@@ -171,6 +190,15 @@ export class GoalsContainer {
     this.patch((current) => {
       if (!current.tags.includes(id)) return current;
       return { ...current, tags: current.tags.filter((t) => t !== id) };
+    });
+  }
+
+  protected onMove(id: string): void {
+    if (!this.lock.guardWrite()) return;
+    this.folders.moveEntity(async (folder) => {
+      await this.workspace.ensureWritable();
+      await this.autosave.flush(id);
+      await this.goalsService.moveToFolder(id, folder);
     });
   }
 

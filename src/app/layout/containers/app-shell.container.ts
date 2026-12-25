@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { ContinuityService } from '@core/continuity/continuity.service';
@@ -11,8 +11,10 @@ import { GoalDormantRemindersSyncService } from '@core/reminders/goal-dormant-re
 import { GoalRemindersSyncService } from '@core/reminders/goal-reminders-sync.service';
 import { TaskRemindersSyncService } from '@core/reminders/task-reminders-sync.service';
 import { WritingRemindersSyncService } from '@core/reminders/writing-reminders-sync.service';
+import { CommandPaletteService } from '@core/search/command-palette.service';
 import { SettingsService } from '@core/settings/settings.service';
 import { KeyboardHelpDialogComponent } from '@core/shortcuts/keyboard-help-dialog.component';
+import { ShortcutsService } from '@core/shortcuts/shortcuts.service';
 import { ThemeService } from '@core/theme/theme.service';
 import { registerHomeFlowTutorials } from '@core/tutorials/home-flows.tutorial';
 import { AutocommitService } from '@core/versioning/autocommit.service';
@@ -24,7 +26,6 @@ import { OnboardingContainer } from '@features/onboarding/containers/onboarding.
 import { ReminderToastContainer } from '@features/reminders/containers/reminder-toast.container';
 import { CommandPaletteContainer } from '@features/search/containers/command-palette.container';
 
-import { PageHelpControlComponent } from '@layout/components/page-help-control.component';
 import { RemoteDivergenceBannerComponent } from '@layout/components/remote-divergence-banner.component';
 import { TutorialSuggestionComponent } from '@layout/components/tutorial-suggestion.component';
 import { QuickCaptureDialogComponent } from '@shared/quick-capture/quick-capture-dialog.component';
@@ -52,28 +53,37 @@ import { WorkspaceSidebarContainer } from './workspace-sidebar.container';
     QuickCaptureDialogComponent,
     TutorialOverlayComponent,
     TutorialSuggestionComponent,
-    PageHelpControlComponent,
   ],
+  host: { '[class.focus-mode]': 'focusMode.active()' },
   template: `
     @if (workspace.isReady()) {
-      @if (!focusMode.active()) {
-        <mc-remote-divergence-banner />
-      }
-      <div class="shell">
+      <div class="frame">
         @if (!focusMode.active()) {
-          <mc-workspace-sidebar />
+          <mc-remote-divergence-banner />
         }
-        <main class="content">
-          <router-outlet />
-        </main>
+        <div class="shell">
+          @if (!focusMode.active()) {
+            <mc-workspace-sidebar />
+          }
+          <div class="column">
+            @if (!focusMode.active()) {
+              <mc-reminder-toast />
+            }
+            <main class="content">
+              @if (!switchVariant.switching()) {
+                <router-outlet />
+              }
+            </main>
+            @if (!focusMode.active()) {
+              <mc-tutorial-suggestion />
+              <mc-mini-player />
+            }
+          </div>
+        </div>
       </div>
       <mc-command-palette />
       <mc-keyboard-help-dialog />
       <mc-tutorial-overlay />
-      <mc-tutorial-suggestion />
-      @if (!focusMode.active()) {
-        <mc-page-help-control />
-      }
       <mc-quick-capture-dialog
         [visible]="quickCapture.open()"
         [availableTags]="quickCapture.availableTags()"
@@ -83,46 +93,13 @@ import { WorkspaceSidebarContainer } from './workspace-sidebar.container';
         (addTag)="quickCapture.addContextTag($event)"
         (removeTag)="quickCapture.removeContextTag($event)"
       />
-      @if (!focusMode.active()) {
-        <mc-reminder-toast />
-        <mc-mini-player />
-      }
       <mc-variant-switch-overlay />
     } @else {
       <mc-onboarding />
     }
     <mc-error-display />
   `,
-  styles: `
-    :host {
-      display: block;
-      min-height: 100vh;
-      background: var(--mc-bg-base);
-      color: var(--mc-fg-primary);
-    }
-    .shell {
-      display: flex;
-      height: calc(100vh - var(--mc-mini-player-h, 0px));
-    }
-    .content {
-      flex: 1;
-      min-width: 0;
-      overflow: auto;
-    }
-    @media (max-width: 480px) {
-      .shell {
-        flex-direction: column;
-      }
-      .content {
-        order: 1;
-        min-height: 0;
-      }
-      mc-workspace-sidebar {
-        order: 2;
-        flex: 0 0 auto;
-      }
-    }
-  `,
+  styleUrl: './app-shell.container.css',
 })
 export class AppShellContainer {
   // why: instantiate so theme is applied before first paint.
@@ -133,6 +110,8 @@ export class AppShellContainer {
   //      once a container that happens to inject it renders.
   protected readonly quickCapture = inject(QuickCaptureService);
   private readonly errors = inject(ErrorService);
+  private readonly shortcuts = inject(ShortcutsService);
+  private readonly palette = inject(CommandPaletteService);
   private readonly autocommit = inject(AutocommitService);
   // why: instantiate AutoPushService eagerly so its effect on
   //      autocommit.lastCommitAt is registered before the first commit.
@@ -141,7 +120,10 @@ export class AppShellContainer {
   //      scheduler fires once permissions are granted.
   private readonly compactionScheduler = inject(CompactionSchedulerService);
   private readonly variantsService = inject(VariantsService);
-  private readonly switchVariant = inject(SwitchVariantService);
+  // why: the open page is closed during a switch and mounted again from disk. Left in
+  //      place it kept the previous variant's text, and the next keystroke saved it
+  //      over the new one.
+  protected readonly switchVariant = inject(SwitchVariantService);
   private readonly settings = inject(SettingsService);
   private readonly continuity = inject(ContinuityService);
   private readonly dragAutoScroll = inject(DragAutoScrollService);
@@ -158,6 +140,7 @@ export class AppShellContainer {
 
   constructor() {
     registerHomeFlowTutorials();
+    this.registerSearchShortcut();
     this.continuity.start();
     this.dragAutoScroll.start();
     this.autoPush.start();
@@ -180,5 +163,17 @@ export class AppShellContainer {
         );
       })
       .catch((e: unknown) => this.errors.report(e));
+  }
+
+  // why: Ctrl+P is the browser's print dialog unless someone claims it, and the
+  //      project promises it as "search" next to the palette's own Ctrl+K.
+  private registerSearchShortcut(): void {
+    const dispose = this.shortcuts.register({
+      combo: 'Ctrl+P',
+      labelKey: 'shortcuts.palette',
+      scope: 'global',
+      handler: () => this.palette.show(),
+    });
+    inject(DestroyRef).onDestroy(dispose);
   }
 }

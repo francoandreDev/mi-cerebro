@@ -17,6 +17,7 @@ import { PLANT_GLYPHS, type HarvestedShape } from './plant-glyphs';
       class="plant"
       [class.plant--tree]="shape() === 'tree'"
       [attr.aria-label]="ariaLabel()"
+      [title]="note()"
       (click)="open.emit(summary().id)"
     >
       <span class="glyph" [style.color]="color()" [innerHTML]="glyph()"></span>
@@ -31,18 +32,13 @@ import { PLANT_GLYPHS, type HarvestedShape } from './plant-glyphs';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: var(--mc-space-2);
-      background: transparent;
-      border: 0;
-      cursor: pointer;
-      color: var(--mc-fg-primary);
-      font: inherit;
+      gap: 6px;
+      width: 100%;
+      padding: 8px 4px;
+      border-radius: 8px;
     }
-    .plant:focus-visible {
-      outline: 2px solid var(--mc-focus-ring);
-      outline-offset: 2px;
-      border-radius: var(--mc-radius-sm);
+    .plant:hover {
+      background: var(--mc-bg-hover);
     }
     .glyph {
       display: block;
@@ -54,11 +50,12 @@ import { PLANT_GLYPHS, type HarvestedShape } from './plant-glyphs';
       height: 64px;
     }
     .label {
-      font-size: var(--mc-font-size-xs);
+      max-width: 100%;
+      color: var(--mc-fg-primary);
+      font-size: 13px;
+      line-height: 1.35;
       text-align: center;
-      max-width: 12ch;
       overflow-wrap: anywhere;
-      color: var(--mc-fg-muted);
     }
   `,
 })
@@ -88,6 +85,12 @@ export class HarvestedPlantComponent {
 
   protected readonly ariaLabel = computed(() =>
     this.t('tasks.patio.openAria').replace('{title}', this.summary().title || this.untitledLabel()),
+  );
+
+  protected readonly note = computed(() =>
+    this.shape() === 'tree'
+      ? this.i18n.t('tasks.patio.treeLabel', { days: this.longevityDays() })
+      : '',
   );
 
   protected t(key: TranslationKey): string {

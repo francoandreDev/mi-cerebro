@@ -21,7 +21,7 @@ import {
   type ReminderSourceKind,
   type ReminderSummary,
 } from '../models/reminder.types';
-import { bucketOf } from '../utils/buckets';
+import { isWaiting } from '../utils/reminder-rows';
 import { reminderCadenceMigrationStep } from './reminder-cadence.migration';
 import { reminderNoteMigrationStep } from './reminder-note.migration';
 import { reminderRecurrenceMigrationStep } from './reminder-recurrence.migration';
@@ -45,9 +45,9 @@ export class RemindersService {
   readonly summaries = this.summariesSignal.asReadonly();
 
   // why: drives the overdue badge on the rail — a plain count so the
-  //      sidebar doesn't need to know about buckets or dates.
+  //      sidebar doesn't need to know about dates.
   readonly overdueCount = computed(
-    () => this.summaries().filter((r) => bucketOf(r) === 'overdue').length,
+    () => this.summaries().filter((r) => isWaiting(r, new Date())).length,
   );
 
   // why: the FileSystemFileHandle API locks while a writable is open, so

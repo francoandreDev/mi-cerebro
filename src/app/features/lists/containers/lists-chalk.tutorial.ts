@@ -23,18 +23,30 @@ export const LISTS_CHALK_TUTORIAL: TutorialDefinition = {
   pageId: 'lists',
   labelKey: 'lists.tutorial.flow.chalk',
   steps: [
-    // why: todos los steps siguientes viven dentro del `@if (active())` de
-    //      `chalk-toolbar.component.html` — este flujo es manual (se abre
-    //      desde el picker), así que no puede asumir que el usuario ya
-    //      activó modo tiza. Este step no lleva `action` (a diferencia del
-    //      step `toggle` de `lists.tutorial.ts`) para no arriesgar
-    //      apagarlo de nuevo si ya estaba prendido; el resto de los steps
-    //      de este archivo llevan `skipIfMissing: true` por la misma razón.
+    // why: the toolbar only exists while chalk mode is on. The first two steps turn it
+    //      on from "Más"; the rest are skippable in case the person didn't. The toggle
+    //      step is skipped when the menu is closed, so an active mode stays active.
+    {
+      anchorSelector: '[data-tutorial="editor-more"]',
+      titleKey: 'lists.tutorial.menu.title',
+      bodyKey: 'lists.tutorial.menu.body',
+      placement: 'left',
+      action: { event: 'click', icon: 'plus-circle' },
+    },
+    {
+      anchorSelector: '[data-tutorial="lists-chalk-toggle"]',
+      titleKey: 'lists.tutorial.toggle.title',
+      bodyKey: 'lists.tutorial.toggle.body',
+      placement: 'left',
+      action: { event: 'click', icon: 'paint-brush' },
+      skipIfMissing: true,
+    },
     {
       anchorSelector: '[data-tutorial="lists-chalk-bar"]',
       titleKey: 'lists.tutorial.chalkIntro.title',
       bodyKey: 'lists.tutorial.chalkIntro.body',
       placement: 'bottom',
+      skipIfMissing: true,
     },
     {
       anchorSelector: '[data-tutorial="lists-chalk-tool-chalk"]',
@@ -86,16 +98,6 @@ export const LISTS_CHALK_TUTORIAL: TutorialDefinition = {
       action: { event: 'click', icon: 'arrow-counter-clockwise' },
       skipIfMissing: true,
     },
-    // why: los 6 combos documentados como mención (no practicables uno por
-    //      uno sin saturar el flujo, reglas.md §4.6.15b prohíbe empaquetar
-    //      varios gestos en un step) salvo Ctrl+Shift+T, el único que tiene
-    //      un anchor natural (el toggle) y no requiere modo tiza ya activo.
-    {
-      anchorSelector: '[data-tutorial="lists-chalk-bar"]',
-      titleKey: 'lists.tutorial.chalkShortcuts.title',
-      bodyKey: 'lists.tutorial.chalkShortcuts.body',
-      action: { event: 'keydown', key: 't', ctrlOrMeta: true, shiftKey: true, icon: 'keyboard' },
-    },
     {
       anchorSelector: '[data-tutorial="lists-chalk-layers-toggle"]',
       titleKey: 'lists.tutorial.chalkLayersOpen.title',
@@ -137,6 +139,15 @@ export const LISTS_CHALK_TUTORIAL: TutorialDefinition = {
       tier: 'avanzado',
       skipIfMissing: true,
       moreDetail: { bodyKey: 'lists.tutorial.chalkClear.moreDetail' },
+    },
+    // why: only Ctrl+Shift+T is practiced; the rest are listed, one step each would
+    //      flood the flow. Last on purpose: it turns chalk mode off and hides the bar.
+    {
+      anchorSelector: '[data-tutorial="lists-chalk-bar"]',
+      titleKey: 'lists.tutorial.chalkShortcuts.title',
+      bodyKey: 'lists.tutorial.chalkShortcuts.body',
+      action: { event: 'keydown', key: 't', ctrlOrMeta: true, shiftKey: true, icon: 'keyboard' },
+      skipIfMissing: true,
     },
   ],
 };

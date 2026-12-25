@@ -2,46 +2,37 @@
   type="button"
   class="backdrop"
   [attr.aria-label]="t('books.catalog.close')"
-  (click)="onClose()"
-  (keydown.escape)="onClose($event)"
+  (click)="dismiss.emit()"
 ></button>
-<div class="sheet" role="dialog" [attr.aria-label]="t('books.catalog.title')">
+<div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="t('books.catalog.title')">
   <header class="head">
     <h2 class="title">{{ t('books.catalog.title') }}</h2>
-    <span class="meta">{{ t('books.catalog.totalBooks', { count: totalBooks() }) }}</span>
-    <span class="spacer"></span>
-    <div class="filter-wrap">
-      <mc-icon name="magnifying-glass" class="filter-icon" />
-      <input
-        type="search"
-        class="filter"
-        [placeholder]="t('books.catalog.filter')"
-        [attr.aria-label]="t('books.catalog.filter')"
-        [value]="query()"
-        (input)="onQuery($event)"
-        (keydown.escape)="onClose($event)"
-      />
-    </div>
+    <span class="meta">{{
+      t(totalBooks() === 1 ? 'books.catalog.bookCountOne' : 'books.catalog.bookCount', {
+        count: totalBooks(),
+      })
+    }}</span>
+    <mc-text-field class="filter" [placeholder]="t('books.catalog.filter')" [(value)]="query" />
     <button
       type="button"
-      class="close"
+      class="mc-btn mc-btn--quiet mc-btn--icon"
       [attr.aria-label]="t('books.catalog.close')"
       [title]="t('books.catalog.close')"
-      (click)="onClose()"
+      (click)="dismiss.emit()"
     >
-      ✕
+      <mc-icon name="x" />
     </button>
   </header>
 
   <div class="pages">
-    <section class="page page-left" aria-label="Estantes">
-      <h3 class="page-title">{{ t('books.catalog.shelves') }}</h3>
+    <section class="page" [attr.aria-label]="t('books.catalog.shelves')">
+      <h3 class="mc-section-title">{{ t('books.catalog.shelves') }}</h3>
       <ul class="shelf-list">
         <li>
           <button
             type="button"
             class="shelf-link"
-            [class.active]="selectedFolder() === null"
+            [attr.aria-pressed]="selectedFolder() === null"
             (click)="selectShelf(null)"
           >
             <span class="shelf-link-label">{{ t('books.catalog.allShelves') }}</span>
@@ -53,7 +44,7 @@
             <button
               type="button"
               class="shelf-link"
-              [class.active]="selectedFolder() === s.folder"
+              [attr.aria-pressed]="selectedFolder() === s.folder"
               (click)="selectShelf(s.folder)"
             >
               <span class="shelf-link-label">{{ s.label }}</span>
@@ -65,6 +56,7 @@
                 class="pin-btn"
                 [class.pinned]="s.pinned"
                 [attr.aria-pressed]="s.pinned"
+                [attr.aria-label]="t('books.catalog.pinNamed', { name: s.label })"
                 [title]="t(s.pinned ? 'books.catalog.unpin' : 'books.catalog.pin')"
                 (click)="onTogglePin(s.folder, $event)"
               >
@@ -76,8 +68,8 @@
       </ul>
     </section>
 
-    <section class="page page-right" aria-label="Libros">
-      <h3 class="page-title">{{ t('books.catalog.books') }}</h3>
+    <section class="page" [attr.aria-label]="t('books.catalog.books')">
+      <h3 class="mc-section-title">{{ t('books.catalog.books') }}</h3>
       @if (visibleBooks().length === 0) {
         <p class="empty">{{ t('books.catalog.empty') }}</p>
       } @else {
@@ -85,14 +77,12 @@
           @for (b of visibleBooks(); track b.id) {
             <li>
               <button type="button" class="book-link" (click)="onBookClick(b.id)">
-                <span
-                  class="book-swatch"
-                  aria-hidden="true"
-                  [style.--mc-book-accent]="b.accent ?? '#5a4a35'"
-                ></span>
+                <span class="book-swatch" [mcBgColor]="colorOf(b)"></span>
                 <span class="book-title">{{ displayTitle(b) }}</span>
                 <span class="book-chapters">{{
-                  t('books.catalog.chapters', { count: b.chapterCount })
+                  t(b.chapterCount === 1 ? 'books.chapters.countOne' : 'books.chapters.countMany', {
+                    count: b.chapterCount,
+                  })
                 }}</span>
               </button>
             </li>

@@ -1,18 +1,29 @@
 import { signal, untracked } from '@angular/core';
 
-import type { Gallery } from '../models/gallery.types';
+import type { Gallery, GalleryImage } from '../models/gallery.types';
 import type { GalleriesService } from '../services/galleries.service';
 
 export class GalleryUrlCache {
   readonly thumbs = signal<Record<string, string>>({});
   readonly originals = signal<Record<string, string>>({});
 
+  private disposed = false;
+
   constructor(private readonly svc: GalleriesService) {}
 
-  async refreshThumbs(gallery: Gallery): Promise<void> {
+  dispose(): void {
+    this.disposed = true;
+    this.revokeAll();
+  }
+
+  /** `images` limits which photos get a thumbnail; the rest are released. */
+  async refreshThumbs(
+    gallery: Gallery,
+    images: readonly GalleryImage[] = gallery.images,
+  ): Promise<void> {
     const next: Record<string, string> = { ...this.thumbs() };
     const orphans = new Set(Object.keys(next));
-    for (const img of gallery.images) {
+    for (const img of images) {
       orphans.delete(img.id);
       if (next[img.id]) continue;
       try {
@@ -28,6 +39,8 @@ export class GalleryUrlCache {
       delete next[id];
     }
     this.thumbs.set(next);
+    // why: the page may have been left while the files were still being read.
+    if (this.disposed) this.revokeAll();
   }
 
   async loadOriginal(galleryId: string, imageId: string): Promise<void> {
@@ -35,6 +48,7 @@ export class GalleryUrlCache {
     const blob = await this.svc.readOriginalBlob(galleryId, imageId);
     const url = URL.createObjectURL(blob);
     this.originals.update((map) => ({ ...map, [imageId]: url }));
+    if (this.disposed) this.revokeAll();
   }
 
   revokeOne(imageId: string): void {

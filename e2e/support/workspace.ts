@@ -20,11 +20,17 @@ export async function enableE2eFs(page: Page): Promise<void> {
 //      it doesn't (re)load the page, so the in-memory fs tree from an
 //      earlier goto in the same test isn't discarded by a second reload.
 export async function completeOnboarding(page: Page): Promise<void> {
-  const chooseButton = page.getByRole('button', { name: 'Elegir carpeta' });
-  if (await chooseButton.isVisible().catch(() => false)) {
-    await chooseButton.click();
-  }
-  await page.locator('mc-workspace-sidebar .rail').waitFor({ state: 'visible' });
+  const chooseButton = page.getByRole('button', { name: 'Elegir carpeta' }).first();
+  // why: on phone widths the rail is a closed sheet and the bottom bar is what shows.
+  const navigation = page
+    .locator('mc-workspace-sidebar')
+    .locator('.rail:visible, mc-mobile-nav nav:visible')
+    .first();
+  // why: isVisible() checks once, and right after goto() the app may not have painted
+  //      yet — the click was skipped and the rail never came. Wait for either first.
+  await chooseButton.or(navigation).first().waitFor({ state: 'visible' });
+  if (await chooseButton.isVisible()) await chooseButton.click();
+  await navigation.waitFor({ state: 'visible' });
   // why: Command Palette's tutorial has `autoStartIfUnseen: true` (fires
   //      the first time the app opens, per docs/sistema/tutoriales-atajos.md)
   //      — a fresh e2e session hits this every time. Escape always closes

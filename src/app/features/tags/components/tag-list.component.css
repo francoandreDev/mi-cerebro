@@ -1,0 +1,98 @@
+.rows {
+  display: grid;
+  grid-template-columns: 24px minmax(72px, max-content) minmax(40px, 1fr) max-content;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* why: the row's 12px padding is taken out of the first track, hence 24px for a
+   12px dot. subgrid keeps every bar starting at the same x without a fixed label
+   width, so longer names still fit. */
+.row {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.row:hover {
+  background: var(--mc-bg-hover);
+}
+.row.selected {
+  background: var(--mc-bg-selected);
+}
+.dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.dot::before {
+  content: '';
+  position: absolute;
+  inset: -12px -8px -12px -12px;
+}
+.label {
+  max-width: 16ch;
+  overflow: hidden;
+  color: var(--mc-fg-primary);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.label:focus-visible {
+  outline: none;
+}
+.row:has(.label:focus-visible) {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: -2px;
+}
+.track {
+  display: block;
+}
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+}
+.count {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  text-align: right;
+}
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--mc-border-strong);
+  border-radius: 50%;
+  color: var(--mc-fg-primary);
+  font-size: 14px;
+  cursor: pointer;
+}

@@ -1,224 +1,147 @@
-<section class="page">
-  <header class="head">
-    <h2><mc-icon name="arrows-clockwise" class="title-icon" /> {{ t('sync.title') }}</h2>
-    <p class="subtitle">{{ t('sync.subtitle') }}</p>
-    <button
-      type="button"
-      class="mute-toggle"
-      [attr.aria-pressed]="syncMuted()"
-      [title]="syncMuted() ? t('sync.mute.unmute') : t('sync.mute.mute')"
-      (click)="toggleSyncMuted()"
-    >
-      <mc-icon [name]="syncMuted() ? 'speaker-slash' : 'speaker-high'" />
-    </button>
-  </header>
+<mc-confirm-dialog
+  [request]="confirm.request()"
+  (confirmed)="confirm.accept()"
+  (cancelled)="confirm.cancel()"
+/>
+<div class="mc-page">
+  <mc-backup-header />
 
-  @if (!isConfigured()) {
-    <section class="not-configured" data-tutorial="sync-not-configured" role="alert">
-      <div class="nc-header">
-        <mc-icon name="warning" class="mc-anim-pulse" />
-        <h3>{{ t('sync.notConfigured.title') }}</h3>
-        <mc-glossary-hint [label]="t('glossary.label')" [text]="t('glossary.sync.notConfigured')" />
-      </div>
-      <p class="nc-body">{{ t('sync.notConfigured') }}</p>
-      <a class="primary mc-hover-grow" routerLink="/settings">
-        <mc-icon name="gear" />
-        <span>{{ t('sync.openSettings') }}</span>
-      </a>
-    </section>
+  @if (showSetup()) {
+    <mc-github-setup
+      [currentUrl]="config()?.url ?? ''"
+      [currentProxy]="config()?.corsProxyUrl ?? ''"
+      [variantNames]="variantNames()"
+      [busy]="busy()"
+      [canCancel]="changing()"
+      (upload)="connect($event, true)"
+      (saveOnly)="connect($event, false)"
+      (cancelled)="changing.set(false)"
+    />
   } @else {
-    <div class="layout">
-      <section class="console" data-tutorial="sync-console" role="region" aria-label="refs">
-        <header class="console-head" aria-hidden="true">
-          <span class="col-variant">{{ t('sync.console.variantHeader') }}</span>
-          @for (f of facets; track f) {
-            <span class="col-facet">{{ facetLabel(f) }}</span>
-          }
-        </header>
-        @for (row of consoleRows(); track row.variantId) {
-          <article class="console-row">
-            <span class="variant-name" [title]="row.variantName">{{ row.variantName }}</span>
-            @for (tube of row.tubes; track tube.facet) {
-              <div
-                class="tube"
-                [attr.data-status]="tube.status"
-                [attr.data-flight]="tubeFlight(tube)"
-                [title]="tube.error || tube.ref"
-              >
-                <span class="tube-cap tube-cap--top" aria-hidden="true"></span>
-                <div class="tube-glass">
-                  @if (tube.status === 'divergent') {
-                    <div class="capsule capsule--local">
-                      <code class="capsule-ref">{{ tube.ref }}</code>
-                    </div>
-                    <div class="capsule capsule--remote" aria-hidden="true">
-                      <code class="capsule-ref">↓</code>
-                    </div>
-                  } @else {
-                    <div class="capsule">
-                      <code class="capsule-ref">{{ tube.ref }}</code>
-                    </div>
-                  }
-                </div>
-                <span class="tube-cap tube-cap--bottom" aria-hidden="true"></span>
-                <footer class="tube-seal">
-                  <span class="pill" [attr.data-status]="tube.status">{{
-                    tubeStatusLabel(tube.status)
-                  }}</span>
-                  @if (tube.lastSyncAt) {
-                    <time class="stamp">{{ tube.lastSyncAt | mcDate }}</time>
-                  } @else {
-                    <span class="stamp muted">—</span>
-                  }
-                  @if (tube.error) {
-                    <span class="err" [title]="tube.error"><mc-icon name="warning" /></span>
-                  }
-                  @if (tube.status === 'divergent') {
-                    <a
-                      class="merge-link"
-                      data-tutorial="sync-divergent-link"
-                      [routerLink]="['/variants/merge']"
-                      [queryParams]="{
-                        incoming: 'remote',
-                        ref: tube.ref,
-                        into: tube.variantId,
-                      }"
-                    >
-                      <mc-icon name="git-branch" />
-                      <span>{{ t('sync.console.divergent.action') }}</span>
-                    </a>
-                  }
-                </footer>
-              </div>
+    <div class="column">
+      <section class="intro">
+        <h2>{{ t('backup.github.ready.title') }}</h2>
+        <p class="lead">
+          {{ config()?.url }}
+        </p>
+      </section>
+
+      <section class="mc-panel" aria-live="polite">
+        <div class="row">
+          <div class="texts">
+            <h3>
+              @if (allFailed()) {
+                {{ t('backup.github.failed') }}
+              } @else if (lastPushAt(); as at) {
+                {{ t('backup.github.lastCopy', { when: (at | mcShortDate: 'ago') }) }}
+              } @else {
+                {{ t('backup.github.noCopy') }}
+              }
+            </h3>
+            @if (summary(); as text) {
+              <p class="muted">{{ text }}</p>
             }
-          </article>
+            @if (uploadsToday() > 0) {
+              <p class="muted">
+                {{
+                  t(uploadsToday() === 1 ? 'backup.github.today.one' : 'backup.github.today.many', {
+                    n: uploadsToday(),
+                  })
+                }}
+              </p>
+            }
+            @if (hasDivergence()) {
+              <p class="warning">{{ t('backup.github.divergent') }}</p>
+            }
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="mc-btn mc-btn--primary"
+              data-tutorial="sync-push"
+              [disabled]="busy() || hasDivergence()"
+              (click)="run('pushAll')"
+            >
+              {{ t(isPushing() ? 'backup.github.uploading' : 'backup.github.push') }}
+            </button>
+            <button
+              type="button"
+              class="mc-btn"
+              data-tutorial="sync-fetch"
+              [disabled]="busy()"
+              (click)="run('fetchAll')"
+            >
+              {{ t(isFetching() ? 'backup.github.fetching' : 'backup.github.fetch') }}
+            </button>
+            <mc-menu-button
+              variant="quiet"
+              icon="dots-three-vertical"
+              [iconOnly]="true"
+              data-tutorial="sync-more"
+              [label]="t('backup.github.more')"
+              [options]="moreOptions()"
+              (choose)="onMore($event)"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="mc-panel">
+        <label class="row" data-tutorial="sync-autopush-toggle">
+          <span class="texts">
+            <span class="name">{{ t('backup.github.auto') }}</span>
+            <span class="muted">{{ t('backup.github.auto.hint') }}</span>
+          </span>
+          <input
+            type="checkbox"
+            [checked]="versioning().pushAfterAutocommit"
+            (change)="onAutoToggle($event)"
+          />
+        </label>
+        @if (versioning().pushAfterAutocommit) {
+          <label class="row divided">
+            <span class="texts">
+              <span class="name">{{ t('backup.github.wait') }}</span>
+              <span class="muted">
+                @if (waitLabel(); as time) {
+                  {{ t('backup.github.wait.left', { time }) }}
+                } @else {
+                  {{ t('backup.github.wait.hint') }}
+                }
+              </span>
+            </span>
+            <input
+              class="minutes"
+              type="number"
+              min="0"
+              max="180"
+              [value]="versioning().pushThrottleMinutes"
+              (change)="onWaitChange($event)"
+            />
+          </label>
+        }
+        @if (skipNotice()) {
+          <p class="warning" role="status">{{ t('backup.github.skipped') }}</p>
         }
       </section>
 
-      <aside class="control-panel" aria-label="control panel">
-        <section class="panel-block levers" [attr.data-summary]="summary().kind">
-          <h3 class="panel-title">{{ t('sync.panel.leversTitle') }}</h3>
-          <div class="lever-row">
-            <button
-              type="button"
-              class="lever lever--push mc-hover-grow"
-              data-tutorial="sync-push"
-              [disabled]="isPushing() || isFetching() || hasDivergence()"
-              [title]="hasDivergence() ? t('sync.divergent.disabled') : ''"
-              (click)="pushAll()"
-            >
-              <mc-icon
-                [name]="isPushing() ? 'spinner-gap' : 'upload-simple'"
-                [class.mc-anim-spin]="isPushing()"
-              />
-              @if (isPushing()) {
-                <span>{{ t('sync.actions.pushing') }}</span>
-              } @else {
-                <span>{{ t('sync.actions.pushAll') }}</span>
-              }
-            </button>
-            <button
-              type="button"
-              class="lever lever--fetch mc-hover-grow"
-              data-tutorial="sync-fetch"
-              [disabled]="isPushing() || isFetching()"
-              (click)="fetchAll()"
-            >
-              <mc-icon
-                [name]="isFetching() ? 'spinner-gap' : 'download-simple'"
-                [class.mc-anim-spin]="isFetching()"
-              />
-              @if (isFetching()) {
-                <span>{{ t('sync.actions.fetching') }}</span>
-              } @else {
-                <span>{{ t('sync.actions.fetchAll') }}</span>
-              }
-            </button>
-          </div>
-          <p class="panel-status">
-            @switch (summary().kind) {
-              @case ('allOk') {
-                {{ t('sync.summary.allOk', { count: summary().count ?? 0 }) }}
-              }
-              @case ('partial') {
-                {{
-                  t('sync.summary.partial', {
-                    errors: summary().errors ?? 0,
-                    total: summary().total ?? 0,
-                  })
-                }}
-              }
-              @default {
-                <span class="muted">{{ t('sync.summary.never') }}</span>
-              }
-            }
+      <section data-tutorial="sync-console">
+        <h3 class="mc-section-title">{{ t('backup.github.parts') }}</h3>
+        @if (lastBulkAt(); as at) {
+          <p class="muted">
+            {{ t('backup.github.parts.when', { when: (at | mcShortDate: 'when') }) }}
           </p>
-        </section>
+        }
+        <mc-github-variants [rows]="rows()" />
+      </section>
 
-        <section class="panel-block crank" [class.crank--spark]="skipSpark()">
-          <h3 class="panel-title">{{ t('sync.autoPush.title') }}</h3>
-          @if (skipSpark()) {
-            <span class="skip-spark" role="status" aria-live="polite">
-              <mc-icon name="warning" />
-              <span>{{ t('sync.autoPush.skip.spark') }}</span>
-            </span>
-          }
-          <label class="switch" data-tutorial="sync-autopush-toggle">
-            <input
-              type="checkbox"
-              [checked]="versioningSettings().pushAfterAutocommit"
-              (change)="onTogglePushAfter($event)"
-            />
-            <span class="switch-track" aria-hidden="true">
-              <span class="switch-thumb"></span>
-            </span>
-            <span class="switch-label">{{ t('sync.autoPush.toggle') }}</span>
-          </label>
-          <label class="throttle" [class.disabled]="!versioningSettings().pushAfterAutocommit">
-            <span class="throttle-label">{{ t('sync.autoPush.throttle.label') }}</span>
-            <span class="throttle-dial">
-              <input
-                type="number"
-                min="0"
-                max="180"
-                step="1"
-                [value]="versioningSettings().pushThrottleMinutes"
-                [disabled]="!versioningSettings().pushAfterAutocommit"
-                (input)="onThrottleInput($event)"
-              />
-              <span class="throttle-unit" aria-hidden="true">{{
-                t('sync.autoPush.throttle.unit')
-              }}</span>
-            </span>
-          </label>
-          @if (throttleRemainingMs() !== null) {
-            <p class="panel-hourglass" role="status">
-              <mc-icon name="hourglass-medium" class="mc-anim-pulse" />
-              <span>{{
-                t('sync.autoPush.hourglass.remaining', { time: throttleRemainingLabel() })
-              }}</span>
-            </p>
-          }
-          <p class="panel-hint">{{ t('sync.autoPush.throttle.hint') }}</p>
-        </section>
-
-        <section class="panel-block seal">
-          <h3 class="panel-title">{{ t('sync.panel.sealTitle') }}</h3>
-          <div class="stamp-block" [attr.data-empty]="lastBulkAt() ? null : ''">
-            <span class="stamp-caption">{{ t('sync.panel.sealLabel') }}</span>
-            @if (lastBulkAt(); as when) {
-              <time class="stamp-value">{{ when | mcDate }}</time>
-            } @else {
-              <span class="stamp-value muted">{{ t('sync.panel.sealNever') }}</span>
-            }
-          </div>
-          @if (dispatchesToday(); as count) {
-            @if (count > 0) {
-              <p class="dispatch-count">{{ t('sync.panel.dispatchCount', { count }) }}</p>
-            }
-          }
-        </section>
-      </aside>
+      <p class="muted">
+        @if (config()?.corsProxyUrl; as proxy) {
+          {{ t('backup.github.via.own', { url: proxy }) }}
+        } @else {
+          {{ t('backup.github.via.public') }}
+        }
+      </p>
     </div>
   }
-</section>
+</div>

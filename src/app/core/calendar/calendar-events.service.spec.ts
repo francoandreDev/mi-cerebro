@@ -11,8 +11,10 @@ import { CalendarEventsService } from './calendar-events.service';
 
 describe('CalendarEventsService', () => {
   let svc: CalendarEventsService;
+  const reminders = signal<readonly unknown[]>([]);
 
   beforeEach(() => {
+    reminders.set([]);
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -26,7 +28,7 @@ describe('CalendarEventsService', () => {
         },
         {
           provide: RemindersService,
-          useValue: { summaries: signal([]) },
+          useValue: { summaries: reminders },
         },
         {
           provide: NotesService,
@@ -73,8 +75,25 @@ describe('CalendarEventsService', () => {
     });
   });
 
-  it('indexes the note event under its day in eventsByDay', () => {
-    const byDay = svc.eventsByDay();
-    expect(byDay.get('2026-08-01')?.map((e) => e.id)).toEqual(['note:n1']);
+  it('filters by kind, tag and text at once', () => {
+    const all = { kinds: new Set(['note'] as const), tagIds: new Set<string>(), query: '' };
+    expect(svc.filter(svc.events(), all)).toHaveLength(1);
+    expect(svc.filter(svc.events(), { ...all, kinds: new Set() })).toHaveLength(0);
+    expect(svc.filter(svc.events(), { ...all, tagIds: new Set(['t2']) })).toHaveLength(0);
+    expect(svc.filter(svc.events(), { ...all, query: ' con FECHA ' })).toHaveLength(1);
+    expect(svc.filter(svc.events(), { ...all, query: 'otra' })).toHaveLength(0);
+  });
+
+  it('keeps the hour and the tags of a reminder and sorts the day by hour', () => {
+    const base = { done: false, paused: false, tags: ['t9'] };
+    reminders.set([
+      { ...base, id: 'late', title: 'A', dueAt: '2026-08-02T18:00' },
+      { ...base, id: 'early', title: 'B', dueAt: '2026-08-02T09:30' },
+    ]);
+    const day = svc.events().filter((e) => e.date === '2026-08-02');
+    expect(day.map((e) => [e.entityId, e.time, e.tags])).toEqual([
+      ['early', '09:30', ['t9']],
+      ['late', '18:00', ['t9']],
+    ]);
   });
 });

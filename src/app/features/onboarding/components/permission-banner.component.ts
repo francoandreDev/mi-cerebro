@@ -16,7 +16,7 @@ import { IconComponent } from '@shared/icon/icon.component';
         <span class="message">{{ message() }}</span>
         <span class="code mc-mono">MCB-FS-004</span>
       </div>
-      <button type="button" class="primary mc-hover-grow" (click)="reauth.emit()">
+      <button type="button" class="mc-btn mc-btn--primary" (click)="reauth.emit()">
         <mc-icon name="lock-open" />
         <span>{{ t('permission.banner.action') }}</span>
       </button>
@@ -37,7 +37,8 @@ import { IconComponent } from '@shared/icon/icon.component';
     .text {
       display: grid;
       gap: var(--mc-space-1);
-      flex: 1;
+      flex: 1 1 200px;
+      min-width: 0;
     }
     .title {
       font-weight: 600;
@@ -48,24 +49,16 @@ import { IconComponent } from '@shared/icon/icon.component';
     }
     .code {
       font-size: var(--mc-font-size-xs);
-      color: var(--mc-fg-dim);
+      color: var(--mc-fg-muted);
     }
     .banner-icon {
       font-size: 1.5rem;
       color: var(--mc-state-warning);
     }
-    .primary {
-      background: var(--mc-accent-primary);
-      color: var(--mc-accent-fg);
-      padding: var(--mc-space-2) var(--mc-space-4);
-      border-radius: var(--mc-radius-md);
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .primary:hover {
-      background: var(--mc-accent-hover);
+    @media (max-width: 640px) {
+      .banner {
+        flex-wrap: wrap;
+      }
     }
   `,
 })

@@ -1,32 +1,29 @@
 // 13f — Popover that hosts the create/edit UI for a single comment.
-// Replaces the bottom-of-panel form: it floats anchored to a position
-// supplied by the host (next to the cloud icon or to the user's
-// selection). All persistence is delegated to the host via outputs;
-// this component is pure UI.
+// Replaces the bottom-of-panel form: the host floats it (via [mcFloating])
+// next to the cloud icon or to the user's selection. All persistence is
+// delegated to the host via outputs; this component is pure UI.
 
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { IconComponent } from '@shared/icon/icon.component';
-
-export interface PopoverPosition {
-  readonly top: number;
-  readonly left: number;
-}
 
 @Component({
   selector: 'mc-comment-popover',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent],
   template: `
-    <div
-      class="popover"
-      role="dialog"
-      [attr.aria-label]="t('comments.popover.title')"
-      [style.top.px]="position().top"
-      [style.left.px]="position().left"
-    >
+    <div class="popover" role="dialog" [attr.aria-label]="t('comments.popover.title')">
       <header class="head">
         <h4>{{ t('comments.popover.title') }}</h4>
         <button
@@ -39,7 +36,9 @@ export interface PopoverPosition {
         </button>
       </header>
       <textarea
+        #field
         rows="3"
+        [attr.aria-label]="t('comments.popover.placeholder')"
         [value]="body()"
         [placeholder]="t('comments.popover.placeholder')"
         (input)="onInput($event)"
@@ -66,7 +65,6 @@ export interface PopoverPosition {
   styleUrl: './comment-popover.component.scss',
 })
 export class CommentPopoverComponent {
-  readonly position = input.required<PopoverPosition>();
   readonly body = input<string>('');
   readonly error = input<string>('');
   readonly busy = input<boolean>(false);
@@ -77,6 +75,13 @@ export class CommentPopoverComponent {
   readonly remove = output<void>();
 
   private readonly i18n = inject(I18nService);
+  private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
+
+  constructor() {
+    // why: runs after the host directive has put the box in the top layer —
+    //      focusing earlier is a no-op on a still-hidden popover.
+    afterNextRender(() => setTimeout(() => this.field().nativeElement.focus()));
+  }
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);

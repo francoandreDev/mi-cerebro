@@ -1,0 +1,52 @@
+<ul class="rows" [attr.aria-label]="t('tags.page.title')">
+  @for (row of rows(); track row.tag.id) {
+    <li class="row" [class.selected]="row.tag.id === selectedId()" data-tutorial="tags-row">
+      <button
+        type="button"
+        class="dot"
+        data-tutorial="tags-row-dot"
+        [mcBgColor]="row.color"
+        [attr.aria-label]="t('tags.recolor', { label: row.tag.label })"
+        [title]="t('tags.recolor', { label: row.tag.label })"
+        [attr.aria-expanded]="recoloringId() === row.tag.id"
+        (click)="toggleRecolor(row.tag.id)"
+      ></button>
+      <a
+        class="label"
+        [routerLink]="['/tags', row.tag.id]"
+        [attr.aria-current]="row.tag.id === selectedId() ? 'true' : null"
+        [title]="row.tag.label"
+        >{{ row.tag.label }}</a
+      >
+      <span class="track" aria-hidden="true">
+        <span class="bar" [mcBgColor]="row.color" [style.width.%]="row.percent"></span>
+      </span>
+      <span class="count">
+        <span class="mc-visually-hidden">{{ t('tags.usage', { count: '' }) }}</span
+        >{{ row.count }}
+      </span>
+    </li>
+    @if (recoloringId() === row.tag.id) {
+      <li class="palette" role="group" [attr.aria-label]="t('tags.color.label')">
+        <button
+          type="button"
+          class="swatch default"
+          [attr.aria-label]="t('tags.color.default')"
+          [title]="t('tags.color.default')"
+          (click)="pick(row.tag.id, null)"
+        >
+          <mc-icon name="x" />
+        </button>
+        @for (sw of swatches(); track sw.id) {
+          <button
+            type="button"
+            class="swatch"
+            [mcBgColor]="sw.hex"
+            [attr.aria-label]="sw.id"
+            (click)="pick(row.tag.id, sw.id)"
+          ></button>
+        }
+      </li>
+    }
+  }
+</ul>

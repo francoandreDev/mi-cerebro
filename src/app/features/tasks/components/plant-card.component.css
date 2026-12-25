@@ -1,288 +1,190 @@
 :host {
   display: block;
-}
-
-.card {
-  display: grid;
-  /* why: glyph beside the title (not above it) keeps a card ~40px tall so a column
-     with dozens of tasks stays scannable — audit 2026-12-14 measured 70–110px cards. */
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--mc-space-2);
-  padding: var(--mc-space-2) var(--mc-space-6, 28px) var(--mc-space-2) var(--mc-space-2);
-  background: var(--mc-bg-elevated);
-  border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-md);
-  cursor: grab;
-  position: relative;
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease,
-    opacity 160ms ease;
-}
-
-.card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--mc-shadow-sm);
-}
-
-.card:focus-visible {
-  outline: 2px solid var(--mc-focus-ring);
-  outline-offset: 2px;
-}
-
-.card--done {
-  opacity: 0.55;
-}
-
-.card--done .title {
-  text-decoration: line-through;
-}
-
-.glyph {
-  display: block;
-  width: 28px;
-  height: 28px;
-}
-
-.card--seed .glyph {
-  width: 22px;
-  height: 22px;
-}
-
-.card--sprout .glyph {
-  width: 26px;
-  height: 26px;
-}
-
-.card--bloom .glyph {
-  width: 32px;
-  height: 32px;
-}
-
-.card--wilting .glyph {
-  transform: rotate(-6deg);
-}
-
-.label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
-
-.title {
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-primary);
-  overflow-wrap: anywhere;
-}
-
-.card--seed .title {
-  font-family: var(--mc-font-mono);
-  font-size: var(--mc-font-size-xs);
-  text-transform: lowercase;
-  color: var(--mc-fg-dim);
-}
-
-.card--sprout .title {
-  font-size: var(--mc-font-size-sm);
-  text-transform: lowercase;
-  color: var(--mc-fg-muted);
-}
-
-.card--bloom .title {
-  font-size: var(--mc-font-size-md);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--mc-fg-primary);
-}
-
-.tag {
-  font-size: var(--mc-font-size-xs);
-  font-family: var(--mc-font-mono);
-}
-
-/* riego: botón de gota + destello al subir prioridad */
-.water-btn {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  background: var(--mc-bg-elevated);
-  border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-pill);
-  font-size: var(--mc-font-size-xs);
-  line-height: 1;
-  cursor: pointer;
-}
-
-.water-btn:hover {
-  transform: scale(1.1);
-}
-
-.transplant-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 10;
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: var(--mc-bg-elevated);
-  border: 1px solid var(--mc-border-default);
-  border-radius: var(--mc-radius-md);
-  box-shadow: var(--mc-shadow-md);
-  padding: var(--mc-space-2);
-  cursor: default;
-}
-
-.transplant-menu .menu-item {
+.card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--mc-space-2);
-  background: transparent;
-  border: 0;
-  border-radius: var(--mc-radius-sm);
-  padding: var(--mc-space-2);
-  color: var(--mc-fg-primary);
-  font-size: var(--mc-font-size-sm);
-  text-align: left;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--mc-bg-elevated);
   cursor: pointer;
 }
-
-.transplant-menu .menu-item:hover,
-.transplant-menu .menu-item:focus-visible {
+.card:hover {
   background: var(--mc-bg-hover);
 }
-
-.card--watered {
-  animation: plant-splash 480ms ease-out;
+.card.overdue {
+  box-shadow: 0 0 0 1px var(--mc-danger-text);
 }
-
-@keyframes plant-splash {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mc-accent-primary) 55%, transparent);
-  }
-  60% {
-    box-shadow: 0 0 0 10px color-mix(in srgb, var(--mc-accent-primary) 0%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
+.card.focused,
+.card:has(.title:focus-visible) {
+  outline: 2px solid var(--mc-accent-primary);
+  outline-offset: 1px;
 }
-
-/* DnD orgánico: raíces colgando mientras se arrastra */
-.card--lifted {
+.card.lifted {
   opacity: 0.5;
 }
-
-.card--lifted::after {
-  content: '';
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.title {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mc-fg-primary);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.bloom .title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.title:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* why: the whole card opens the task, but the title stays the one real button. */
+.title::after {
   position: absolute;
-  left: 50%;
-  bottom: -9px;
-  width: 2px;
-  height: 9px;
-  background: var(--mc-garden-stem);
-  opacity: 0.6;
-  transform-origin: top center;
-  animation: roots-sway 900ms ease-in-out infinite;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+mc-check-button,
+.more {
+  position: relative;
+  z-index: 1;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.overdue .due {
+  color: var(--mc-danger-text);
+}
+.flower {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--mc-garden-petal-default);
+  filter: drop-shadow(0 0 6px var(--mc-garden-bioluminescent-halo));
+}
+/* why: hidden until hover or focus so the card reads as in the board; touch
+   screens have neither, there it takes its own place. */
+.more {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  border-radius: 8px;
+  background: var(--mc-bg-hover);
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.card:hover .more,
+.more:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .more {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin: -8px -10px -8px -6px;
+    background: transparent;
+    opacity: 1;
+    transform: none;
+  }
 }
 
-@keyframes roots-sway {
-  0%,
-  100% {
-    transform: translateX(-50%) rotate(-5deg);
-  }
-  50% {
-    transform: translateX(-50%) rotate(5deg);
+/* list view */
+:host(.is-row) .card {
+  padding: 11px 8px;
+  border-radius: 0;
+  background: transparent;
+}
+:host(.is-row) .card:hover {
+  background: var(--mc-bg-hover);
+}
+:host(.is-row) .card.overdue {
+  box-shadow: none;
+}
+:host(.is-row) .body {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+:host(.is-row) .title {
+  font-size: 15px;
+  font-weight: 400;
+}
+:host(.is-row) .meta {
+  margin-right: 40px;
+}
+@media (hover: none) {
+  :host(.is-row) .meta {
+    margin-right: 0;
   }
 }
 
-/* DnD orgánico: "plop" al aterrizar en un cantero nuevo */
-.card--plop {
-  animation: plant-plop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+.plop {
+  animation: plop 320ms ease-out;
 }
-
-@keyframes plant-plop {
-  0% {
-    transform: scale(0.55) rotate(-6deg);
-  }
-  55% {
-    transform: scale(1.12) rotate(3deg);
-  }
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
+.watered {
+  animation: rise 420ms ease-out;
 }
-
-/* cosecha: clon volador con salto en arco hasta la cesta (ver
-   TasksGardenContainer.flyToBasket — clona el nodo, así que hereda este
-   scoping de estilos aunque termine fuera del árbol del componente) */
-.plant-flying {
+.emerging {
+  animation: emerge 320ms ease-out;
+}
+/* why: a clone of the card flies to the soil when a task is done — see
+   flyToSoil(). It keeps this component's style scope. */
+.card.flying {
   position: fixed;
-  margin: 0;
   z-index: 2000;
+  margin: 0;
   pointer-events: none;
-  animation: plant-arc 480ms cubic-bezier(0.3, 0, 0.4, 1) forwards;
+  animation: fly 480ms cubic-bezier(0.3, 0, 0.4, 1) forwards;
 }
-
-@keyframes plant-arc {
-  0% {
-    transform: translate(0, 0) scale(1) rotate(0deg);
-    opacity: 1;
+@keyframes plop {
+  from {
+    transform: scale(0.9);
   }
-  55% {
-    transform: translate(calc(var(--fly-dx) * 0.55), calc(var(--fly-dy) * 0.5 - 46px))
-      scale(0.75) rotate(12deg);
-    opacity: 1;
+}
+@keyframes rise {
+  from {
+    transform: translateY(16px);
   }
-  100% {
-    transform: translate(var(--fly-dx), var(--fly-dy)) scale(0.15) rotate(28deg);
+}
+@keyframes emerge {
+  from {
     opacity: 0;
+    transform: translateY(8px);
   }
 }
-
-/* backlog: semillas que emergen al "cargar más" */
-.card--emerging {
-  animation: seed-emerge 420ms ease-out;
-}
-
-@keyframes seed-emerge {
-  0% {
-    transform: translateY(10px) scale(0.6);
+@keyframes fly {
+  to {
     opacity: 0;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
+    transform: translate(var(--fly-dx), var(--fly-dy)) scale(0.15);
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .card {
-    transition: none;
-  }
-  .card:hover {
-    transform: none;
-  }
-  .card--wilting .glyph {
-    transform: none;
-  }
-  .card--watered,
-  .card--lifted::after,
-  .card--plop,
-  .card--emerging {
+  .plop,
+  .watered,
+  .emerging {
     animation: none;
-  }
-  .plant-flying {
-    animation: none;
-    display: none;
   }
 }

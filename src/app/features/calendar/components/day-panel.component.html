@@ -1,0 +1,79 @@
+<header>
+  <h2>{{ heading() }}</h2>
+  <button type="button" class="week" (click)="openWeek.emit()">
+    {{ i18n.t('calendar.day.openBook') }}
+  </button>
+</header>
+
+@if (events().length === 0) {
+  <p class="empty">{{ i18n.t('calendar.day.empty') }}</p>
+}
+@if (tasks().length > 0) {
+  <section>
+    <h3 class="mc-section-title">{{ i18n.t('calendar.kind.task') }}</h3>
+    <ul>
+      @for (event of tasks(); track event.id) {
+        <li
+          class="task"
+          draggable="true"
+          [class.done]="event.done"
+          [title]="i18n.t('calendar.day.dragToReschedule')"
+          (dragstart)="startDrag($event, event)"
+        >
+          <mc-check-button
+            [checked]="event.done"
+            [label]="checkLabel(event)"
+            (toggled)="doneChange.emit({ event, done: $event })"
+          />
+          <button type="button" class="title" (click)="open.emit(event)">
+            {{ titleOf(event) }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+@if (reminders().length > 0) {
+  <section class="notices">
+    <h3 class="mc-section-title">{{ i18n.t('today.calendar.notices') }}</h3>
+    <ul>
+      @for (event of reminders(); track event.id) {
+        <li class="notice" [class.done]="event.done">
+          <span class="time">{{ event.time }}</span>
+          <button type="button" class="title" (click)="open.emit(event)">
+            {{ titleOf(event) }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+@for (group of others(); track group.kind) {
+  <section class="notices">
+    <h3 class="mc-section-title">{{ group.title }}</h3>
+    <ul>
+      @for (event of group.events; track event.id) {
+        <li class="notice" [class.done]="event.done">
+          <mc-icon [name]="group.icon" />
+          <button type="button" class="title" (click)="open.emit(event)">
+            {{ titleOf(event) }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (adding()) {
+  <ng-content />
+} @else {
+  <button
+    type="button"
+    class="mc-btn mc-btn--primary mc-btn--block"
+    data-tutorial="calendar-add"
+    (click)="add.emit()"
+  >
+    <mc-icon name="plus" />
+    {{ i18n.t('today.calendar.addTo', { day: dayNumber() }) }}
+  </button>
+}

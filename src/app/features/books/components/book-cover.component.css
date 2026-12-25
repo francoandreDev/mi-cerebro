@@ -1,0 +1,130 @@
+:host {
+  /* why: white lettering on a colored binding, the same on both themes. */
+  --cover-fg: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 44px 36px 32px;
+  overflow-y: auto;
+  background-color: var(--mc-cover);
+  background-position: center;
+  background-size: cover;
+  color: var(--cover-fg);
+  text-align: center;
+}
+.rule {
+  flex: none;
+  width: 60px;
+  height: 1px;
+  background: var(--cover-fg);
+}
+textarea {
+  field-sizing: content;
+  /* why: it grows with the text; with fractional zoom a rounding pixel drew a scrollbar. */
+  overflow: hidden;
+  width: 100%;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: inherit;
+  resize: none;
+}
+textarea::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+textarea:hover:not(:read-only) {
+  border-color: rgb(255 255 255 / 0.4);
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--cover-fg);
+  box-shadow: none;
+}
+.title {
+  flex: none;
+  max-width: 420px;
+  font: 600 clamp(34px, 3.5vw, 44px) / 1.05 var(--mc-font-serif);
+}
+.subtitle {
+  flex: none;
+  max-width: 420px;
+  font: italic 19px / 1.4 var(--mc-font-serif);
+}
+.space {
+  flex: 1;
+}
+.summary {
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.actions > * {
+  max-width: 100%;
+}
+/* The way into the book takes a line of its own. */
+.resume {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.resume .mc-btn {
+  max-width: 100%;
+}
+.back {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 46ch;
+  text-align: left;
+}
+.back h3 {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.back h3:first-child {
+  margin-top: 0;
+}
+.synopsis {
+  min-height: 96px;
+  border-color: rgb(255 255 255 / 0.4);
+  padding: 6px 10px;
+  font: 17px / 1.55 var(--mc-font-serif);
+}
+.bio {
+  font: 17px / 1.55 var(--mc-font-serif);
+  white-space: pre-line;
+}
+.back a {
+  color: inherit;
+  text-decoration: underline;
+}
+/* The picker brings its own colors: give it the surface they were chosen for. */
+.tags {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--mc-bg-surface);
+  color: var(--mc-fg-primary);
+}
+@media (max-width: 640px) {
+  :host {
+    padding: 28px 20px 24px;
+  }
+  textarea.synopsis,
+  .subtitle {
+    font-size: 17px;
+  }
+}

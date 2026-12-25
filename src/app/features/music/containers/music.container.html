@@ -1,78 +1,109 @@
-<section class="page">
-  <h1 class="page-title">
-    <mc-icon name="music-notes" aria-hidden="true" />
-    {{ t('music.title') }}
-  </h1>
-  <div class="zones">
-    <!-- LEFT: biblioteca de álbumes / playlists (segmented toggle). -->
-    <aside class="zone zone-left" [attr.aria-label]="t('music.library')">
-      <div class="zone-left-tabs" role="tablist" [attr.aria-label]="t('music.tabs.aria')">
-        <button
-          type="button"
-          role="tab"
-          data-tutorial="music-tab-albums"
-          [attr.aria-selected]="leftView() === 'albums'"
-          [class.is-active]="leftView() === 'albums'"
-          class="tab mc-hover-grow"
-          (click)="onSelectLeftView('albums')"
-        >
-          <mc-icon name="music-note" />
-          <span>{{ t('music.tabs.albums') }}</span>
+@if (compact()) {
+  @if (panel() !== 'library') {
+    <h1 class="mc-visually-hidden">{{ t('music.title') }}</h1>
+  }
+  @if (hasTrack()) {
+    <nav class="panels" [attr.aria-label]="t('music.panels')">
+      @if (panel() === 'library') {
+        <button type="button" class="mc-btn" (click)="showPanel('player')">
+          <mc-icon name="arrow-left" />
+          {{ t('music.panels.player') }}
         </button>
-        <button
-          type="button"
-          role="tab"
-          data-tutorial="music-tab-playlists"
-          [attr.aria-selected]="leftView() === 'playlists'"
-          [class.is-active]="leftView() === 'playlists'"
-          class="tab mc-hover-grow"
-          (click)="onSelectLeftView('playlists')"
-          (dragover)="onPlaylistsTabDragOver($event)"
-          (dragleave)="onPlaylistsTabDragLeave()"
-        >
-          <mc-icon name="list-bullets" />
-          <span>{{ t('music.tabs.playlists') }}</span>
-          <span class="tab-count">{{ playlistSummaries().length }}</span>
+      } @else {
+        <button type="button" class="mc-btn" (click)="showPanel('library')">
+          {{ t('music.library') }}
         </button>
+      }
+      @if (panel() === 'queue') {
+        <button type="button" class="mc-btn" (click)="showPanel('player')">
+          {{ t('music.panels.player') }}
+        </button>
+      } @else {
+        <button type="button" class="mc-btn" (click)="showPanel('queue')">
+          {{ t('music.queue.title') }}, {{ queueCount() }}
+        </button>
+      }
+    </nav>
+  }
+}
+
+@if (!compact() || panel() === 'library') {
+  <mc-page-header [title]="t('music.title')">
+    <mc-segmented
+      data-tutorial="music-views"
+      [label]="t('music.tabs.aria')"
+      [options]="viewOptions()"
+      [value]="view()"
+      (valueChange)="setView($event)"
+      (dragover)="onViewDragOver($event)"
+      (dragleave)="cancelViewSwitch()"
+      (drop)="cancelViewSwitch()"
+    />
+    <mc-text-field
+      class="search"
+      data-tutorial="music-search"
+      [placeholder]="t('music.searchTracks')"
+      [value]="query()"
+      (valueChange)="search($event)"
+    />
+    <mc-add-music />
+  </mc-page-header>
+}
+
+<div class="zones" [class.is-playlists]="view() === 'playlists'">
+  @if (welcome()) {
+    <mc-empty-state
+      class="welcome"
+      icon="music-notes"
+      data-tutorial="music-library"
+      [title]="t('music.empty.title')"
+      [text]="t('music.empty.text')"
+    >
+      <label class="mc-btn">
+        <mc-icon name="upload-simple" />
+        {{ t('music.upload') }}
+        <input
+          type="file"
+          class="mc-visually-hidden"
+          accept="audio/mpeg,.mp3"
+          multiple
+          (change)="onFiles($event)"
+        />
+      </label>
+    </mc-empty-state>
+  } @else {
+    @if (!compact() || (panel() === 'library' && openPlaylist() === null)) {
+      <div class="column library" data-tutorial="music-library">
+        @if (view() === 'albums') {
+          <mc-album-library [query]="query()" />
+        } @else {
+          <mc-playlists-panel
+            [activeId]="active()?.id ?? null"
+            (selected)="openPlaylistById($event)"
+            (create)="createPlaylist()"
+          />
+        }
       </div>
-
-      @if (leftView() === 'albums') {
-        <mc-album-library
-          [playlistSummaries]="playlistSummaries()"
-          (tracksTouched)="onTracksTouched($event)"
-        />
-      } @else {
-        <mc-playlists-panel (selected)="onSelectPlaylistFromPanel($event)" />
-      }
-    </aside>
-
-    <!-- CENTER: superficie resonante (top) + waveform/metadata (bottom). Editor toma todo cuando hay playlist activa. -->
-    <section class="zone zone-center">
-      @if (active(); as playlist) {
+    }
+    <div class="side">
+      @if (compact() ? panel() === 'library' && openPlaylist() : openPlaylist(); as playlist) {
         <mc-playlist-editor
+          class="column center"
           [playlist]="playlist"
-          (back)="onEditorBack()"
-          (changed)="onEditorChanged($event)"
-          (deleted)="onEditorDeleted()"
+          [compact]="compact()"
+          (changed)="active.set($event)"
+          (closed)="active.set(null)"
         />
-      } @else {
-        <div
-          class="center-top"
-          data-tutorial="music-surface"
-          role="region"
-          aria-label="Superficie resonante"
-        >
-          <mc-resonant-surface />
-        </div>
-        <div class="center-bottom" role="region" aria-label="Now playing">
-          <mc-now-playing />
-        </div>
+      } @else if (playerShown()) {
+        <mc-now-playing class="center" data-tutorial="music-surface" [compact]="compact()" />
       }
-    </section>
+      @if (!compact() || panel() === 'queue') {
+        <mc-queue-panel class="column queue" />
+      }
+    </div>
+  }
+</div>
 
-    <!-- RIGHT: cola -->
-    <aside class="zone zone-right" aria-label="Cola">
-      <mc-queue-panel />
-    </aside>
-  </div>
-</section>
+@if (dropping()) {
+  <p class="drop-hint">{{ t('music.dropZone.dragging') }}</p>
+}

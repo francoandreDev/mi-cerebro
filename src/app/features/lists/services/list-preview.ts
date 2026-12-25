@@ -2,7 +2,7 @@ import type { JSONContent } from '@tiptap/core';
 
 import { extractPlainText } from '@core/search/tiptap-text';
 
-const PREVIEW_ITEM_LIMIT = 4;
+const PREVIEW_ITEM_LIMIT = 8;
 const PREVIEW_ITEM_MAX_CHARS = 120;
 
 export interface ListPreview {

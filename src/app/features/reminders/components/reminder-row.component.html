@@ -1,0 +1,37 @@
+@if (note(); as at) {
+  <mc-paloma-note-preview [text]="row().summary.note" [top]="at.top" [left]="at.left" />
+}
+<span class="time">{{ row().time }}</span>
+<button type="button" class="body" data-tutorial="reminder-open" (click)="open.emit()">
+  <span class="title">{{ row().title }}</span>
+  @if (row().detail) {
+    <span class="detail">{{ row().detail }}</span>
+  }
+</button>
+<mc-paloma-bird
+  [attr.data-paloma-id]="row().summary.id"
+  [reminder]="row().summary"
+  (mouseenter)="showNote($event)"
+  (mouseleave)="hideNote()"
+/>
+@if (row().summary.done) {
+  <button type="button" class="mc-btn" (click)="reopen.emit()">
+    {{ i18n.t('today.reminders.reopen') }}
+  </button>
+} @else {
+  <mc-menu-button
+    data-tutorial="reminder-snooze"
+    variant="secondary"
+    [label]="i18n.t('today.reminders.snooze')"
+    [options]="snoozeOptions()"
+    (choose)="onSnooze($event)"
+  />
+  <button
+    type="button"
+    class="mc-btn"
+    [class.mc-btn--primary]="row().waiting"
+    (click)="complete.emit()"
+  >
+    {{ i18n.t('today.reminders.done') }}
+  </button>
+}

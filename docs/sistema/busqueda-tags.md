@@ -1,12 +1,12 @@
-# Búsqueda, árbol y tags
+# Búsqueda y tags
 
 Parte de la documentación de sistema de `mi-cerebro`. Ver [`index.md`](./index.md) para el mapa completo.
 
-Cubre la navegación por árbol de carpetas, las etiquetas transversales y la búsqueda global indexada. Ver también [`features.md`](../proyecto/features.md) §10 para la especificación de producto de búsqueda y navegación.
+Cubre las etiquetas transversales y la búsqueda global indexada. Ver también [`features.md`](../proyecto/features.md) §10 para la especificación de producto de búsqueda y navegación.
 
-## Árbol con filtro inteligente
+## Navegación
 
-El árbol jerárquico de carpetas es la navegación por defecto, con un filtro de texto que hace colapso/expansión inteligente: al escribir, las ramas sin coincidencias se colapsan y las que sí tienen resultados se expanden automáticamente, para no obligar a recorrer manualmente 10 niveles de carpetas. El filtro también busca por tag, no solo por título (ver más abajo).
+No hay árbol lateral: Ctrl+K y Ctrl+P abren la búsqueda global, y cada sección tiene su propio buscador y su breadcrumb de carpetas.
 
 ## Tags transversales
 
@@ -14,7 +14,7 @@ Las etiquetas cruzan todas las entidades. Se persisten en un `tags.json` en la r
 
 - **Picker**: componente de selección/creación de tags, integrado en el editor-pane de cada entidad (ver [`entidades.md`](./entidades.md)).
 - **Color determinístico**: el color de badge de cada tag se deriva de su nombre (no se elige a mano ni se guarda como campo aparte), así el mismo tag se ve igual en toda la app sin coordinación manual.
-- **Badges en el árbol**: los nodos del árbol muestran los tags de la entidad como badges de color.
+- **Página de etiquetas**: `/tags` y `/tags/:id` son una sola página, con barras de uso y el contenido agrupado por tipo; las tareas se marcan desde ahí.
 - **Limpieza lazy de tag-refs muertos**: si una entidad referencia un tag que ya no existe en `tags.json`, la referencia se limpia de forma perezosa (al tocar esa entidad) en lugar de con un barrido activo.
 
 ## Búsqueda global

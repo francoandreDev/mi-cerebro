@@ -4,280 +4,111 @@
   (cancelled)="confirm.cancel()"
 />
 <mc-folder-action-dialog
-  [state]="folderActionDialog.state()"
-  (chooseRename)="folderActionDialog.chooseRename()"
-  (chooseMove)="folderActionDialog.chooseMove()"
-  (chooseDelete)="folderActionDialog.chooseDelete()"
-  (textSubmitted)="folderActionDialog.submitText($event)"
-  (confirmDelete)="folderActionDialog.confirmDelete()"
-  (cancelled)="folderActionDialog.cancel()"
+  [state]="folders.dialog.state()"
+  (chooseRename)="folders.dialog.chooseRename()"
+  (chooseMove)="folders.dialog.chooseMove()"
+  (chooseDelete)="folders.dialog.chooseDelete()"
+  (textSubmitted)="folders.dialog.submitText($event)"
+  (confirmDelete)="folders.dialog.confirmDelete()"
+  (cancelled)="folders.dialog.cancel()"
 />
-<section class="shelf">
-  <header class="shelf-head">
-    <h1 class="shelf-title">
-      <mc-icon name="pen-nib" class="title-icon" aria-hidden="true" />
-      {{ t('writings.title') }}
-    </h1>
-  </header>
-
-  <mc-folder-breadcrumb
-    [currentPath]="currentFolder()"
-    [allFolders]="allFolders()"
-    (navigate)="onFolderNavigate($event)"
-    (createSubfolder)="onCreateSubfolder()"
-    (manageFolder)="onManageFolder($event)"
-  />
-
-  <ng-template #itemsTpl let-items>
-    @switch (viewMode()) {
-      @case ('shelf') {
-        <div class="shelf-row" role="list">
-          @for (view of items; track view.summary.id) {
-            <mc-writing-spine
-              [writing]="view.summary"
-              [untitledLabel]="untitledLabel()"
-              (open)="onOpen(view.summary.id, view.summary.title)"
-            />
-          }
-        </div>
-      }
-      @case ('list') {
-        <div class="list">
-          @for (view of items; track view.summary.id) {
-            <mc-writing-row
-              [writing]="view.summary"
-              [availableTags]="tags()"
-              [untitledLabel]="untitledLabel()"
-              [ago]="view.ago"
-              (open)="onOpen(view.summary.id, view.summary.title)"
-              (remove)="onDelete($event)"
-            />
-          }
-        </div>
-      }
-      @default {
-        <div class="grid">
-          @for (view of items; track view.summary.id) {
-            <mc-writing-card
-              [writing]="view.summary"
-              [availableTags]="tags()"
-              [untitledLabel]="untitledLabel()"
-              [ago]="view.ago"
-              (open)="onOpen(view.summary.id, view.summary.title)"
-              (remove)="onDelete($event)"
-            />
-          }
-        </div>
-      }
-    }
-  </ng-template>
-  <ng-template #groupsTpl>
-    @for (group of displayGroups(); track group.key) {
-      @if (group.label) {
-        <header class="group-head">
-          <mc-icon name="folder" aria-hidden="true" />
-          <span class="group-name">{{ group.label }}</span>
-          <span class="group-count">{{ group.items.length }}</span>
-        </header>
-      }
-      <ng-container
-        [ngTemplateOutlet]="itemsTpl"
-        [ngTemplateOutletContext]="{ $implicit: group.items }"
-      />
-    }
-  </ng-template>
-
-  @if (empty()) {
-    <mc-new-writing-card
+<div class="mc-page">
+  <mc-page-header [title]="t('writings.title')" [count]="summaries().length">
+    <mc-text-field
+      class="compose"
+      icon="plus"
+      data-quick-add
       data-tutorial="writings-new"
-      [busy]="creating()"
-      [hero]="true"
-      (create)="onCreate($event)"
+      [clearable]="false"
+      [label]="t('writings.shelf.newAria')"
+      [placeholder]="t('writings.shelf.newPlaceholder')"
+      [(value)]="draft"
+      (submitted)="onCreate($event)"
     />
-  } @else {
-    <div class="new-sticky">
-      <mc-new-writing-card
-        data-tutorial="writings-new"
-        [busy]="creating()"
-        [bar]="true"
-        (create)="onCreate($event)"
-      />
-    </div>
-    @if (continueReading(); as cr) {
-      <mc-continue-reading-card
-        [writing]="cr.summary"
-        [availableTags]="tags()"
-        [untitledLabel]="untitledLabel()"
-        [ago]="cr.ago"
-        (open)="onOpen(cr.summary.id, cr.summary.title)"
-      />
-      @if (restAll().length > 0) {
-        <button
-          type="button"
-          class="library-open"
-          data-tutorial="writings-library-open"
-          [attr.aria-label]="libraryButtonLabel()"
-          (click)="onOpenLibrary()"
-        >
-          <mc-icon name="books" aria-hidden="true" />
-          <span>{{ libraryButtonLabel() }}</span>
-        </button>
-      }
-    }
-  }
-  @if (libraryOpen()) {
-    <div
-      class="lib-backdrop"
-      (click)="onCloseLibrary()"
-      (keydown)="onLibraryKey($event)"
-      tabindex="-1"
+    <button
+      type="button"
+      class="mc-btn"
+      data-tutorial="writings-library-search"
+      [attr.aria-expanded]="searchOpen()"
+      (click)="onToggleSearch()"
     >
-      <div
-        class="lib-dialog"
-        data-tutorial="writings-library-dialog"
-        role="dialog"
-        [attr.aria-label]="t('writings.shelf.library.title')"
-        (click)="$event.stopPropagation()"
-        (keydown)="onLibraryKey($event)"
-        tabindex="0"
-      >
-        <header class="lib-head">
-          <h2 class="lib-title">
-            <mc-icon name="books" aria-hidden="true" />
-            {{ t('writings.shelf.library.title') }}
-            <span class="lib-count">{{ restAll().length }}</span>
-          </h2>
-          <button
-            type="button"
-            class="lib-close"
-            [attr.aria-label]="t('writings.shelf.library.close')"
-            (click)="onCloseLibrary()"
-          >
-            <mc-icon name="x" />
-          </button>
-        </header>
-        <div class="lib-toolbar">
-          <div class="search" data-tutorial="writings-library-search">
-            <mc-icon name="magnifying-glass" class="search-icon" aria-hidden="true" />
-            <input
-              type="search"
-              class="search-input"
-              [value]="query()"
-              [attr.aria-label]="t('writings.shelf.searchAria')"
-              [placeholder]="t('writings.shelf.searchPlaceholder')"
-              (input)="onQueryInput($event)"
-            />
-            @if (query()) {
-              <button
-                type="button"
-                class="search-clear mc-hover-wiggle"
-                [attr.aria-label]="t('writings.shelf.searchClear')"
-                (click)="onClearQuery()"
-              >
-                <mc-icon name="x" />
-              </button>
-            }
-          </div>
-          <label class="sort">
-            <span class="sort-label">{{ t('writings.shelf.sortLabel') }}</span>
-            <select class="sort-select" [value]="sortKey()" (change)="onSortChange($event)">
-              <option value="updated">{{ t('writings.shelf.sort.updated') }}</option>
-              <option value="title">{{ t('writings.shelf.sort.title') }}</option>
-              <option value="wordCount">{{ t('writings.shelf.sort.wordCount') }}</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            class="view-button group-toggle"
-            data-tutorial="writings-library-group"
-            [class.active]="groupingEnabled()"
-            [attr.aria-pressed]="groupingEnabled()"
-            [attr.aria-label]="t('writings.shelf.group.toggle')"
-            [title]="t('writings.shelf.group.toggle')"
-            (click)="onToggleGrouping()"
-          >
-            <mc-icon name="folder" />
-          </button>
-          <div
-            class="view-toggle"
-            data-tutorial="writings-library-view"
-            role="group"
-            [attr.aria-label]="t('writings.shelf.view.label')"
-          >
+      <mc-icon name="magnifying-glass" />
+      {{ t('writings.shelf.search') }}
+    </button>
+    <mc-menu-button
+      variant="quiet"
+      icon="dots-three-vertical"
+      data-tutorial="writings-library-more"
+      [iconOnly]="true"
+      [label]="t('writings.shelf.more')"
+      [options]="moreOptions()"
+      (choose)="onMore($event)"
+    />
+  </mc-page-header>
+
+  @if (searchOpen()) {
+    <div class="filters">
+      <mc-text-field
+        #search
+        [label]="t('writings.shelf.searchAria')"
+        [placeholder]="t('writings.shelf.searchPlaceholder')"
+        [(value)]="query"
+      />
+      @if (availableTags().length > 0) {
+        <div class="tags" role="group" [attr.aria-label]="t('writings.shelf.tagsLabel')">
+          @for (tag of availableTags(); track tag.id) {
             <button
               type="button"
-              class="view-button"
-              [class.active]="viewMode() === 'shelf'"
-              [attr.aria-pressed]="viewMode() === 'shelf'"
-              [attr.aria-label]="t('writings.shelf.view.shelf')"
-              [title]="t('writings.shelf.view.shelf')"
-              (click)="onViewModeChange('shelf')"
+              class="tag"
+              [attr.aria-pressed]="activeTagIds().has(tag.id)"
+              (click)="onToggleTag(tag.id)"
             >
-              <mc-icon name="books" />
-            </button>
-            <button
-              type="button"
-              class="view-button"
-              [class.active]="viewMode() === 'table'"
-              [attr.aria-pressed]="viewMode() === 'table'"
-              [attr.aria-label]="t('writings.shelf.view.table')"
-              [title]="t('writings.shelf.view.table')"
-              (click)="onViewModeChange('table')"
-            >
-              <mc-icon name="squares-four" />
-            </button>
-            <button
-              type="button"
-              class="view-button"
-              [class.active]="viewMode() === 'list'"
-              [attr.aria-pressed]="viewMode() === 'list'"
-              [attr.aria-label]="t('writings.shelf.view.list')"
-              [title]="t('writings.shelf.view.list')"
-              (click)="onViewModeChange('list')"
-            >
-              <mc-icon name="rows" />
-            </button>
-          </div>
-          @if (hasFilter()) {
-            <button
-              type="button"
-              class="clear mc-hover-wiggle"
-              [attr.aria-label]="t('writings.shelf.filtersClear')"
-              (click)="onClearFilters()"
-            >
-              <mc-icon name="x" />
-              <span>{{ t('writings.shelf.filtersClear') }}</span>
+              <mc-tag-chip [tag]="tag" [plain]="true" />
             </button>
           }
         </div>
-        @if (availableTags().length) {
-          <div class="lib-tags" role="group" [attr.aria-label]="t('writings.shelf.tagsLabel')">
-            @for (tag of availableTags(); track tag.id) {
-              <button
-                type="button"
-                class="tag-button"
-                [class.active]="isTagActive(tag.id)"
-                [attr.aria-pressed]="isTagActive(tag.id)"
-                (click)="onToggleTag(tag.id)"
-              >
-                <mc-tag-chip [tag]="tag" size="small" />
-              </button>
-            }
-          </div>
-        }
-        <div class="lib-body">
-          <ng-container [ngTemplateOutlet]="groupsTpl" />
-          @if (noMatch()) {
-            <div class="shelf-empty">
-              <p>{{ t('writings.shelf.noMatch') }}</p>
-              <button type="button" class="clear mc-hover-wiggle" (click)="onClearFilters()">
-                <mc-icon name="x" />
-                <span>{{ t('writings.shelf.filtersClear') }}</span>
-              </button>
-            </div>
-          }
-        </div>
-      </div>
+      }
     </div>
   }
-</section>
+  @if (allFolders().length > 0 || currentFolder()) {
+    <mc-folder-breadcrumb
+      [currentPath]="currentFolder()"
+      [allFolders]="allFolders()"
+      (navigate)="onFolderNavigate($event)"
+      (createSubfolder)="folders.create(currentFolder())"
+      (manageFolder)="folders.manage($event)"
+    />
+  }
+
+  @if (scoped().length === 0) {
+    <mc-empty-state
+      icon="pen-nib"
+      [title]="
+        currentFolder() ? t('writings.shelf.emptyFolder') : t('writings.shelf.emptyHeadline')
+      "
+      [text]="t('writings.shelf.emptyHint')"
+    />
+  } @else if (matching().length === 0) {
+    <mc-empty-state icon="magnifying-glass" [title]="t('writings.shelf.noMatch')">
+      <button type="button" class="mc-btn" (click)="onClearFilters()">
+        {{ t('writings.shelf.filtersClear') }}
+      </button>
+    </mc-empty-state>
+  } @else {
+    @if (latest(); as writing) {
+      <mc-continue-writing-card
+        data-tutorial="writings-continue"
+        [writing]="writing"
+        (open)="onOpen(writing)"
+      />
+    }
+    <mc-writings-collection
+      data-tutorial="writings-library"
+      [groups]="groups()"
+      [view]="view()"
+      [availableTags]="tags()"
+      (open)="onOpen($event)"
+      (remove)="onDelete($event)"
+    />
+  }
+</div>

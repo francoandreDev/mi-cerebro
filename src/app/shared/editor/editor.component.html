@@ -1,92 +1,65 @@
-@if (showToolbar()) {
-  <mc-editor-toolbar
-    [editable]="editable()"
-    [hasGalleries]="hasGalleries()"
-    [commentsAvailable]="commentsAvailable()"
-    [view]="view()"
-    [commentsIndexOpen]="commentsIndexOpen()"
-    [draftsIndexOpen]="draftsIndexOpen()"
-    [sessionActive]="draftSession.active()"
-    [lastSaveCount]="draftSession.lastSaveCount()"
-    [bulletListActive]="bulletListActive()"
-    [orderedListActive]="orderedListActive()"
-    [boldActive]="boldActive()"
-    [italicActive]="italicActive()"
-    [activeHeadingLevel]="activeHeadingLevel()"
-    [citationActive]="citationActive()"
-    [typewriterActive]="typewriterMode.active()"
-    (openPicker)="pickerOpen.set(true)"
-    (openLinkPicker)="triggerLink()"
-    (setView)="setView($event)"
-    (toggleCommentsIndex)="commentsIndexOpen.set(!commentsIndexOpen())"
-    (toggleDraftsIndex)="draftsIndexOpen.set(!draftsIndexOpen())"
-    (pickHighlight)="applyHighlight($event)"
-    (toggleBulletList)="toggleBulletList()"
-    (toggleOrderedList)="toggleOrderedList()"
-    (toggleBold)="toggleBold()"
-    (toggleItalic)="toggleItalic()"
-    (setHeadingLevel)="setHeadingLevel($event)"
-    (toggleCitation)="toggleCitation()"
-    (insertSceneBreak)="insertSceneBreak()"
-    (toggleTypewriter)="toggleTypewriterMode()"
+@if (showInlineTools()) {
+  <mc-editor-toolbar [editor]="this" />
+  <mc-milestone-distance />
+}
+@if (branchWriteMode() !== null || draftSession.lastSaveCount() !== null) {
+  <mc-editor-status
+    mcTopLayer
+    [mode]="branchWriteMode()"
+    [savedCount]="draftSession.lastSaveCount()"
   />
 }
-@if (branchBadgeText(); as badge) {
-  <p
-    class="branch-badge"
-    [class.branch-badge-draft]="branchWriteMode() === 'draft'"
-    [class.branch-badge-comment]="branchWriteMode() === 'comment'"
-    data-testid="branch-badge"
-  >
-    {{ badge }}
-  </p>
-}
-@if (milestoneBadgeText(); as milestoneBadge) {
-  <p class="milestone-badge" data-testid="milestone-badge">
-    {{ milestoneBadge }}
-  </p>
-}
-<div class="shell" [class.has-popover]="commentsIndexOpen() || draftsIndexOpen()">
+<div class="shell">
   <div
     #host
     class="editor-host"
+    [class.is-empty]="empty()"
     [class.draft-session]="draftSession.active()"
+    [attr.data-placeholder]="placeholder()"
     data-testid="editor-host"
     data-tutorial="editor-host"
   ></div>
-  @if (bubble(); as b) {
+  @if (selection.open()) {
     <mc-bubble-menu
-      [position]="b"
-      (propose)="triggerPropose()"
-      (comment)="triggerComment()"
-      (link)="triggerLink()"
+      [mcFloating]="selectionAnchorFn"
+      [mcFloatingSide]="bubbleSide"
+      [state]="formatState()"
+      [preset]="selectionMenu()"
+      [editable]="editable()"
+      [comments]="commentsAvailable()"
+      [proposing]="draftSession.active()"
+      (action)="onSelectionAction($event)"
+      (pickHighlight)="format.highlight($event)"
     />
   }
   @if (commentPopover(); as p) {
     <mc-comment-popover
-      [position]="p.position"
+      [mcFloating]="commentAnchorFn"
+      mcFloatingSide="below"
       [body]="p.body"
       [error]="p.error"
       [busy]="p.busy"
       [editing]="p.editing"
       (bodyChange)="commentsCoord.setBody($event)"
       (save)="commentsCoord.save()"
-      (dismiss)="commentsCoord.dismiss()"
+      (dismiss)="dismissComment()"
       (remove)="commentsCoord.remove()"
     />
   }
   @if (commentsAvailable() && commentsIndexOpen()) {
     <mc-comments-panel
+      mcTopLayer
       class="index-popover"
       [entityId]="entityId()"
       [entityTitle]="entityTitle()"
       [value]="value()"
       (closed)="commentsIndexOpen.set(false)"
-      (openComment)="onOpenCommentFromIndex($event)"
+      (openComment)="commentsCoord.openExisting($event)"
     />
   }
   @if (commentsAvailable() && draftsIndexOpen()) {
     <mc-drafts-panel
+      mcTopLayer
       class="index-popover"
       [entityId]="entityId()"
       [entityTitle]="entityTitle()"
@@ -99,10 +72,15 @@
   }
 </div>
 @if (pickerOpen()) {
-  <mc-image-picker-dialog (picked)="onPicked($event)" (dismiss)="pickerOpen.set(false)" />
+  <mc-image-picker-dialog
+    mcTopLayer
+    (picked)="onPicked($event)"
+    (dismiss)="pickerOpen.set(false)"
+  />
 }
 @if (linkPickerOpen()) {
   <mc-entity-link-picker-dialog
+    mcTopLayer
     [excludeId]="entityId()"
     (picked)="onEntityLinked($event)"
     (dismiss)="linkPickerOpen.set(false)"

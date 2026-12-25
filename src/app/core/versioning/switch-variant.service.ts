@@ -128,6 +128,11 @@ export class SwitchVariantService {
 
     this.switchingSignal.set({ from, to: target });
     try {
+      // why: lets the shell close the open page first, so nothing is typed after this.
+      await new Promise((resolve) => setTimeout(resolve));
+      // why: before taking the lock, not inside: each pending save needs that same lock to
+      //      write, so waiting for it from within never ended.
+      await this.autosave.flushAll();
       await this.fsLock.withLock(() => this.runSwitch(from, target));
       this.broadcast({ type: 'switched', variantId: target.id, requestedAt: Date.now() });
     } finally {
@@ -158,7 +163,6 @@ export class SwitchVariantService {
     const fs = new GitFsAdapter(root, this.fs, gitDirRoot);
 
     try {
-      await this.autosave.flushAll();
       await this.versioning.commitAll(`auto: pre-switch-variant ${from.id} → ${to.id}`);
     } catch (cause) {
       throw new AppError(ERROR_CODES.VER_007, {

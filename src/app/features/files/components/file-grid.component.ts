@@ -3,22 +3,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 
-import { I18nService } from '@core/i18n/i18n.service';
-import type { TranslationKey } from '@core/i18n/i18n.types';
-import { IconComponent } from '@shared/icon/icon.component';
 import { MC_INTERNAL_DND_TYPE, hasInternalDnd } from '@shared/utils/dnd';
 
-import type { FileCollection, FileItem } from '../models/file-collection.types';
+import type { FileItem } from '../models/file-collection.types';
 import { FileArtifactComponent, type FilePreview, hash } from './file-artifact.component';
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
+
+const FREE_COLUMNS = 4;
 
 interface FreeDragState {
   readonly id: string;
@@ -31,50 +29,30 @@ interface FreeDragState {
   moved: boolean;
 }
 
+// The cork board view of a collection: every file pinned as the object it is.
 @Component({
   selector: 'mc-file-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, FileArtifactComponent],
+  imports: [FileArtifactComponent],
   templateUrl: './file-grid.component.html',
   styleUrl: './file-grid.component.css',
 })
 export class FileGridComponent {
-  readonly collection = input.required<FileCollection>();
+  readonly items = input.required<readonly FileItem[]>();
+  readonly freeLayout = input<boolean>(false);
   readonly previews = input<Record<string, string>>({});
   readonly editable = input<boolean>(true);
-  readonly addFiles = output<readonly File[]>();
   readonly download = output<string>();
   readonly remove = output<string>();
   readonly moveUp = output<string>();
   readonly moveDown = output<string>();
   readonly reorder = output<{ from: string; to: string }>();
   readonly rename = output<{ id: string; name: string }>();
-  readonly toggleFreeLayout = output<boolean>();
   readonly itemMove = output<{ id: string; x: number; y: number }>();
-
-  private readonly i18n = inject(I18nService);
-  protected t(key: TranslationKey): string {
-    return this.i18n.t(key);
-  }
-
-  protected readonly orderedItems = computed<readonly FileItem[]>(() => {
-    const c = this.collection();
-    const byId = new Map(c.items.map((i) => [i.id, i] as const));
-    const ordered: FileItem[] = [];
-    for (const id of c.order) {
-      const item = byId.get(id);
-      if (item) {
-        ordered.push(item);
-        byId.delete(id);
-      }
-    }
-    for (const item of byId.values()) ordered.push(item);
-    return ordered;
-  });
 
   // why: with very few items the cork board looks empty; tilt only when there
   //      are enough items to read as a real collage.
-  protected readonly applyJitter = computed(() => this.orderedItems().length >= 3);
+  protected readonly applyJitter = computed(() => this.items().length >= 3);
 
   protected previewFor(item: FileItem): FilePreview | null {
     const url = this.previews()[item.id];
@@ -84,33 +62,8 @@ export class FileGridComponent {
     return null;
   }
 
-  protected readonly dragOver = signal(false);
   protected readonly draggingId = signal<string | null>(null);
   protected readonly dropTargetId = signal<string | null>(null);
-
-  protected onPick(): void {
-    const input = document.querySelector<HTMLInputElement>('mc-file-grid input[type="file"]');
-    input?.click();
-  }
-  protected onPickerChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const files = input.files ? Array.from(input.files) : [];
-    if (files.length > 0) this.addFiles.emit(files);
-    input.value = '';
-  }
-  protected onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    this.dragOver.set(true);
-  }
-  protected onDragLeave(): void {
-    this.dragOver.set(false);
-  }
-  protected onDrop(event: DragEvent): void {
-    event.preventDefault();
-    this.dragOver.set(false);
-    const files = event.dataTransfer ? Array.from(event.dataTransfer.files) : [];
-    if (files.length > 0) this.addFiles.emit(files);
-  }
 
   protected onItemDragStart(event: DragEvent, id: string): void {
     if (!this.editable() || !event.dataTransfer) return;
@@ -148,28 +101,28 @@ export class FileGridComponent {
   protected readonly dragPos = signal<{ id: string; x: number; y: number } | null>(null);
   private dragState: FreeDragState | null = null;
 
-  protected onToggleFreeLayout(): void {
-    this.toggleFreeLayout.emit(!this.collection().freeLayout);
-  }
+  protected readonly rows = computed(() => Math.ceil(this.items().length / FREE_COLUMNS));
 
-  // why: undragged items get a deterministic hash-based scatter so free mode
-  //      never stacks everything at 0,0 — mirrors the jitter-grid precedent.
-  protected positionFor(item: FileItem): { x: number; y: number } {
+  // why: files nobody has moved yet start on a loose grid, so they are all visible
+  //      and none covers another.
+  protected positionFor(item: FileItem, index: number): { x: number; y: number } {
     const dragged = this.dragPos();
     if (dragged && dragged.id === item.id) return dragged;
     if (item.x !== undefined && item.y !== undefined) return { x: item.x, y: item.y };
     const h = hash(item.id);
-    const x = 8 + ((h & 0xff) / 255) * 80;
-    const y = 8 + (((h >> 8) & 0xff) / 255) * 80;
+    const col = index % FREE_COLUMNS;
+    const row = Math.floor(index / FREE_COLUMNS);
+    const x = ((col + 0.45 + ((h & 0xff) / 255) * 0.1) / FREE_COLUMNS) * 100;
+    const y = ((row + 0.45 + (((h >> 8) & 0xff) / 255) * 0.1) / this.rows()) * 100;
     return { x, y };
   }
 
-  protected onItemPointerDown(event: PointerEvent, item: FileItem): void {
+  protected onItemPointerDown(event: PointerEvent, item: FileItem, index: number): void {
     if (!this.editable()) return;
     const board = this.freeBoardRef()?.nativeElement;
     if (!board) return;
     const rect = board.getBoundingClientRect();
-    const pos = this.positionFor(item);
+    const pos = this.positionFor(item, index);
     this.dragState = {
       id: item.id,
       ox: pos.x,
@@ -180,7 +133,6 @@ export class FileGridComponent {
       h: rect.height,
       moved: false,
     };
-    (event.target as HTMLElement).setPointerCapture(event.pointerId);
   }
 
   protected onItemPointerMove(event: PointerEvent): void {
@@ -189,6 +141,9 @@ export class FileGridComponent {
     const dx = event.clientX - d.sx;
     const dy = event.clientY - d.sy;
     if (!d.moved && Math.hypot(dx, dy) < 4) return;
+    // why: the slot, not the file's button, takes the pointer once it moves, so letting
+    //      go of a dragged file doesn't count as a click that downloads it.
+    if (!d.moved) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     d.moved = true;
     const x = clamp(d.ox + (dx / d.w) * 100, 3, 97);
     const y = clamp(d.oy + (dy / d.h) * 100, 3, 97);

@@ -1,0 +1,47 @@
+@if (embedded(); as text) {
+  <p class="lyrics" tabindex="0" [attr.aria-label]="t('music.nowPlaying.lyrics')">{{ text }}</p>
+} @else {
+  <form (submit)="search($event)">
+    <p class="hint">
+      {{ t('music.lyrics.none') }} {{ t('music.lyrics.filenameHint') }}: {{ track().originalName }}
+    </p>
+    <input
+      type="text"
+      [value]="artist()"
+      [placeholder]="t('music.lyrics.artistPlaceholder')"
+      [attr.aria-label]="t('music.lyrics.artistPlaceholder')"
+      (input)="artist.set(valueOf($event))"
+    />
+    <input
+      type="text"
+      [value]="title()"
+      [placeholder]="t('music.lyrics.titlePlaceholder')"
+      [attr.aria-label]="t('music.lyrics.titlePlaceholder')"
+      (input)="title.set(valueOf($event))"
+    />
+    <button
+      type="submit"
+      class="mc-btn"
+      [disabled]="status() === 'loading' || !artist().trim() || !title().trim()"
+    >
+      {{ t('music.lyrics.searchOnline') }}
+    </button>
+  </form>
+  <div class="result" aria-live="polite">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="hint">{{ t('music.lyrics.searching') }}</p>
+      }
+      @case ('error') {
+        <p class="hint error">{{ t('music.lyrics.searchError') }}</p>
+      }
+      @case ('notFound') {
+        <p class="hint">{{ t('music.lyrics.searchEmpty') }}</p>
+      }
+      @case ('found') {
+        <p class="hint">{{ t('music.lyrics.externalBadge') }}</p>
+        <p class="lyrics">{{ lyrics() }}</p>
+      }
+    }
+  </div>
+}

@@ -1,97 +1,165 @@
-@if (!focusMode.active()) {
-  <mc-goal-constellation-editor
-    [goal]="goal()"
-    [editable]="editable()"
-    [status]="status()"
-    [dormant]="dormant()"
-    (stepsChange)="stepsChange.emit($event)"
-    (priorityChange)="priorityChange.emit($event)"
-    (deadlineChange)="deadlineChange.emit($event)"
-    (deadlineTimeChange)="deadlineTimeChange.emit($event)"
-    (titleChange)="titleChange.emit($event)"
-    (completedChange)="completedChange.emit($event)"
-    (removeGoal)="removeGoal.emit()"
-  />
-
-  <section class="meta reminder" data-tutorial="goal-reminder-enabled">
-    <mc-icon name="bell" class="meta-icon" />
-    <label class="reminder-toggle">
-      <input
-        type="checkbox"
-        [checked]="goal().reminder.enabled"
-        [disabled]="!editable() || goal().completed || goal().deadline === null"
-        (change)="onReminderToggle($event)"
-      />
-      <span>{{ t('goals.reminder.toggleLabel') }}</span>
-    </label>
-    @if (goal().deadline === null) {
-      <span class="reminder-hint">{{ t('goals.reminder.requiresDeadline') }}</span>
-    } @else if (goal().reminder.enabled) {
-      <span class="reminder-hint">{{ t('goals.reminder.toggleHint') }}</span>
-    }
-  </section>
-
-  @if (goal().reminder.enabled) {
-    <section class="meta reminder" data-tutorial="goal-reminder-lead">
-      <mc-icon name="hourglass-medium" class="meta-icon" />
-      <label class="reminder-toggle">
-        <span>{{ t('goals.reminder.leadLabel') }}</span>
-        <select
-          [disabled]="!editable()"
-          [attr.aria-label]="t('goals.reminder.leadLabel')"
-          (change)="onLeadMinutesSelect($event)"
-        >
-          <option value="" [selected]="goal().reminderLeadMinutes === undefined">
-            {{ t('goals.reminder.leadUseGlobal').replace('{minutes}', globalLeadLabel()) }}
-          </option>
-          @for (preset of leadPresets; track preset.minutes) {
-            <option
-              [value]="preset.minutes"
-              [selected]="goal().reminderLeadMinutes === preset.minutes"
-            >
-              {{ t(asKey(preset.labelKey)) }}
-            </option>
-          }
-        </select>
-      </label>
-      @if (goal().reminderLeadMinutes !== undefined) {
-        <span class="reminder-hint">{{ t('goals.reminder.leadHint') }}</span>
-      }
-    </section>
-  }
-
-  <section class="meta reminder" data-tutorial="goal-reminder-dormant">
-    <mc-icon name="moon" class="meta-icon" />
-    <label class="reminder-toggle">
-      <input
-        type="checkbox"
-        [checked]="goal().reminder.notifyOnDormant"
-        [disabled]="!editable() || goal().completed"
-        (change)="onNotifyOnDormantToggle($event)"
-      />
-      <span>{{ t('goals.reminder.notifyOnDormantLabel') }}</span>
-    </label>
-    @if (goal().reminder.notifyOnDormant) {
-      <span class="reminder-hint">{{ t('goals.reminder.notifyOnDormantHint') }}</span>
-    }
-  </section>
-
-  <mc-tag-picker
-    [availableTags]="availableTags()"
-    [selectedIds]="goal().tags"
-    [editable]="editable()"
-    (addTag)="addTag.emit($event)"
-    (removeTag)="removeTag.emit($event)"
-  />
-  <mc-connections-panel [entityKind]="entityKind" [entityId]="goal().id" />
-}
-<mc-editor
-  class="editor"
-  [value]="goal().body"
-  [placeholder]="t('goals.placeholderBody')"
+<mc-entity-editor
+  [crumbs]="crumbs()"
+  [title]="goal().title"
+  [titlePlaceholder]="t('goals.placeholderTitle')"
+  [titleDone]="goal().completed"
+  [status]="status()"
   [editable]="editable()"
-  [entityId]="goal().id"
-  [entityTitle]="goal().title"
-  [entityKind]="entityKind"
-  (valueChange)="bodyChange.emit($event)"
-/>
+  (titleChange)="titleChange.emit($event)"
+>
+  <ng-content select="[entityBanner]" ngProjectAs="[entityBanner]" />
+  <mc-check-button
+    entityTitleStart
+    class="done"
+    [checked]="goal().completed"
+    [disabled]="!editable()"
+    [label]="checkLabel()"
+    (toggled)="completedChange.emit($event)"
+  />
+
+  @if (!focusMode.active()) {
+    <mc-goal-constellation-editor
+      [goalId]="goal().id"
+      [steps]="goal().steps"
+      [editable]="editable()"
+      (edit)="stepsEdit.emit($event)"
+    />
+    @if (editable() && goal().steps.length > 0) {
+      <p class="gestures">{{ t('goals.editor.starOpenHint') }}</p>
+    }
+  }
+  <mc-editor
+    [value]="goal().body"
+    [placeholder]="t('goals.placeholderBody')"
+    [editable]="editable()"
+    [entityId]="goal().id"
+    [entityTitle]="goal().title"
+    [entityKind]="entityKind"
+    (valueChange)="bodyChange.emit($event)"
+  />
+
+  <ng-container entityData>
+    <mc-entity-field data-tutorial="goal-deadline-chip" [label]="t('goals.deadline.label')">
+      <mc-entity-date
+        [label]="t('goals.deadline.label')"
+        [value]="goal().deadline"
+        [editable]="editable()"
+        (valueChange)="deadlineChange.emit($event)"
+      />
+      @if (goal().deadline) {
+        @if (left()) {
+          <p class="note" [attr.data-tone]="tone()">{{ left() }}</p>
+        }
+        <label class="line" [title]="t('goals.editor.deadlineTimeHint')">
+          {{ t('goals.editor.deadlineTime') }}
+          <input
+            type="time"
+            [value]="goal().deadlineTime ?? ''"
+            [disabled]="!editable()"
+            [attr.aria-label]="t('goals.editor.deadlineTimeAria')"
+            (change)="onTime($event)"
+          />
+        </label>
+      }
+      @if (dormant()) {
+        <p class="note"><mc-icon name="moon" /> {{ t('goals.wall.dormantBadge') }}</p>
+      }
+    </mc-entity-field>
+    <mc-entity-field data-tutorial="goal-priority" [label]="t('goals.priority.label')">
+      @if (editable()) {
+        <mc-segmented
+          [label]="t('goals.priority.label')"
+          [options]="priorities"
+          [value]="goal().priority"
+          (valueChange)="onPriority($event)"
+        />
+      } @else {
+        {{ t(asKey('goals.priority.' + goal().priority)) }}
+      }
+    </mc-entity-field>
+    <mc-entity-field data-tutorial="goal-steps" [label]="t('goals.steps.label')">
+      <mc-goal-steps
+        [steps]="goal().steps"
+        [editable]="editable()"
+        (edit)="stepsEdit.emit($event)"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.tags')">
+      <mc-tag-picker
+        [plain]="true"
+        [availableTags]="availableTags()"
+        [selectedIds]="goal().tags"
+        [editable]="editable()"
+        (addTag)="addTag.emit($event)"
+        (removeTag)="removeTag.emit($event)"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.connections')">
+      <mc-connections-panel [plain]="true" [entityKind]="entityKind" [entityId]="goal().id" />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.reminder')">
+      <label class="line" data-tutorial="goal-reminder-enabled">
+        <input
+          type="checkbox"
+          [checked]="goal().reminder.enabled"
+          [disabled]="!editable() || goal().completed || goal().deadline === null"
+          (change)="onReminderToggle($event)"
+        />
+        {{ t('goals.reminder.toggleLabel') }}
+      </label>
+      @if (goal().deadline === null) {
+        <p class="note">{{ t('goals.reminder.requiresDeadline') }}</p>
+      }
+      @if (goal().reminder.enabled) {
+        <label class="stack" data-tutorial="goal-reminder-lead">
+          {{ t('goals.reminder.leadLabel') }}
+          <select [disabled]="!editable()" (change)="onLeadMinutesSelect($event)">
+            <option value="" [selected]="goal().reminderLeadMinutes === undefined">
+              {{ t('goals.reminder.leadUseGlobal').replace('{minutes}', globalLeadLabel()) }}
+            </option>
+            @for (preset of leadPresets; track preset.minutes) {
+              <option
+                [value]="preset.minutes"
+                [selected]="goal().reminderLeadMinutes === preset.minutes"
+              >
+                {{ t(asKey(preset.labelKey)) }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      <label
+        class="line"
+        data-tutorial="goal-reminder-dormant"
+        [title]="t('goals.reminder.notifyOnDormantHint')"
+      >
+        <input
+          type="checkbox"
+          [checked]="goal().reminder.notifyOnDormant"
+          [disabled]="!editable() || goal().completed"
+          (change)="onNotifyOnDormantToggle($event)"
+        />
+        {{ t('goals.reminder.notifyOnDormantLabel') }}
+      </label>
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.versions')">
+      <mc-entity-versions [updatedAt]="goal().updatedAt" />
+    </mc-entity-field>
+  </ng-container>
+
+  @if (editable()) {
+    <ng-container entityMenu>
+      <mc-menu-item
+        icon="folder"
+        [label]="t('entity.move.action')"
+        (picked)="moveToFolder.emit()"
+      />
+      <mc-menu-item
+        icon="trash"
+        [danger]="true"
+        [label]="t('goals.delete')"
+        (picked)="removeGoal.emit()"
+      />
+    </ng-container>
+  }
+</mc-entity-editor>

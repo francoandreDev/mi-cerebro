@@ -18,7 +18,7 @@ import { IconComponent } from '@shared/icon/icon.component';
   `,
   styles: `
     .card {
-      max-width: 560px;
+      width: min(560px, 100% - 36px);
       margin: 10vh auto;
       padding: var(--mc-space-6);
       background: var(--mc-bg-surface);
@@ -43,7 +43,7 @@ import { IconComponent } from '@shared/icon/icon.component';
     }
     .code {
       font-size: var(--mc-font-size-xs);
-      color: var(--mc-fg-dim);
+      color: var(--mc-fg-muted);
     }
   `,
 })

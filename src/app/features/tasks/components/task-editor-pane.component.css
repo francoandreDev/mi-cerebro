@@ -1,108 +1,30 @@
 :host {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  padding: var(--mc-space-4);
-  gap: var(--mc-space-3);
-}
-.bar {
-  display: flex;
-  align-items: center;
-  gap: var(--mc-space-3);
 }
 .done {
-  display: inline-flex;
-  align-items: center;
+  margin-top: 9px;
 }
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-.title-input {
-  flex: 1;
-  font-size: var(--mc-font-size-xl);
-  background: transparent;
-  border: none;
-  color: var(--mc-fg-primary);
-  padding: var(--mc-space-1) 0;
-}
-.title-input.done {
-  text-decoration: line-through;
-  color: var(--mc-fg-muted);
-}
-.title-input:focus {
-  outline: none;
-  border-bottom: 1px solid var(--mc-accent-primary);
-}
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-}
-.status[data-status='saving'] {
-  color: var(--mc-accent-primary);
-}
-.status[data-status='unsaved'] {
-  color: var(--mc-fg-warning, #d97706);
-}
-.status[data-status='saved'] mc-icon {
-  color: var(--mc-success, #4caf7a);
-}
-.danger {
-  background: transparent;
-  color: var(--mc-fg-muted);
-  border: 1px solid var(--mc-border-default);
-  padding: var(--mc-space-1) var(--mc-space-3);
-  border-radius: var(--mc-radius-md);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-.danger:hover {
-  color: var(--mc-danger, #d04a4a);
-  border-color: var(--mc-danger, #d04a4a);
-}
-.danger:hover mc-icon {
-  color: var(--mc-danger, #d04a4a);
-}
-.meta-icon {
-  color: var(--mc-fg-muted);
-}
-.meta {
+.on-date {
   display: flex;
   align-items: center;
-  gap: var(--mc-space-2);
-  flex-wrap: wrap;
-}
-.label {
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-}
-.reminder-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mc-space-1);
-  font-size: var(--mc-font-size-sm);
+  gap: 8px;
+  margin-bottom: 8px;
   color: var(--mc-fg-primary);
   cursor: pointer;
 }
-.reminder-toggle input:disabled + span {
-  color: var(--mc-fg-dim);
+.on-date:has(:disabled) {
+  color: var(--mc-fg-muted);
   cursor: default;
 }
-.reminder-hint {
-  font-size: var(--mc-font-size-sm);
-  color: var(--mc-fg-muted);
-  font-style: italic;
+input[type='checkbox'] {
+  flex: none;
+  margin: 0;
 }
-.editor {
-  flex: 1;
+@media (max-width: 560px) {
+  .done {
+    margin-top: 5px;
+  }
 }

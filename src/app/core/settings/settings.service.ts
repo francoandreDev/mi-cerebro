@@ -9,6 +9,7 @@ import {
   SETTINGS_SCHEMA_VERSION,
   SETTINGS_STORAGE_KEY,
   type BgSatLevel,
+  type DoveFlight,
   type Settings,
   type ThemeOverride,
 } from './settings.types';
@@ -81,6 +82,10 @@ export class SettingsService {
       ...s,
       reminders: { ...s.reminders, leadMinutes: clamped },
     }));
+  }
+
+  setDoveFlight(doves: DoveFlight): void {
+    this.update((s) => ({ ...s, reminders: { ...s.reminders, doves } }));
   }
 
   setPushAfterAutocommit(enabled: boolean): void {
@@ -254,7 +259,9 @@ const mergeReminders = (
     typeof raw === 'number' && Number.isFinite(raw)
       ? Math.max(2, Math.min(43_200, Math.round(raw)))
       : base.leadMinutes;
-  return { leadMinutes: lead };
+  const doves = partial?.doves;
+  const known = doves === 'always' || doves === 'reminders' || doves === 'never';
+  return { leadMinutes: lead, ...(known ? { doves } : {}) };
 };
 
 const mergeWithDefaults = (partial: Partial<Settings>): Settings => ({

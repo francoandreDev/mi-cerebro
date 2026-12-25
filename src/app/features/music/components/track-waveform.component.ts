@@ -1,193 +1,154 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  HostListener,
-  effect,
+  DestroyRef,
+  computed,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 
-type WaveformStatus = 'idle' | 'loading' | 'ready' | 'failed';
+import { formatSeconds } from '../utils/music-format';
+import { waveformPath } from '../utils/waveform-bars';
 
+const STEP_S = 5;
+const PAGE_S = 10;
+const BAR_PITCH_PX = 3.8;
+
+/** Waveform that doubles as the seek slider. The host's height sets its size. */
 @Component({
   selector: 'mc-track-waveform',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './track-waveform.component.html',
-  styleUrl: './track-waveform.component.css',
+  template: `
+    <svg
+      [attr.viewBox]="'0 0 ' + bars() + ' 60'"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      [class.loading]="status() === 'loading'"
+    >
+      <path [attr.d]="path()" />
+      <path class="past" [attr.d]="path()" [style.clip-path]="clip()" />
+    </svg>
+  `,
+  styles: `
+    :host {
+      display: block;
+      min-width: 0;
+      height: 56px;
+      border-radius: 4px;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    path {
+      fill: none;
+      stroke: color-mix(in srgb, var(--mc-fg-muted) 50%, transparent);
+      stroke-width: 2.3px;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .past {
+      stroke: var(--mc-accent-primary);
+    }
+    .loading {
+      opacity: 0.6;
+    }
+  `,
+  host: {
+    role: 'slider',
+    tabindex: '0',
+    'aria-valuemin': '0',
+    '[attr.aria-label]': 'label()',
+    '[attr.aria-valuemax]': 'rounded(duration())',
+    '[attr.aria-valuenow]': 'rounded(currentTime())',
+    '[attr.aria-valuetext]': 'valueText()',
+    '(pointerdown)': 'onPointerDown($event)',
+    '(pointermove)': 'onPointerMove($event)',
+    '(pointerup)': 'dragging = false',
+    '(pointercancel)': 'dragging = false',
+    '(keydown)': 'onKey($event)',
+  },
 })
 export class TrackWaveformComponent {
+  readonly label = input.required<string>();
   readonly peaks = input<Float32Array | null>(null);
   readonly currentTime = input<number>(0);
   readonly duration = input<number>(0);
-  readonly status = input<WaveformStatus>('idle');
+  readonly status = input<'idle' | 'loading' | 'ready' | 'failed'>('idle');
   readonly seek = output<number>();
 
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly width = signal(365);
+  // why: a fixed count would merge into a solid block in the narrow bottom bar.
+  protected readonly bars = computed(() =>
+    Math.min(200, Math.max(16, Math.round(this.width() / BAR_PITCH_PX))),
+  );
+  protected readonly path = computed(() => waveformPath(this.peaks(), this.bars()));
+  protected readonly clip = computed(() => {
+    const total = this.duration();
+    const ratio = total > 0 ? Math.min(1, Math.max(0, this.currentTime() / total)) : 0;
+    return `inset(0 ${((1 - ratio) * 100).toFixed(2)}% 0 0)`;
+  });
+  protected readonly valueText = computed(
+    () => `${formatSeconds(this.currentTime())} / ${formatSeconds(this.duration())}`,
+  );
 
-  protected readonly hoverRatio = signal<number | null>(null);
-  private dpr = 1;
-  private dragging = false;
-  private accentColor = '#7aa2ff';
-  private mutedColor = '#999';
+  protected dragging = false;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   constructor() {
-    effect(() => {
-      this.readColors();
-      this.peaks();
-      this.currentTime();
-      this.duration();
-      this.status();
-      this.draw();
-    });
-    const ro = new ResizeObserver(() => {
-      this.resizeCanvas();
-      this.draw();
-    });
-    ro.observe(this.hostRef.nativeElement);
-    this.destroyRef.onDestroy(() => ro.disconnect());
+    const resize = new ResizeObserver(() => this.width.set(this.host.clientWidth));
+    resize.observe(this.host);
+    inject(DestroyRef).onDestroy(() => resize.disconnect());
   }
 
-  protected onPointerDown(ev: PointerEvent): void {
+  protected rounded(seconds: number): number {
+    return Number.isFinite(seconds) ? Math.round(seconds) : 0;
+  }
+
+  protected onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
     this.dragging = true;
-    (ev.target as HTMLElement).setPointerCapture(ev.pointerId);
-    this.emitSeekFromEvent(ev);
+    this.host.setPointerCapture(event.pointerId);
+    this.seekToPointer(event);
   }
 
-  protected onPointerMove(ev: PointerEvent): void {
-    const ratio = this.ratioFromEvent(ev);
-    this.hoverRatio.set(ratio);
-    if (this.dragging) this.emitSeekFromEvent(ev);
+  protected onPointerMove(event: PointerEvent): void {
+    if (this.dragging) this.seekToPointer(event);
   }
 
-  protected onPointerUp(ev: PointerEvent): void {
-    if (!this.dragging) return;
-    this.dragging = false;
-    try {
-      (ev.target as HTMLElement).releasePointerCapture(ev.pointerId);
-    } catch {
-      // why: capture may already be released by the browser; non-fatal.
-    }
+  protected onKey(event: KeyboardEvent): void {
+    const now = this.currentTime();
+    const targets: Record<string, number> = {
+      ArrowRight: now + STEP_S,
+      ArrowUp: now + STEP_S,
+      ArrowLeft: now - STEP_S,
+      ArrowDown: now - STEP_S,
+      PageUp: now + PAGE_S,
+      PageDown: now - PAGE_S,
+      Home: 0,
+      End: this.duration(),
+    };
+    const target = targets[event.key];
+    if (target === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    this.emitSeek(target);
   }
 
-  protected onPointerLeave(): void {
-    this.hoverRatio.set(null);
+  private seekToPointer(event: PointerEvent): void {
+    const box = this.host.getBoundingClientRect();
+    if (box.width <= 0) return;
+    this.emitSeek(((event.clientX - box.left) / box.width) * this.duration());
   }
 
-  @HostListener('window:resize')
-  protected onWindowResize(): void {
-    this.resizeCanvas();
-    this.draw();
-  }
-
-  private emitSeekFromEvent(ev: PointerEvent): void {
-    const ratio = this.ratioFromEvent(ev);
-    if (ratio === null) return;
-    const dur = this.duration();
-    if (!Number.isFinite(dur) || dur <= 0) return;
-    this.seek.emit(ratio * dur);
-  }
-
-  private ratioFromEvent(ev: PointerEvent): number | null {
-    const canvas = this.canvasRef()?.nativeElement;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0) return null;
-    const x = Math.min(Math.max(0, ev.clientX - rect.left), rect.width);
-    return x / rect.width;
-  }
-
-  private resizeCanvas(): void {
-    const canvas = this.canvasRef()?.nativeElement;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    this.dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.floor(rect.width * this.dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * this.dpr));
-  }
-
-  private readColors(): void {
-    const css = getComputedStyle(this.hostRef.nativeElement);
-    const accent = css.getPropertyValue('--mc-accent-primary').trim();
-    if (accent.length > 0) this.accentColor = accent;
-    const muted = css.getPropertyValue('--mc-fg-muted').trim();
-    if (muted.length > 0) this.mutedColor = muted;
-  }
-
-  private draw(): void {
-    const canvas = this.canvasRef()?.nativeElement;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    if (canvas.width === 0 || canvas.height === 0) this.resizeCanvas();
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    const peaks = this.peaks();
-    const dur = this.duration();
-    const progressRatio = dur > 0 ? Math.min(1, Math.max(0, this.currentTime() / dur)) : 0;
-
-    if (peaks === null || peaks.length === 0) {
-      this.drawFallbackBar(ctx, w, h, progressRatio);
-      return;
-    }
-
-    const mid = h / 2;
-    const barCount = peaks.length;
-    const barW = w / barCount;
-    const progressX = progressRatio * w;
-
-    for (let i = 0; i < barCount; i++) {
-      const v = peaks[i] ?? 0;
-      const barH = Math.max(1 * this.dpr, v * h * 0.9);
-      const x = i * barW;
-      const cx = x + barW / 2;
-      const past = cx <= progressX;
-      ctx.fillStyle = past ? withAlpha(this.accentColor, 0.95) : withAlpha(this.mutedColor, 0.45);
-      const thickness = Math.max(1 * this.dpr, barW * 0.65);
-      ctx.fillRect(cx - thickness / 2, mid - barH / 2, thickness, barH);
-    }
-
-    ctx.fillStyle = withAlpha(this.accentColor, 0.85);
-    ctx.fillRect(progressX - 1 * this.dpr, 0, 2 * this.dpr, h);
-  }
-
-  private drawFallbackBar(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    progressRatio: number,
-  ): void {
-    const trackY = h / 2 - 1 * this.dpr;
-    ctx.fillStyle = withAlpha(this.mutedColor, 0.35);
-    ctx.fillRect(0, trackY, w, 2 * this.dpr);
-    ctx.fillStyle = withAlpha(this.accentColor, 0.85);
-    ctx.fillRect(0, trackY, w * progressRatio, 2 * this.dpr);
+  private emitSeek(seconds: number): void {
+    const total = this.duration();
+    if (!Number.isFinite(total) || total <= 0) return;
+    this.seek.emit(Math.min(total, Math.max(0, seconds)));
   }
 }
-
-const withAlpha = (color: string, alpha: number): string => {
-  const a = Math.min(1, Math.max(0, alpha));
-  if (color.startsWith('#') && (color.length === 7 || color.length === 4)) {
-    const hex =
-      color.length === 4
-        ? color
-            .slice(1)
-            .split('')
-            .map((c) => c + c)
-            .join('')
-        : color.slice(1);
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${a})`;
-  }
-  return `color-mix(in srgb, ${color} ${(a * 100).toFixed(1)}%, transparent)`;
-};

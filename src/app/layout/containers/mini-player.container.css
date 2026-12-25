@@ -1,0 +1,90 @@
+.wrap {
+  padding: 0 28px 24px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border: 1px solid var(--mc-border-default);
+  border-radius: 12px;
+  background: var(--mc-bg-elevated);
+}
+.song {
+  display: flex;
+  flex: 0 1 218px;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  border-radius: 6px;
+  text-align: left;
+}
+mc-track-cover {
+  width: 48px;
+  height: 48px;
+}
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.45;
+}
+.title {
+  color: var(--mc-fg-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+.song:hover .title {
+  text-decoration: underline;
+}
+.artist,
+.times {
+  color: var(--mc-fg-muted);
+  font-size: 13px;
+}
+.times {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+mc-track-waveform {
+  flex: 1 1 200px;
+  height: 36px;
+}
+mc-menu-button {
+  margin: 0 -10px 0 -12px;
+}
+.narrow {
+  padding: 0 8px 8px;
+}
+.narrow .bar {
+  gap: 8px;
+  padding: 8px 10px;
+}
+.narrow .song {
+  flex: 1;
+  gap: 10px;
+}
+.narrow mc-track-cover {
+  width: 40px;
+  height: 40px;
+}
+.narrow mc-menu-button {
+  margin: 0 -4px 0 -6px;
+}
+/* why: in a short window every row counts, the page comes first. */
+@media (max-height: 640px) {
+  .wrap:not(.narrow) {
+    padding-bottom: 8px;
+  }
+  .bar {
+    padding-block: 4px;
+  }
+  .wrap mc-track-cover {
+    width: 40px;
+    height: 40px;
+  }
+  mc-track-waveform {
+    height: 28px;
+  }
+}

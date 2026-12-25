@@ -90,4 +90,24 @@ describe('AutosaveService', () => {
     await svc.clear('n1');
     expect(idb.store.has('n1')).toBe(false);
   });
+
+  it('holds the page while something is not on disk yet, and only then', async () => {
+    const leave = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return !event.defaultPrevented;
+    };
+    expect(leave()).toBe(true);
+
+    let release = (): void => undefined;
+    const written = new Promise<void>((resolve) => (release = resolve));
+    svc.schedule('n1', 'note', () => ({ v: 1 }), { onFlush: () => written });
+    expect(leave()).toBe(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(leave()).toBe(false);
+
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(leave()).toBe(true);
+  });
 });

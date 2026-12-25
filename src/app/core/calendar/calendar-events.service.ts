@@ -30,6 +30,7 @@ export class CalendarEventsService {
           kind: 'task',
           title: t.title,
           date,
+          time: null,
           tags: t.tags,
           done: t.done,
         });
@@ -45,6 +46,7 @@ export class CalendarEventsService {
         kind: 'goal',
         title: g.title,
         date,
+        time: null,
         tags: g.tags,
         done: g.completed,
       });
@@ -58,7 +60,8 @@ export class CalendarEventsService {
         kind: 'reminder',
         title: r.title,
         date,
-        tags: [],
+        time: r.dueAt.slice(11, 16) || null,
+        tags: r.tags,
         done: r.done,
       });
     }
@@ -72,27 +75,25 @@ export class CalendarEventsService {
         kind: 'note',
         title: n.title,
         date,
+        time: null,
         tags: n.tags,
         done: false,
       });
     }
-    out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+    out.sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.time ?? '').localeCompare(b.time ?? '') ||
+        a.title.localeCompare(b.title),
+    );
     return out;
   });
 
-  readonly eventsByDay = computed<ReadonlyMap<string, readonly CalendarEvent[]>>(() => {
-    const map = new Map<string, CalendarEvent[]>();
-    for (const e of this.events()) {
-      const bucket = map.get(e.date) ?? [];
-      bucket.push(e);
-      map.set(e.date, bucket);
-    }
-    return map;
-  });
-
   filter(events: readonly CalendarEvent[], filters: CalendarFilters): readonly CalendarEvent[] {
+    const query = filters.query.trim().toLowerCase();
     return events.filter((e) => {
       if (!filters.kinds.has(e.kind)) return false;
+      if (query && !e.title.toLowerCase().includes(query)) return false;
       if (filters.tagIds.size === 0) return true;
       return e.tags.some((t) => filters.tagIds.has(t));
     });

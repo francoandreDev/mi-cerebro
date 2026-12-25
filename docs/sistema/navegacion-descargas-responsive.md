@@ -26,7 +26,7 @@ Cada `*Service` mantiene un mapa en memoria (`idToLoc`/`idToPath`, UUID → carp
 
 ## Descarga de MP3 desde YouTube
 
-Disponible en `/music` (`AlbumLibraryContainer`): un input + botón junto al botón "Subir MP3" existente. El usuario pega un link de YouTube; en Tauri/Capacitor el botón dice "Descargar" y el track entra a la biblioteca auto-organizado (título del video → `originalName`), sin pasar por el picker de archivos. En navegador (donde no se puede spawnear procesos, §4.14) el mismo botón dice "Generar comando" y abre `YoutubeCommandModalComponent` en vez de descargar.
+Disponible en `/music`, dentro de "Agregar música" (junto a "Subir MP3"): un input + botón. El usuario pega un link de YouTube; en Tauri/Capacitor el botón dice "Descargar" y el track entra a la biblioteca auto-organizado (título del video → `originalName`), sin pasar por el picker de archivos. En navegador (donde no se puede spawnear procesos, §4.14) el mismo botón dice "Generar comando" y abre `YoutubeCommandModalComponent` en vez de descargar.
 
 `features/music/services/youtube-download.service.ts` expone:
 
@@ -54,20 +54,25 @@ Códigos de error: `MCB-MUS-002` (plataforma no soportada — sólo aplica a bro
 
 La convención general de breakpoints (desktop-first, sin token centralizado, `@media (max-width: …)` hardcodeado por componente) está documentada en `reglas.md` §4.6.14. `480px` es el valor de facto para "viewport de celular" en las pantallas de este alcance, salvo donde ya existía un breakpoint más laxo para ventana angosta de escritorio (600-1280px).
 
-### Rail global
+### Navegación del shell
 
-El rail de íconos del shell (`workspace-sidebar.container.ts`) deja de estar siempre visible por debajo de 480px: se reemplaza por una barra inferior de un solo botón (`.mobile-toggle`, ícono + label de la sección activa) que al tocarse abre el rail como grilla overlay de 4 columnas (`repeat(4, minmax(0, 1fr))` — el mínimo automático de un track de grid es `auto`, no `0`, así que hace falta forzarlo) con backdrop semitransparente, cerrable por click-fuera o Escape. El signal `mobileMenuOpen` se resetea a `false` en cada `goTo()`. `app-shell.container.ts` apila `.shell` en columna bajo 480px, con el contenido arriba y el rail como barra fija de 56px abajo.
+`layout/containers/workspace-sidebar.container.ts`, con la lista de secciones en `nav-items.ts`:
+
+- **Desde 1024px**: barra de 208px con ícono y nombre, buscador (Ctrl+K o Ctrl+P) arriba y Respaldo + Configuración abajo.
+- **De 641 a 1023px**: la misma barra, solo íconos (60px).
+- **Hasta 640px**: barra inferior (`mobile-nav.component.ts`) con Hoy, Notas, Crear, Tareas y Más. "Más" abre el resto de las secciones; "Crear" abre `create-sheet.component.ts`.
+
+`Respaldo` agrupa `/history`, `/variants`, `/sync` y `/trash`: las cuatro comparten `mc-backup-header` con pestañas. El número junto a Recordatorios cuenta los vencidos. `variant-switcher.component.ts` solo aparece si hay más de una variante.
+
+El shell publica sus medidas como variables CSS (`--mc-sidebar-w`, `--mc-bottom-nav-h`, `--mc-mini-player-h`): un elemento fijo dentro de una página se posiciona con ellas, no con píxeles a mano. Los pasos de tutorial que apuntan a la barra lateral abren solos el menú "Más" en celular (`RAIL_ANCHORS`).
 
 ### Pantallas con tratamiento responsive dedicado
 
 Home, Notes, Tasks, Goals, Files, Tags, Trash, Images, Bookshelf/book-reader, Variants + Merge, Calendar, History, Music, Settings, Sync y Writings-shelf tienen al menos un `@media` cubriendo overflow horizontal y contenido cortado en viewports de celular. Patrones recurrentes: grillas con mínimo fijo que exceden el contenedor angosto colapsan a `1fr`; paneles con `min-width` fijo (modales, buscadores) lo pierden bajo el breakpoint; vistas de comparación lado-a-lado (Merge) o de columnas fijas (Calendar, History por modo de zoom) usan scroll horizontal (`overflow-x: auto` + `min-width`) en vez de aplastar el contenido hasta volverlo ilegible.
 
-**Reminders** ya tenía la mejor cobertura previa (breakpoint a 960px que convierte el panel de detalle en bottom-sheet) y no requirió cambios.
+Pantallas con dos zonas en escritorio muestran una por vez en celular: el lector de libros una página, Música lo que suena con Biblioteca y Cola a un toque, Metas siempre en lista.
 
 ### Pendiente
 
-- **Goals**: la verificación visual quedó parcial por una falla del bridge de navegador en la sesión de trabajo — revisar en dispositivo real antes de darlo por cerrado del todo.
-- **Files** y las 5 pantallas de la primera pasada sin `@media` previo (Tasks/Goals/Files/Tags/Trash/Images/Bookshelf): el cambio sigue el patrón ya verificado visualmente en otras pantallas, pero varias quedaron sin confirmación visual final por el mismo problema de bridge.
-- **History**: el fix cubre sólo overflow básico (columnas fijas de los 3 modos de zoom colapsan a `1fr`); no replica el comportamiento fino de cada modo (rail de switcher en strata, aside en panorama) en mobile — pendiente una pasada de diseño dedicada por modo, registrada en `docs/deferred/index.md`.
-- **Music**: sin verificar si los sub-componentes internos (`album-library`, `now-playing`, `playlist-editor`, `queue-panel`, `resonant-surface`, ninguno con `@media` propio) rompen dentro de la columna única a la que colapsa `.zones`.
+- Verificación en un teléfono real: ver `docs/deferred/responsive.md`.
 - El mobile real vía navegador (Chrome Android) no soporta `showDirectoryPicker`; la vía mobile funcional para escritura en el FS es el empaquetado Capacitor.

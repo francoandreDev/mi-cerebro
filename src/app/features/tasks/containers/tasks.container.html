@@ -3,35 +3,16 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
+<mc-folder-action-dialog
+  [state]="folders.dialog.state()"
+  (textSubmitted)="folders.dialog.submitText($event)"
+  (cancelled)="folders.dialog.cancel()"
+/>
 <div class="pane">
-  <header class="topbar">
-    <button type="button" class="back" (click)="onBackToIndex()">
-      <mc-icon name="arrow-left" />
-      <span>{{ t('tasks.backToIndex') }}</span>
-    </button>
-  </header>
   @if (active(); as task) {
-    @if (lock.showForeign()) {
-      <mc-lock-banner
-        kind="foreign"
-        [title]="t('tasks.lock.foreign.title')"
-        [message]="t('tasks.lock.foreign.message')"
-        [readonlyLabel]="t('tasks.lock.foreign.readonly')"
-        [takeoverLabel]="t('tasks.lock.foreign.takeover')"
-        (readonly)="lock.acceptReadonly()"
-        (takeover)="lock.takeover()"
-      />
-    } @else if (lock.showEvicted()) {
-      <mc-lock-banner
-        kind="evicted"
-        [title]="t('tasks.lock.evicted.title')"
-        [message]="t('tasks.lock.evicted.message')"
-        [dismissLabel]="t('tasks.lock.evicted.dismiss')"
-        (dismiss)="lock.dismissEvicted()"
-      />
-    }
     <mc-task-editor-pane
       [task]="task"
+      [folder]="folder()"
       [status]="status()"
       [availableTags]="tags()"
       [editable]="lock.editable()"
@@ -42,9 +23,32 @@
       (removeDueDate)="onRemoveDueDate($event)"
       (reminderEnabledChange)="onReminderEnabledChange($event)"
       (removeTask)="onDelete()"
+      (moveToFolder)="onMove(task.id)"
       (addTag)="onAddTag($event)"
       (removeTag)="onRemoveTag($event)"
-    />
+    >
+      @if (lock.showForeign()) {
+        <mc-lock-banner
+          entityBanner
+          kind="foreign"
+          [title]="t('tasks.lock.foreign.title')"
+          [message]="t('tasks.lock.foreign.message')"
+          [readonlyLabel]="t('tasks.lock.foreign.readonly')"
+          [takeoverLabel]="t('tasks.lock.foreign.takeover')"
+          (readonly)="lock.acceptReadonly()"
+          (takeover)="lock.takeover()"
+        />
+      } @else if (lock.showEvicted()) {
+        <mc-lock-banner
+          entityBanner
+          kind="evicted"
+          [title]="t('tasks.lock.evicted.title')"
+          [message]="t('tasks.lock.evicted.message')"
+          [dismissLabel]="t('tasks.lock.evicted.dismiss')"
+          (dismiss)="lock.dismissEvicted()"
+        />
+      }
+    </mc-task-editor-pane>
   } @else {
     <div class="empty">
       <mc-icon name="check-square" class="empty-icon mc-anim-float" />

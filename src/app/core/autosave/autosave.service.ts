@@ -31,6 +31,7 @@ export class AutosaveService {
   private readonly fsLock = inject(FsLockService);
 
   private readonly pending = new Map<string, PendingEntry<unknown>>();
+  private writing = 0;
 
   constructor() {
     this.router.events
@@ -44,7 +45,14 @@ export class AutosaveService {
       const onHidden = () => {
         if (document.visibilityState === 'hidden') void this.flushAll();
       };
-      const onBeforeUnload = () => void this.flushAll();
+      // why: the browser does not wait for async writes, so leaving right after typing
+      //      lost the last words. Holding the page with its own prompt gives the flush
+      //      time to reach the disk; with nothing pending it never shows.
+      const onBeforeUnload = (event: BeforeUnloadEvent) => {
+        if (this.pending.size === 0 && this.writing === 0) return;
+        event.preventDefault();
+        void this.flushAll();
+      };
       document.addEventListener('visibilitychange', onHidden);
       window.addEventListener('beforeunload', onBeforeUnload);
       this.destroyRef.onDestroy(() => {
@@ -81,7 +89,15 @@ export class AutosaveService {
     if (!entry) return;
     if (entry.timer) clearTimeout(entry.timer);
     this.pending.delete(id);
+    this.writing++;
+    try {
+      await this.persist(id, entry);
+    } finally {
+      this.writing--;
+    }
+  }
 
+  private async persist(id: string, entry: PendingEntry<unknown>): Promise<void> {
     const payload = entry.factory();
     const record: DraftRecord = {
       id,

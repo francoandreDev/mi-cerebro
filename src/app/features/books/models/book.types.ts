@@ -71,8 +71,8 @@ export interface Chapter {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly schemaVersion: number;
-  // why: pageCount lo persiste el editor al guardar (totalSpreads*2). Falta
-  //      cuando el capítulo nunca se abrió: cae a una estimación palabras/250.
+  // why: real measurement, stored by the reader once the chapter was laid out.
+  //      Missing until it is opened: see services/book-pages.ts for the guess.
   readonly pageCount?: number;
   readonly image?: ChapterImageRef;
   // why: last persisted word count, so saveChapter can derive today's delta
@@ -99,17 +99,19 @@ export interface ChapterSummary {
   readonly words: number;
   readonly preview: ChapterPreview;
   readonly pageCount: number;
-  // why: `pageCount` is a real measurement (real column layout at the width
-  //      the editor was opened at) once the chapter has been opened, and a
-  //      words/250 guess otherwise — see `Chapter.pageCount` and "la UI no
-  //      debe mentir" (docs/deferred/trash-books.md "Paginación real
-  //      persistida"). This flag lets the index card show the guess as a
-  //      guess (`~N`) instead of presenting it with the same false
-  //      precision as a measured count.
+  // why: `pageCount` is a real measurement once the chapter has been opened and
+  //      a guess otherwise; the index explains it on hover instead of
+  //      presenting the guess with the same precision as a measured count.
   readonly pageCountEstimated: boolean;
   readonly pageStart: number;
   readonly pageEnd: number;
   readonly image: ChapterImageRef;
+}
+
+export interface ChapterRef {
+  readonly id: string;
+  readonly title: string;
+  readonly words: number;
 }
 
 export interface BookSummary {
@@ -124,6 +126,9 @@ export interface BookSummary {
   readonly back: BookFaceRef;
   readonly accent: string | null;
   readonly subtitle: string;
+  /** In reading order. */
+  readonly chapters: readonly ChapterRef[];
+  readonly bookmark: BookBookmark | null;
 }
 
 export interface BookBundle {
@@ -147,3 +152,5 @@ export const emptyChapterDoc = (): JSONContent => ({
   type: 'doc',
   content: [{ type: 'paragraph' }],
 });
+
+export type BookSaveStatus = 'saved' | 'saving' | 'unsaved';

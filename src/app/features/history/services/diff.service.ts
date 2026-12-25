@@ -12,6 +12,7 @@ import * as git from 'isomorphic-git';
 
 import { FsService } from '@core/fs/fs.service';
 import { WorkspaceService } from '@core/fs/workspace.service';
+import { parseJson, type ChangedPath } from '@core/versioning/change-summary';
 import { GitFsAdapter } from '@core/versioning/git-fs.adapter';
 import { OpfsGitRootService } from '@core/versioning/opfs-git-root';
 
@@ -80,6 +81,11 @@ export interface EntityDiff {
   readonly afterSize: number;
 }
 
+export interface CommitChanges {
+  readonly parent: string | null;
+  readonly changes: readonly ChangedPath[];
+}
+
 @Injectable()
 export class HistoryDiffService {
   private readonly workspace = inject(WorkspaceService);
@@ -94,6 +100,25 @@ export class HistoryDiffService {
     const out: EntityDiff[] = [];
     for (const change of changes) out.push(await this.buildDiff(adapter, change));
     return out.sort((a, b) => a.filepath.localeCompare(b.filepath));
+  }
+
+  /** What a commit touched, without reading any content. */
+  async changesOf(oid: string): Promise<CommitChanges> {
+    const adapter = await this.adapter();
+    if (!adapter) return { parent: null, changes: [] };
+    const parent = await this.parentOidOf(adapter, oid);
+    const raw = (await this.collectChanges(adapter, oid, parent)) ?? [];
+    return { parent, changes: raw.map(({ filepath, status }) => ({ filepath, status })) };
+  }
+
+  async readJsonAt(oid: string | null, filepath: string): Promise<unknown> {
+    const adapter = oid && filepath.endsWith('.json') ? await this.adapter() : null;
+    if (!adapter || !oid) return null;
+    try {
+      return parseJson((await git.readBlob({ fs: adapter, dir: '/', oid, filepath })).blob);
+    } catch {
+      return null;
+    }
   }
 
   // why: commits viejos donde el único diff es `lastActivityAt` (o `state`)

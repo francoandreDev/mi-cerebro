@@ -22,7 +22,9 @@ Antes de leer el estado del workspace, el autocommit hace `flushAll()` sobre `Au
 
 ### Pantalla `/history`
 
-Timeline agrupada por bucket temporal (Hoy / Ayer / Esta semana / etc.) con diff visual por entidad: texto rico (TipTap) convertido a texto plano y comparado línea a línea con `jsdiff`; metadata como tabla antes→después; tags como chips +/–; binarios sólo muestran tamaño. El HEAD actual se marca con un indicador ("Actual") en la timeline. El footer del sidebar muestra "Último commit · hace 3 min" (el timestamp se reconstruye al arrancar desde `git.log({ depth: 1 })`, no depende de estado in-memory que se pierda con un F5).
+Abre en una lista por día, con buscador, y el detalle Antes/Ahora en palabras (`core/versioning/change-summary.ts`, `readable-diff.ts`). "Ver el año completo" (`?zoom=`) conserva las vistas Cordillera, Estratos y Cordel, los hitos, la compactación y la restauración de todo el espacio.
+
+**Restaurar esta versión** guarda primero lo que hay ahora (`RestoreService.saveCurrent`, que falla en voz alta: si no se puede guardar, no se restaura) y después escribe los archivos con `restoreFiles`. Ese método lee todas las versiones antes de escribir la primera, y las registra como un solo commit. La última versión guardada también se ve en el menú de ayuda.
 
 ### Restore
 
@@ -39,7 +41,7 @@ Resuelven "no me encuentro en el océano de autocommits": el usuario nombra un c
 
 `MilestoneService` expone `create(oid, name, description?)` (usa `git.annotatedTag` para poder guardar el mensaje del usuario, no sólo el ref), `list()`, `rename()` (delete + recreate sobre el mismo oid), `delete()`, `moveTo()`. El slug del tag sale del nombre saneado (espacios → guiones, minúsculas, ASCII). `HistoryService` expone `milestonesByOid` para que la timeline pinte los chips.
 
-En `/history`: botón "Marcar este punto" en el detail-head de un commit (junto a "Restaurar todo este commit"); un toggle "Sólo milestones" colapsa el resto de los autocommits; los milestones se muestran como banda/separador con borde de acento sobre el commit marcado, no como fila independiente.
+En la vista del año: botón "Marcar este punto" en el detail-head de un commit (junto a "Restaurar todo este commit"); un toggle "Sólo milestones" colapsa el resto de los autocommits; los milestones se muestran como banda/separador con borde de acento sobre el commit marcado, no como fila independiente.
 
 **Nombres únicos por diseño.** Si el usuario intenta crear o renombrar un milestone con un nombre que ya existe, el flujo se interrumpe y ofrece: (1) usar otro nombre, (2) mover el milestone existente a este commit, (3) cancelar. Se descartó el auto-sufijo `(N)` estilo Windows (miente sobre el estado real tras renombres/borrados posteriores) y permitir duplicados con slug interno por oid (rompe la búsqueda por nombre, que es el valor central del feature).
 
@@ -81,7 +83,9 @@ Mientras el switch corre, un overlay contextual muestra "Cambiando a variante {n
 
 **Recuperación de crash mid-switch.** `variants.json.activeId` es la fuente de verdad; al arrancar, si `git.currentBranch()` no coincide con `activeId`, la app hace un checkout silencioso para realinear (`alignWithGit()` corre en el boot del app-shell).
 
-La pill de variante activa en el sidebar (color de familia + nombre) es el trigger de un dropdown para cambiar de variante, con "Gestionar variantes…" al final que abre `/variants`.
+Crear una variante guarda antes una versión, así arranca con lo último escrito. Durante el cambio de variante el shell cierra la página abierta y la vuelve a montar desde el disco: si quedara abierta, la siguiente tecla guardaría el texto de la variante anterior sobre el de la nueva.
+
+El selector de variante aparece en la barra lateral solo si hay más de una, con "Gestionar variantes" al final.
 
 ### Errores
 
@@ -93,13 +97,15 @@ La pill de variante activa en el sidebar (color de familia + nombre) es el trigg
 
 ### Pantalla `/variants`
 
-Tres secciones: **Activas** (orden por `lastActivityAt` descendente), **Principal** (permanente), **En reposo** (con CTAs "Mergear" y "Eliminar"). Permite crear variante con formulario (nombre, color, "forkear desde {activa}" por default), renombrar (modifica `variants.json` y renombra las 3 ramas atómicamente, con rollback), y eliminar con confirmación — si la variante tiene commits no mergeados contra Principal, ofrece exportar a ZIP antes de borrar. El rail-icon del sidebar es 🌿 "Variantes".
+Explica para qué sirve una variante con un mapa ilustrativo y muestra una fila por variante, con cuántas cosas tiene distintas de Principal, "Comparar y unir" y "Cambiar a esta". Permite crear variante con formulario (nombre, color, "forkear desde {activa}" por default), renombrar (modifica `variants.json` y renombra las 3 ramas atómicamente, con rollback), y eliminar con confirmación — si la variante tiene commits no mergeados contra Principal, ofrece exportar a ZIP antes de borrar.
 
 ## Merge entre variantes
 
-Pantalla `/variants/merge?from=X&into=Y`: tabla de entidades que difieren entre las familias `X` e `Y`, con path, status (`modified` / `added-in-X` / `added-in-Y` / `deleted-in-X` / `deleted-in-Y`) y preview corto del contenido.
+Pantalla `/variants/merge?from=X&into=Y` ("Comparar y unir"): una fila por cosa distinta, con su nombre y el texto de cada lado.
 
-Por entidad: "← Quedarme con esto de X" / "→ Quedarme con esto de Y" / "Saltar" (no toca destino). Atajos masivos "Todo de X →" / "← Todo de Y" con confirmación. La unidad de elección es el **bundle de las 3 facetas** de la entidad (main + comentarios anclados + diff-marks pendientes) aplicadas a la vez a la familia destino; granularidad por faceta individual es una opción avanzada, no preseleccionada.
+Cada fila elige entre traer o dejar como está; "Traer todo" y "No traer nada" eligen en bloque. **Lo que solo existe en el destino se conserva** salvo que se elija quitarlo fila por fila (antes se borraba por defecto). La unidad de elección es el bundle de las 3 facetas (texto, comentarios, propuestas); comentarios y propuestas se pueden dejar afuera. `.mi-cerebro/` nunca se ofrece.
+
+Antes de unir se guarda lo que hay en disco con `RestoreService.saveCurrent`; si eso falla, no se une nada. Cuando el destino es la variante en uso, los archivos se escriben también en disco: si no, la siguiente versión automática desharía la unión.
 
 **Aplicación.** Un commit por faceta afectada en `main` (y, si corresponde, en `comments`/`draft`) de la variante destino, todos compartiendo el trailer `Merge-Group: <uuid-de-esta-sesión>` — `/history` los agrupa visualmente como una sola operación (fila colapsable "Merge: N entradas desde X hacia Y"). El merge de comentarios y drafts es aditivo y best-effort: si la entidad tiene `comments/<id>.json` o `drafts/<id>.json` en la faceta de origen y difiere de destino, se replica con el mismo trailer más `Merge-Facet: comments|draft`; nunca borra lo que ya existe en destino si origen no tiene nada.
 
@@ -186,7 +192,7 @@ Push y fetch usan `isomorphic-git/http/web` con header `Authorization: token <pa
 
 ### Pantalla `/sync`
 
-Tabla de refs (path local, status, última sincronización) con botones "Push todo" / "Fetch todo", toggle de auto-push tras autocommit, slider de throttle, indicador de estado actual.
+Sin remoto, conexión en tres pasos: repositorio, token (cifrado, nunca queda en el DOM) y primera copia. Con remoto: subir, traer, subida automática y estado.
 
 ### Divergencia y hand-off a merge
 

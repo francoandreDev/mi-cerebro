@@ -1,0 +1,89 @@
+<mc-entity-editor
+  [crumbs]="crumbs()"
+  [title]="list().title"
+  [titlePlaceholder]="t('lists.placeholderTitle')"
+  [status]="status()"
+  [editable]="editable()"
+  (titleChange)="titleChange.emit($event)"
+>
+  <ng-content select="[entityBanner]" ngProjectAs="[entityBanner]" />
+
+  <mc-chalkboard-overlay
+    [layers]="list().chalkLayers"
+    [editable]="editable()"
+    [entityTitle]="list().title"
+    [entityId]="list().id"
+    [(active)]="chalkOn"
+    (layersChange)="chalkLayersChange.emit($event)"
+  >
+    <mc-editor
+      [value]="list().body"
+      [placeholder]="t('lists.placeholderBody')"
+      [editable]="editable()"
+      [entityId]="list().id"
+      [entityTitle]="list().title"
+      [entityKind]="entityKind"
+      [chalkboardStyle]="boardStyleOn()"
+      (valueChange)="bodyChange.emit($event)"
+    />
+  </mc-chalkboard-overlay>
+
+  <ng-container entityData>
+    <mc-entity-field [label]="t('entity.field.tags')">
+      <mc-tag-picker
+        [plain]="true"
+        [availableTags]="availableTags()"
+        [selectedIds]="list().tags"
+        [editable]="editable()"
+        (addTag)="addTag.emit($event)"
+        (removeTag)="removeTag.emit($event)"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.connections')">
+      <mc-connections-panel [plain]="true" [entityKind]="entityKind" [entityId]="list().id" />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.reminder')">
+      <mc-entity-reminder
+        [entityKind]="entityKind"
+        [entityId]="list().id"
+        [entityTitle]="list().title"
+        [editable]="editable()"
+      />
+    </mc-entity-field>
+    <mc-entity-field [label]="t('entity.field.versions')">
+      <mc-entity-versions [updatedAt]="updatedAt()" />
+    </mc-entity-field>
+  </ng-container>
+
+  <ng-container entityMenu>
+    @if (editable()) {
+      <mc-menu-item
+        data-tutorial="lists-chalk-toggle"
+        icon="paint-brush"
+        hint="Ctrl Shift T"
+        [label]="t('chalk.toggle')"
+        [checked]="chalkOn()"
+        (picked)="chalkOn.set(!chalkOn())"
+      />
+    }
+    <mc-menu-item
+      icon="sparkle"
+      [label]="t('lists.boardStyle.toggle')"
+      [checked]="boardStyleOn()"
+      (picked)="boardStyleOn.set(!boardStyleOn())"
+    />
+    @if (editable()) {
+      <mc-menu-item
+        icon="folder"
+        [label]="t('entity.move.action')"
+        (picked)="moveToFolder.emit()"
+      />
+      <mc-menu-item
+        icon="trash"
+        [danger]="true"
+        [label]="t('lists.delete')"
+        (picked)="removeList.emit()"
+      />
+    }
+  </ng-container>
+</mc-entity-editor>

@@ -3,19 +3,8 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: §8.87 — el gap más grande de la auditoría 8.85: `/goals/:id`
-//      (goal-constellation-editor.component.ts) nunca tuvo tutorial, y ahí
-//      vive el gesto real que el bug 8.2 describía por error en la wall
-//      (shift+click multi-selección + toolbar de lote). No lleva `route`:
-//      a diferencia de home-flows.tutorial.ts (que navega a rutas fijas),
-//      este flujo no tiene un id de meta concreto para deep-linkear — se
-//      resuelve igual que books-tts/books-collab/books-editor-advanced
-//      (registradas en BookReaderContainer, montado sólo en `/books/:id/
-//      :chapterId`): `registerGoalsConstellationTutorial()` se llama desde
-//      `GoalsContainer`, que sólo existe cuando el usuario ya está parado
-//      en una meta concreta, así que el flujo sólo aparece en el picker
-//      ("Guía de la página", `pageId: 'goals'` matchea `/goals` y `/goals/
-//      :id` por igual vía `routePageId`) una vez que hay contexto real.
+// why: no `route` — the flow only registers while a goal is open, so it always has one.
+//      The right click that opens a star's menu isn't an event a step can wait for.
 export const GOALS_CONSTELLATION_TUTORIAL: TutorialDefinition = {
   id: 'goals-constellation',
   pageId: 'goals',
@@ -28,7 +17,7 @@ export const GOALS_CONSTELLATION_TUTORIAL: TutorialDefinition = {
       action: { event: 'click', icon: 'plus' },
     },
     {
-      anchorSelector: '[data-tutorial="goal-constellation-canvas"]',
+      anchorSelector: '[data-tutorial="goal-star"]',
       titleKey: 'goals.tutorial.constellation.drag.title',
       bodyKey: 'goals.tutorial.constellation.drag.body',
       skipIfMissing: true,
@@ -40,11 +29,8 @@ export const GOALS_CONSTELLATION_TUTORIAL: TutorialDefinition = {
       action: { event: 'click', icon: 'check' },
       skipIfMissing: true,
     },
-    // why: click derecho es `contextmenu`, evento que TutorialStepAction no
-    //      soporta (sólo click/submit/keydown/dragstart) — queda descriptivo,
-    //      sin `action`, igual que el resto de gestos no detectables.
     {
-      anchorSelector: '[data-tutorial="goal-constellation-canvas"]',
+      anchorSelector: '[data-tutorial="goal-star"]',
       titleKey: 'goals.tutorial.constellation.rename.title',
       bodyKey: 'goals.tutorial.constellation.rename.body',
       skipIfMissing: true,
@@ -56,8 +42,6 @@ export const GOALS_CONSTELLATION_TUTORIAL: TutorialDefinition = {
       action: { event: 'click', icon: 'trash' },
       skipIfMissing: true,
     },
-    // why: el gesto real del bug 8.2 — shift+click multi-selección, que
-    //      sólo existe acá, en `/goals/:id`, nunca en la wall.
     {
       anchorSelector: '[data-tutorial="goal-star"]',
       titleKey: 'goals.tutorial.constellation.multiSelect.title',
@@ -74,29 +58,27 @@ export const GOALS_CONSTELLATION_TUTORIAL: TutorialDefinition = {
       moreDetail: { bodyKey: 'goals.tutorial.constellation.batchToolbar.moreDetail' },
     },
     {
+      anchorSelector: '[data-tutorial="goal-steps"]',
+      titleKey: 'goals.tutorial.constellation.steps.title',
+      bodyKey: 'goals.tutorial.constellation.steps.body',
+    },
+    {
       anchorSelector: '[data-tutorial="goal-deadline-chip"]',
       titleKey: 'goals.tutorial.constellation.deadline.title',
       bodyKey: 'goals.tutorial.constellation.deadline.body',
-      action: { event: 'click', icon: 'calendar-blank' },
       moreDetail: { bodyKey: 'goals.tutorial.constellation.deadline.moreDetail' },
     },
     {
       anchorSelector: '[data-tutorial="goal-priority"]',
       titleKey: 'goals.tutorial.constellation.priority.title',
       bodyKey: 'goals.tutorial.constellation.priority.body',
-      action: { event: 'click', selector: '[data-tutorial="goal-priority"] .prio-btn' },
+      action: { event: 'click', selector: '[data-tutorial="goal-priority"] button' },
     },
     {
       anchorSelector: '[data-tutorial="goal-reminder-enabled"]',
       titleKey: 'goals.tutorial.constellation.reminderEnabled.title',
       bodyKey: 'goals.tutorial.constellation.reminderEnabled.body',
-      action: { event: 'click', selector: '[data-tutorial="goal-reminder-enabled"] input' },
     },
-    // why: un <select> no tiene un gesto de click/keydown único y confiable
-    //      para auto-detectar (abrir el dropdown nativo no dispara ninguno
-    //      de los eventos que TutorialStepAction soporta) — queda
-    //      descriptivo. skipIfMissing porque sólo se renderiza con el
-    //      recordatorio activado.
     {
       anchorSelector: '[data-tutorial="goal-reminder-lead"]',
       titleKey: 'goals.tutorial.constellation.reminderLead.title',

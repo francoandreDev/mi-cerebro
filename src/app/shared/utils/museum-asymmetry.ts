@@ -26,12 +26,6 @@ export const getFrameLayout = (imageId: string): FrameLayout => {
   return { size, offsetY };
 };
 
-export const FRAME_WIDTH_PX: Readonly<Record<FrameSize, number>> = {
-  S: 180,
-  M: 240,
-  L: 320,
-};
-
 export const ROOM_SIZE = 25;
 
 interface Orderable {

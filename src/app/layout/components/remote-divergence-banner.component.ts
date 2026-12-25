@@ -34,8 +34,8 @@ import { RemoteService } from '@core/versioning/remote.service';
       gap: var(--mc-space-3);
       align-items: center;
       padding: var(--mc-space-2) var(--mc-space-4);
-      background: color-mix(in oklab, var(--mc-color-danger, #c4314b) 22%, transparent);
-      border-bottom: 1px solid var(--mc-color-danger, #c4314b);
+      background: color-mix(in oklab, var(--mc-danger-text) 22%, transparent);
+      border-bottom: 1px solid var(--mc-danger-text);
       color: var(--mc-fg-primary);
       font-size: var(--mc-font-size-sm);
     }

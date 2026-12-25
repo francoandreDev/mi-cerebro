@@ -1,184 +1,91 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  HostListener,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import type { Tag } from '@core/tags/tag.types';
+import { MenuButtonComponent, type MenuOption } from '@shared/menu-button/menu-button.component';
+import { TagChipComponent } from '@shared/tags/tag-chip.component';
+import { CheckButtonComponent } from '@shared/ui/check-button.component';
 
 import type { Bucket, BucketedTask } from '../services/task-buckets';
-import { PLANT_GLYPHS, type PlantStage } from './plant-glyphs';
+import { PLANT_GLYPHS } from './plant-glyphs';
 
+const BUCKETS: readonly Bucket[] = ['today', 'week', 'backlog'];
+
+// One task of the garden (a card) or of the list (a row): same content and
+// actions, only the layout changes.
 @Component({
   selector: 'mc-plant-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CheckButtonComponent, MenuButtonComponent, TagChipComponent],
   templateUrl: './plant-card.component.html',
   styleUrl: './plant-card.component.css',
+  host: { '[class.is-row]': 'row()', '(keydown)': 'onKey($event)' },
 })
 export class PlantCardComponent {
   readonly entry = input.required<BucketedTask>();
-  readonly stage = input.required<PlantStage>();
-  readonly availableTags = input.required<readonly Tag[]>();
-  readonly untitledLabel = input.required<string>();
+  /** Display title, already falling back to "Sin título". */
+  readonly title = input.required<string>();
+  /** Short due date; empty when the task has none. */
+  readonly due = input<string>('');
+  readonly tag = input<Tag | null>(null);
+  readonly tagColor = input<string>('');
   readonly wiltDays = input<number>(0);
-  readonly wateringMode = input<boolean>(false);
-  readonly watered = input<boolean>(false);
+  readonly canWater = input<boolean>(false);
+  readonly row = input<boolean>(false);
+  readonly focused = input<boolean>(false);
   readonly lifted = input<boolean>(false);
   readonly justSprouted = input<boolean>(false);
+  readonly watered = input<boolean>(false);
   readonly emerging = input<boolean>(false);
 
-  readonly open = output<string>();
-  readonly transplant = output<{ id: string; bucket: Bucket }>();
-  readonly harvest = output<string>();
-  readonly remove = output<string>();
-  readonly water = output<string>();
+  readonly open = output<void>();
+  readonly harvest = output<void>();
+  readonly water = output<void>();
+  readonly remove = output<void>();
+  readonly transplant = output<Bucket>();
 
   private readonly i18n = inject(I18nService);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly transplantOptions = signal<readonly { label: string; action: () => void }[]>(
-    [],
-  );
-  protected readonly transplantMenuOpen = computed(() => this.transplantOptions().length > 0);
-
-  constructor() {
-    effect(() => {
-      if (!this.transplantMenuOpen()) return;
-      queueMicrotask(() =>
-        this.host.nativeElement
-          .querySelector<HTMLButtonElement>('.transplant-menu .menu-item')
-          ?.focus(),
-      );
-    });
-  }
-
-  protected readonly displayTitle = computed(
-    () => this.entry().summary.title || this.untitledLabel(),
+  protected readonly bloom = computed(() => this.entry().bucket === 'today');
+  protected readonly wilting = computed(() => this.bloom() && this.wiltDays() > 0);
+  protected readonly glyph = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(PLANT_GLYPHS[this.wilting() ? 'wilted' : 'bloom']),
   );
 
-  protected readonly primaryTag = computed<Tag | null>(() => {
-    const tags = this.availableTags();
-    const id = this.entry().summary.tags[0];
-    if (id === undefined) return null;
-    return tags.find((t) => t.id === id) ?? null;
-  });
+  protected readonly actions = computed<readonly MenuOption[]>(() => [
+    ...BUCKETS.filter((b) => b !== this.entry().bucket).map((b) => ({
+      key: b,
+      label: this.t('tasks.card.moveTo', { bucket: this.t(`tasks.board.bucket.${b}.title`) }),
+    })),
+    { key: 'water', label: this.t('tasks.card.water'), disabled: !this.canWater() },
+    {
+      key: 'remove',
+      label: this.t('tasks.delete'),
+      icon: 'trash',
+      danger: true,
+      separator: true,
+    },
+  ]);
 
-  protected readonly wilting = computed(() => this.stage() === 'bloom' && this.wiltDays() >= 1);
-
-  protected readonly canWater = computed(() => this.wateringMode() && this.stage() !== 'bloom');
-
-  protected readonly waterAriaLabel = computed(() =>
-    this.t('tasks.garden.aria.water').replace('{title}', this.displayTitle()),
-  );
-
-  protected readonly glyph = computed<SafeHtml>(() => {
-    const key = this.wilting() ? 'wilted' : this.stage();
-    return this.sanitizer.bypassSecurityTrustHtml(PLANT_GLYPHS[key]);
-  });
-
-  protected readonly petalColor = computed(() => {
-    const tag = this.primaryTag();
-    if (!tag) return 'var(--mc-garden-petal-default)';
-    return `color-mix(in srgb, ${tag.color} 80%, white)`;
-  });
-
-  protected readonly ariaLabel = computed(() => {
-    const base = this.t('tasks.garden.aria.open').replace('{title}', this.displayTitle());
-    if (!this.wilting()) return base;
-    return `${base} · ${this.t('tasks.garden.aria.wilting')
-      .replace('{title}', this.displayTitle())
-      .replace('{days}', String(this.wiltDays()))}`;
-  });
-
-  protected t(key: TranslationKey): string {
-    return this.i18n.t(key);
+  protected t(key: TranslationKey, params?: Record<string, string | number>): string {
+    return this.i18n.t(key, params);
   }
 
-  protected onClick(): void {
-    this.open.emit(this.entry().summary.id);
+  protected onAction(key: string): void {
+    if (key === 'water') this.water.emit();
+    else if (key === 'remove') this.remove.emit();
+    else this.transplant.emit(key as Bucket);
   }
 
-  protected onTransplantKey(event: KeyboardEvent): void {
-    if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      const order: readonly Bucket[] = ['today', 'week', 'backlog'];
-      const cur = order.indexOf(this.entry().bucket);
-      const next = order[cur + (event.key === 'ArrowRight' ? 1 : -1)];
-      if (!next) return;
-      event.preventDefault();
-      this.transplant.emit({ id: this.entry().summary.id, bucket: next });
-      return;
-    }
-    if (event.key !== 'Enter') return;
-    // why: Enter abre el selector "trasplantar" (a11y vía teclado, regla doc).
-    //      Si está en HOY, ofrecemos cosechar como primera opción.
+  protected onKey(event: KeyboardEvent): void {
+    if (!event.shiftKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next = BUCKETS[BUCKETS.indexOf(this.entry().bucket) + step];
+    if (!next) return;
     event.preventDefault();
-    if (this.transplantMenuOpen()) return;
-    const id = this.entry().summary.id;
-    const bucket = this.entry().bucket;
-    const options: { label: string; action: () => void }[] = [];
-    if (bucket !== 'today') {
-      options.push({
-        label: this.t('tasks.garden.planterToday'),
-        action: () => this.transplant.emit({ id, bucket: 'today' }),
-      });
-    }
-    if (bucket !== 'week') {
-      options.push({
-        label: this.t('tasks.garden.planterWeek'),
-        action: () => this.transplant.emit({ id, bucket: 'week' }),
-      });
-    }
-    if (bucket !== 'backlog') {
-      options.push({
-        label: this.t('tasks.garden.planterBacklog'),
-        action: () => this.transplant.emit({ id, bucket: 'backlog' }),
-      });
-    }
-    options.push({
-      label: this.t('tasks.garden.harvestAction'),
-      action: () => this.harvest.emit(id),
-    });
-    this.transplantOptions.set(options);
-  }
-
-  protected onTransplantOption(option: { label: string; action: () => void }): void {
-    this.transplantOptions.set([]);
-    option.action();
-  }
-
-  protected closeTransplantMenu(): void {
-    this.transplantOptions.set([]);
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onTransplantMenuEscape(): void {
-    if (this.transplantMenuOpen()) this.closeTransplantMenu();
-  }
-
-  @HostListener('document:click', ['$event'])
-  protected onTransplantMenuDocClick(event: MouseEvent): void {
-    if (!this.transplantMenuOpen()) return;
-    if (!this.host.nativeElement.contains(event.target as Node)) this.closeTransplantMenu();
-  }
-
-  protected onDeleteClick(event: MouseEvent): void {
-    event.stopPropagation();
-    this.remove.emit(this.entry().summary.id);
-  }
-
-  protected onWaterClick(event: MouseEvent): void {
-    event.stopPropagation();
-    this.water.emit(this.entry().summary.id);
+    this.transplant.emit(next);
   }
 }

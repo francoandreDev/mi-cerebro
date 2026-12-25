@@ -28,8 +28,9 @@ import type { DayAggregate } from '../services/history-loader.service';
 import type { BucketId, CommitEntry, MilestoneEntry } from '../services/history.types';
 import { computePanoramaGeometry, panoramaFossils, startOfDayMs } from '../services/strata.utils';
 import type { PanoramaGeometry, PanoramaFossil, StratumDensity } from '../services/strata.utils';
-import type { Stratum } from '../containers/history.container';
+import type { Stratum } from '../containers/history-year.container';
 import type { FlatFossil } from './history-panorama.component';
+import { plainSubject } from '../utils/change-row';
 
 @Component({
   selector: 'mc-history-strata',
@@ -161,15 +162,8 @@ export class HistoryStrataComponent implements OnInit, OnDestroy {
     this.jumpToFossilEv.emit({ oid, name });
   }
 
-  // why: el "asunto" del líder del grupo es el mensaje del último commit
-  //      sin el "(N comentarios)" o "(2026-06-14 17:00) [reason]" final,
-  //      que cambia commit a commit y por eso disminuye legibilidad.
-  protected autoGroupSubject(message: string): string {
-    const m = /^auto(\s+\[[^\]]+\])?:\s*(.+?)\s*(?:\(|$)/.exec(message);
-    if (!m) return message;
-    const facet = m[1] ?? '';
-    const body = m[2]!.trim();
-    return `auto${facet}: ${body}`;
+  protected subjectOf(message: string): string {
+    return plainSubject(message, this.i18n.t.bind(this.i18n));
   }
 
   private readonly expandedMergeGroupsSignal = signal<Set<string>>(new Set());

@@ -3,18 +3,9 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado (no reciclado de home-content.ts). El editor,
-//      fecha límite/recordatorio, tags, autosave, modo foco y borrar viven
-//      en /writings/:id (otra ruta, gateada a que exista un escrito), así
-//      que esos steps van `skipIfMissing: true`. Borrar es `tier:
-//      'avanzado'` — el click abre el `mc-confirm-dialog` (no borra
-//      directo), mismo patrón seguro que `goals.tutorial.peekDelete`.
-//      Typewriter mode es infraestructura compartida del editor
-//      (`shared/editor/editor-toolbar.component.ts`, anchor genérico
-//      `editor-toolbar-typewriter` reutilizable por cualquier feature con
-//      `mc-editor`, mismo criterio que `editor-toolbar-format` en
-//      `notes-editor-advanced.tutorial.ts`) — se menciona sin `action`
-//      porque no es un gesto propio de Writings (§8.92).
+// why: everything after the first step lives in /writings/:id, so it is skippable when no
+//      writing is open. Typewriter mode and "delete" are items of the "Más" menu: the
+//      step before them opens it. Delete asks for confirmation, so practicing is safe.
 export const WRITINGS_TUTORIAL: TutorialDefinition = {
   id: 'writings',
   pageId: 'writings',
@@ -24,7 +15,7 @@ export const WRITINGS_TUTORIAL: TutorialDefinition = {
       anchorSelector: '[data-tutorial="writings-new"]',
       titleKey: 'writings.tutorial.create.title',
       bodyKey: 'writings.tutorial.create.body',
-      action: { event: 'submit', icon: 'plus' },
+      action: { event: 'keydown', key: 'Enter', icon: 'plus' },
     },
     {
       anchorSelector: '[data-tutorial="writings-editor"]',
@@ -57,6 +48,14 @@ export const WRITINGS_TUTORIAL: TutorialDefinition = {
       titleKey: 'writings.tutorial.focus.title',
       bodyKey: 'writings.tutorial.focus.body',
       action: { event: 'keydown', key: 'f', shiftKey: true, altKey: true, icon: 'eye' },
+      skipIfMissing: true,
+    },
+    {
+      anchorSelector: '[data-tutorial="editor-more"]',
+      titleKey: 'writings.tutorial.more.title',
+      bodyKey: 'writings.tutorial.more.body',
+      placement: 'left',
+      action: { event: 'click', icon: 'plus-circle' },
       skipIfMissing: true,
     },
     {

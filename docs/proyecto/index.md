@@ -46,7 +46,7 @@ Idioma: UI en **español**, código y commits en **inglés**.
 - **Versionado** automático (ver §12).
 - **Temas claro/oscuro + temas custom** del usuario.
 - **Reproductor de música** siempre accesible (mini-controles globales).
-- **Dashboard combinado (`/dashboard`)**: pantalla de lectura que agrega tareas de hoy, objetivos activos, recordatorios próximos, notas/escritos recientes y una selección aleatoria de contenido viejo para redescubrir ("Redescubrí esto") en un solo lugar, sin reemplazar la navegación por entidad (ver §19.22 y §19.22bis).
+- **Hoy (`/`)**: portada única. Junta captura rápida, tareas de hoy, "Seguir donde dejaste", próximos avisos, metas activas y una selección de contenido viejo para redescubrir ("Algo para retomar"). `/dashboard` redirige acá y el manual de uso vive en `/guide`.
 
 ### Fuera de alcance (por ahora)
 

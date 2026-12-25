@@ -1,13 +1,14 @@
 import { entitySlugSegment } from '@core/routing/entity-slug';
 
-// why: features/dashboard must not import @features/{tasks,goals,reminders}
+// why: features/home must not import @features/{tasks,goals,reminders}
 //      models directly (no-restricted-imports enforces rule 10 on
 //      src/app/features/**). These view-model shapes are the projection
-//      dashboard widgets consume; DashboardService maps the real summaries
+//      the lists of Hoy consume; DashboardService maps the real summaries
 //      into them.
 export interface DashboardTaskItem {
   readonly id: string;
   readonly title: string;
+  readonly done: boolean;
   readonly dueDate: string | null;
   readonly overdue: boolean;
   readonly tags: readonly string[];
@@ -16,17 +17,17 @@ export interface DashboardTaskItem {
 export interface DashboardGoalItem {
   readonly id: string;
   readonly title: string;
-  readonly deadline: string | null;
-  readonly stepsDone: number;
-  readonly stepsTotal: number;
-  readonly tags: readonly string[];
+  readonly progress: number;
+  /** First pending step, null when the goal has no pending steps. */
+  readonly nextStep: string | null;
+  readonly hasSteps: boolean;
   readonly dormant: boolean;
 }
 
 export interface DashboardReminderItem {
   readonly id: string;
   readonly title: string;
-  readonly nextPingAt: string;
+  readonly dueAt: string;
 }
 
 export type DashboardEntryKind = 'note' | 'writing' | 'list' | 'book-chapter';
@@ -44,6 +45,10 @@ export interface DashboardRecentEntry {
   //      book and chapter id (/books/:bookId/:chapterId), unlike the other
   //      three kinds which resolve from a single id.
   readonly bookId?: string;
+  readonly bookTitle?: string;
+  readonly chapterNumber?: number;
+  readonly words?: number;
+  readonly items?: number;
 }
 
 const ENTRY_ROUTE_BASE: Record<Exclude<DashboardEntryKind, 'book-chapter'>, string> = {

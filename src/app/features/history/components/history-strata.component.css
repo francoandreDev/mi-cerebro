@@ -361,7 +361,7 @@
 
 .commit {
   display: grid;
-  grid-template-columns: 48px 1fr auto;
+  grid-template-columns: 78px 1fr auto;
   grid-template-rows: auto auto;
   gap: 2px 8px;
   align-items: center;
@@ -375,7 +375,9 @@
   color: inherit;
   cursor: pointer;
   text-align: left;
-  transition: background 140ms ease, box-shadow 140ms ease;
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .commit:hover {
@@ -538,7 +540,9 @@
   border-radius: 999px;
   background: var(--mc-bg-base);
   color: var(--mc-fg-primary);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 .timeline-search-input::placeholder {
   color: var(--mc-fg-primary);
@@ -586,7 +590,9 @@
   cursor: pointer;
   user-select: none;
   font-weight: 500;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 .only-milestones:hover {
   background: color-mix(in srgb, var(--mc-accent-primary) 10%, transparent);
@@ -801,6 +807,8 @@ aside.timeline {
   background: linear-gradient(to bottom, #f0e2c4 0%, #e6d4ae 100%);
   border-bottom: 2px solid rgba(90, 60, 30, 0.4);
   color: #2b1a0a;
+  /* why: cream paper in both themes, so what sits on it cannot use the light text. */
+  --mc-fg-primary: #2b1a0a;
 }
 .timeline-search-input {
   border-color: rgba(90, 60, 30, 0.5);
@@ -872,13 +880,13 @@ aside.timeline {
   font-family: 'Georgia', 'Times New Roman', serif;
   font-variant: small-caps;
   letter-spacing: 0.06em;
-  color: color-mix(in srgb, #3d2818 90%, transparent);
+  color: var(--mc-fg-primary);
   font-size: 15px;
 }
 
 .stratum-count {
-  background: rgba(61, 40, 24, 0.18);
-  color: #3d2818;
+  background: color-mix(in srgb, var(--mc-fg-primary) 14%, transparent);
+  color: var(--mc-fg-primary);
   border: 1px solid rgba(61, 40, 24, 0.35);
   font-weight: 700;
 }
@@ -932,14 +940,13 @@ aside.timeline {
   bottom: 0;
   right: -8px;
   width: 10px;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      #6b4a2a 0 2px,
-      #a67c52 2px 5px,
-      #d4b483 5px 9px,
-      #a67c52 9px 12px
-    );
+  background: repeating-linear-gradient(
+    to bottom,
+    #6b4a2a 0 2px,
+    #a67c52 2px 5px,
+    #d4b483 5px 9px,
+    #a67c52 9px 12px
+  );
   border-left: 1px solid rgba(43, 26, 10, 0.55);
   border-right: 1px solid rgba(43, 26, 10, 0.55);
   box-shadow:
@@ -1011,14 +1018,13 @@ aside.timeline {
 .ficha-sample-tie-vein {
   align-self: stretch;
   width: 14px;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      #6b4a2a 0 2px,
-      #a67c52 2px 5px,
-      #d4b483 5px 9px,
-      #a67c52 9px 12px
-    );
+  background: repeating-linear-gradient(
+    to bottom,
+    #6b4a2a 0 2px,
+    #a67c52 2px 5px,
+    #d4b483 5px 9px,
+    #a67c52 9px 12px
+  );
   border-right: 1px solid rgba(43, 26, 10, 0.55);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
@@ -1156,7 +1162,7 @@ aside.timeline {
 }
 .ficha-commit {
   display: grid;
-  grid-template-columns: 60px 1fr auto;
+  grid-template-columns: 78px 1fr auto;
   align-items: baseline;
   gap: 8px;
   width: 100%;

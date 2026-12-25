@@ -1,17 +1,9 @@
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why (8.93): restaurar (commit completo o entidad individual) es la única
-//      zona de Historial con 3+ pasos propios y consecuencia real
-//      (irreversible) → flujo manual separado, nunca autoStartIfUnseen.
-// why (confirmación tipeada sin `action`): el último paso ancla el form
-//      donde el usuario tipea el shortOid exacto y confirma — un
-//      `action: 'submit'` ahí haría que el motor de tutoriales, al
-//      detectar el submit real, avance el step Y dispare una restauración
-//      real de git sobre el workspace del usuario solo por seguir la guía.
-//      Ningún otro step de la app arriesga una mutación irreversible con
-//      un solo submit; se deja sin `action` (paso puramente descriptivo)
-//      para que el usuario tenga que decidir y tipear conscientemente,
-//      nunca "practicar" el gesto dentro del tutorial.
+// why: started by hand only. Taking the whole workspace back is the heaviest action
+//      of the page, and the last step has no `action`: waiting for the real submit
+//      would make the person restore everything just by following the guide.
+//      Its anchors live in the year views.
 export const HISTORY_RESTORE_TUTORIAL: TutorialDefinition = {
   id: 'history-restore',
   pageId: 'history',

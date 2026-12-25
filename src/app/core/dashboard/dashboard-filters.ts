@@ -1,6 +1,6 @@
 import { extractEntityId } from '@core/routing/entity-slug';
 import type { SearchHit } from '@core/search/search.types';
-import type { BookChapterEntry } from '@features/books/models/book.types';
+import type { BookChapterEntry, BookSummary } from '@features/books/models/book.types';
 import type { GoalSummary } from '@features/goals/models/goal.types';
 import type { ListSummary } from '@features/lists/models/list.types';
 import type { NoteSummary } from '@features/notes/models/note.types';
@@ -10,9 +10,6 @@ import type { WritingSummary } from '@features/writings/models/writing.types';
 
 import type { DashboardRecentEntry } from './dashboard.types';
 
-export const DASHBOARD_TASKS_LIMIT = 8;
-export const DASHBOARD_GOALS_LIMIT = 6;
-export const DASHBOARD_REMINDERS_LIMIT = 8;
 export const DASHBOARD_RECENT_LIMIT = 8;
 // why: §evolution.md idea 1 — "resurfacing pasivo". 14 días es el punto en
 //      que algo deja de ser "reciente" (ya no aparece en mergeRecentEntries
@@ -23,34 +20,41 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const PRIORITY_RANK: Record<GoalSummary['priority'], number> = { high: 0, med: 1, low: 2 };
 
-const toIsoDate = (d: Date): string => d.toISOString().slice(0, 10);
-
+// why: a finished task that was due today, or that was overdue and got finished today,
+//      stays in the list struck through — otherwise ticking it makes the row vanish and
+//      there is no way to undo a wrong click.
 export const selectTodayTasks = (
   tasks: readonly TaskSummary[],
-  now: Date,
-): readonly TaskSummary[] => {
-  const today = toIsoDate(now);
-  return tasks
-    .filter((t) => !t.done && t.dueDates.some((d) => d.slice(0, 10) <= today))
-    .sort((a, b) => earliestDue(a) - earliestDue(b) || a.title.localeCompare(b.title))
-    .slice(0, DASHBOARD_TASKS_LIMIT);
-};
+  today: string,
+  localDayOf: (instant: string) => string,
+): readonly TaskSummary[] =>
+  tasks
+    .filter((t) => {
+      const due = earliestDue(t);
+      if (due === null || due > today) return false;
+      return (
+        !t.done || t.dueDates.some((d) => sameDay(d, today)) || localDayOf(t.updatedAt) === today
+      );
+    })
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) ||
+        (earliestDue(a) ?? '').localeCompare(earliestDue(b) ?? '') ||
+        a.title.localeCompare(b.title),
+    );
 
-const earliestDue = (t: TaskSummary): number => {
-  const dates = t.dueDates.map((d) => Date.parse(d.slice(0, 10))).filter((n) => !Number.isNaN(n));
-  return dates.length > 0 ? Math.min(...dates) : Number.POSITIVE_INFINITY;
-};
+const sameDay = (due: string, day: string): boolean => due.slice(0, 10) === day;
+
+export const earliestDue = (t: TaskSummary): string | null =>
+  t.dueDates.map((d) => d.slice(0, 10)).sort()[0] ?? null;
 
 export const selectActiveGoals = (
   goals: readonly GoalSummary[],
-  now: Date,
-): readonly GoalSummary[] => {
-  const today = toIsoDate(now);
-  return goals
+  today: string,
+): readonly GoalSummary[] =>
+  goals
     .filter((g) => !g.completed)
-    .sort((a, b) => goalRank(a, today) - goalRank(b, today) || a.title.localeCompare(b.title))
-    .slice(0, DASHBOARD_GOALS_LIMIT);
-};
+    .sort((a, b) => goalRank(a, today) - goalRank(b, today) || a.title.localeCompare(b.title));
 
 // why: vencidos primero, luego más próximos, sin fecha al final; prioridad
 //      solo desempata dentro del mismo grupo de fecha.
@@ -61,13 +65,24 @@ const goalRank = (g: GoalSummary, today: string): number => {
   return overdueBias + Date.parse(deadline) + PRIORITY_RANK[g.priority] * 0.001;
 };
 
+// why: `now` is a local wall-clock text like `dueAt`, so both compare as strings.
 export const selectUpcomingReminders = (
   reminders: readonly ReminderSummary[],
+  now: string,
 ): readonly ReminderSummary[] =>
   reminders
-    .filter((r) => !r.done && !r.paused)
-    .sort((a, b) => a.nextPingAt.localeCompare(b.nextPingAt))
-    .slice(0, DASHBOARD_REMINDERS_LIMIT);
+    .filter((r) => !r.done && !r.paused && r.dueAt >= now)
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+
+// why: already rang and nobody answered. The scheduler toast only lives until it is
+//      closed, so the phone layout of Hoy reads them from here.
+export const selectRingingReminders = (
+  reminders: readonly ReminderSummary[],
+  now: string,
+): readonly ReminderSummary[] =>
+  reminders
+    .filter((r) => !r.done && !r.paused && r.dueAt !== '' && r.dueAt < now)
+    .sort((a, b) => b.dueAt.localeCompare(a.dueAt));
 
 const noteToEntry = (n: NoteSummary): DashboardRecentEntry => ({
   id: n.id,
@@ -85,6 +100,7 @@ const writingToEntry = (w: WritingSummary): DashboardRecentEntry => ({
   preview: w.preview,
   updatedAt: w.updatedAt,
   tags: w.tags,
+  words: w.wordCount,
 });
 
 const listToEntry = (l: ListSummary): DashboardRecentEntry => ({
@@ -94,6 +110,7 @@ const listToEntry = (l: ListSummary): DashboardRecentEntry => ({
   preview: l.previewItems.join(' · '),
   updatedAt: l.updatedAt,
   tags: l.tags,
+  items: l.itemCount,
 });
 
 const bookChapterToEntry = (c: BookChapterEntry): DashboardRecentEntry => ({
@@ -106,18 +123,37 @@ const bookChapterToEntry = (c: BookChapterEntry): DashboardRecentEntry => ({
   bookId: c.bookId,
 });
 
+// why: a book you are writing is one thing to go back to, not one row per chapter.
+export const latestChapterPerBook = (
+  books: readonly BookSummary[],
+  chapters: readonly BookChapterEntry[],
+): readonly DashboardRecentEntry[] =>
+  books.flatMap((book) => {
+    const own = chapters.filter((c) => c.bookId === book.id);
+    const last = own.reduce<BookChapterEntry | null>(
+      (best, c) => (best && best.updatedAt >= c.updatedAt ? best : c),
+      null,
+    );
+    if (!last) return [];
+    return [
+      { ...bookChapterToEntry(last), bookTitle: book.title, chapterNumber: own.indexOf(last) + 1 },
+    ];
+  });
+
 export const mergeRecentEntries = (
   notes: readonly NoteSummary[],
   writings: readonly WritingSummary[],
-): readonly DashboardRecentEntry[] => {
-  const entries: DashboardRecentEntry[] = [
+  lists: readonly ListSummary[] = [],
+  chapters: readonly DashboardRecentEntry[] = [],
+): readonly DashboardRecentEntry[] =>
+  [
     ...notes.map(noteToEntry),
     ...writings.map(writingToEntry),
-  ];
-  return entries
+    ...lists.map(listToEntry),
+    ...chapters,
+  ]
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, DASHBOARD_RECENT_LIMIT);
-};
 
 // why: pool completo (sin tope ni orden) para que selectResurfaceEntries
 //      decida qué mostrar — a diferencia de mergeRecentEntries, que ya
@@ -181,7 +217,7 @@ const ageDays = (updatedAt: string, now: Date): number =>
   Math.max(1, (now.getTime() - Date.parse(updatedAt)) / DAY_MS);
 
 // why: "related" mode's query context is whatever entity the user was on
-//      right before landing on /dashboard — found by id inside the same
+//      right before landing on Hoy — found by id inside the same
 //      resurface pool it's about to search against, not by kind (a
 //      continuity route for a task/goal/image/file simply won't match
 //      anything here, which is exactly the "no context" case).

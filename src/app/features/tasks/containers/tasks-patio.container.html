@@ -1,34 +1,40 @@
-<section class="patio" data-tutorial="tasks-patio-header">
-  <header class="head">
-    <button type="button" class="back" data-tutorial="tasks-patio-back" (click)="onBack()">
-      ← {{ t('tasks.patio.backToGarden') }}
-    </button>
-    <div class="head-text">
-      <h1 class="title">{{ t('tasks.patio.title') }}</h1>
-      <p class="subtitle">{{ t('tasks.patio.subtitle') }}</p>
-    </div>
-  </header>
+<div class="mc-page">
+  <mc-page-header
+    data-tutorial="tasks-patio-header"
+    [title]="t('tasks.patio.title')"
+    [count]="total()"
+  >
+    <span class="spacer"></span>
+    <a class="mc-btn" routerLink="/tasks" data-tutorial="tasks-patio-back">{{
+      t('tasks.patio.backToGarden')
+    }}</a>
+  </mc-page-header>
 
-  @if (empty()) {
-    <p class="empty">{{ t('tasks.patio.empty') }}</p>
-  } @else {
-    @for (group of groups(); track group.key) {
-      <section class="month">
-        <h2 class="month-label">{{ group.label }}</h2>
-        <div class="grove" data-tutorial="tasks-patio-grove">
-          @for (item of group.items; track item.summary.id) {
-            <mc-harvested-plant
-              data-tutorial="tasks-patio-item"
-              [summary]="item.summary"
-              [shape]="item.shape"
-              [availableTags]="tags()"
-              [untitledLabel]="untitledLabel()"
-              [longevityDays]="item.longevityDays"
-              (open)="onOpen(item.summary.id, item.summary.title)"
-            />
-          }
-        </div>
-      </section>
-    }
+  @for (group of groups(); track group.key) {
+    <section class="month" [attr.aria-label]="group.label">
+      <h2 class="mc-section-title">
+        {{ group.label }} <span class="mc-count">{{ group.items.length }}</span>
+      </h2>
+      <div class="grove" data-tutorial="tasks-patio-grove">
+        @for (item of group.items; track item.summary.id) {
+          <mc-harvested-plant
+            data-tutorial="tasks-patio-item"
+            [summary]="item.summary"
+            [shape]="item.shape"
+            [availableTags]="tags()"
+            [untitledLabel]="untitledLabel()"
+            [longevityDays]="item.longevityDays"
+            (open)="onOpen(item.summary.id, item.summary.title)"
+          />
+        }
+      </div>
+    </section>
+  } @empty {
+    <mc-empty-state
+      class="empty"
+      icon="check-square"
+      [title]="t('tasks.patio.emptyTitle')"
+      [text]="t('tasks.patio.empty')"
+    />
   }
-</section>
+</div>

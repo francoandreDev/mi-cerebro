@@ -3,126 +3,95 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-<div class="page">
-  <header class="header" data-tutorial="tags-header">
-    <h1>
-      <mc-icon name="tag" />
-      {{ t('tags.page.title') }}
-    </h1>
-    <input
-      type="text"
+<div class="mc-page" [class.has-id]="id() !== undefined">
+  <mc-page-header data-tutorial="tags-header" [title]="t('tags.page.title')" [count]="total()">
+    <mc-text-field
       class="filter"
       data-tutorial="tags-filter"
-      [value]="query()"
       [placeholder]="t('tags.page.filterPlaceholder')"
-      [attr.aria-label]="t('tags.page.filterPlaceholder')"
-      (input)="onQueryInput($event)"
+      [(value)]="query"
     />
-  </header>
+  </mc-page-header>
 
-  @if (isEmpty()) {
-    <p class="empty">{{ t('tags.empty') }}</p>
-  } @else if (noMatch()) {
-    <p class="empty">{{ t('tags.page.noMatch') }}</p>
+  @if (total() === 0) {
+    <mc-empty-state icon="tag" [title]="t('tags.empty.title')" [text]="t('tags.empty')" />
   } @else {
-    <ul class="rows">
-      @for (row of rows(); track row.tag.id) {
-        <li class="row" [class.busy]="busyId() === row.tag.id">
-          <button
-            type="button"
-            class="dot"
-            data-tutorial="tags-row-dot"
-            [mcBgColor]="tagColor(row.tag)"
-            [attr.aria-label]="t('tags.color.label')"
-            (click)="toggleRecolor(row.tag.id)"
-          ></button>
+    <div class="columns">
+      <div class="list">
+        @if (rows().length === 0) {
+          <p class="note">{{ t('tags.page.noMatch') }}</p>
+        }
+        <mc-tag-list
+          [rows]="rows()"
+          [selectedId]="selected()?.id ?? null"
+          [swatches]="swatches()"
+          (recolor)="onRecolor($event)"
+        />
+      </div>
 
-          @if (renamingId() === row.tag.id) {
-            <input
-              #renameInput
-              type="text"
-              class="rename-input"
-              [value]="renameDraft()"
-              (input)="onRenameInput($event)"
-              (keydown.enter)="commitRename(row.tag.id)"
-              (keydown.escape)="cancelRename()"
-              (blur)="commitRename(row.tag.id)"
-            />
-          } @else {
-            <button
-              type="button"
-              class="label"
-              data-tutorial="tags-row-rename"
-              (click)="startRename(row.tag)"
-            >
-              {{ row.tag.label }}
-            </button>
-          }
-
-          <span class="usage">{{ usageLabel(row.usageCount) }}</span>
-
-          <div class="actions">
-            <button
-              type="button"
-              class="action"
-              data-tutorial="tags-row-merge"
-              (click)="toggleMerge(row.tag.id)"
-            >
-              {{ t('tags.page.merge') }}
-            </button>
-            <button
-              type="button"
-              class="action danger"
-              data-tutorial="tags-row-delete"
-              (click)="deleteTag(row.tag, row.usageCount)"
-            >
-              {{ t('tags.page.delete') }}
-            </button>
-          </div>
-
-          @if (recoloringId() === row.tag.id) {
-            <div class="palette" role="group" [attr.aria-label]="t('tags.color.label')">
+      <section class="detail" [attr.aria-busy]="busy()">
+        <a class="back" routerLink="/tags">
+          <mc-icon name="arrow-left" />
+          {{ t('tags.detail.back') }}
+        </a>
+        @if (notFound()) {
+          <p class="note">{{ t('tags.detail.notFound') }}</p>
+        }
+        @if (selected(); as tag) {
+          <header class="head">
+            @if (renaming()) {
+              <input
+                #name
+                mcAutofocus
+                type="text"
+                class="rename"
+                [value]="tag.label"
+                [attr.aria-label]="t('tags.renameField')"
+                (keydown.enter)="commitRename(tag, name.value)"
+                (keydown.escape)="renaming.set(false)"
+                (blur)="commitRename(tag, name.value)"
+              />
+            } @else {
+              <h2>{{ tag.label }}</h2>
+            }
+            @if (summary()) {
+              <span class="summary">{{ summary() }}</span>
+            }
+            <div class="actions">
               <button
                 type="button"
-                class="swatch default"
-                [attr.aria-label]="t('tags.color.default')"
-                (click)="pickSwatch(row.tag.id, null)"
+                class="mc-btn"
+                data-tutorial="tags-rename"
+                [disabled]="busy()"
+                (click)="renaming.set(true)"
               >
-                ✕
+                {{ t('tags.rename') }}
               </button>
-              @for (sw of swatches; track sw.id) {
-                <button
-                  type="button"
-                  class="swatch"
-                  [mcBgColor]="swatchHex(sw.id)"
-                  [attr.aria-label]="sw.id"
-                  (click)="pickSwatch(row.tag.id, sw.id)"
-                ></button>
-              }
+              <mc-menu-button
+                data-tutorial="tags-merge"
+                variant="secondary"
+                [label]="t('tags.page.merge')"
+                [options]="mergeOptions()"
+                [disabled]="busy()"
+                (choose)="mergeInto(tag, $event)"
+              />
+              <button
+                type="button"
+                class="mc-btn"
+                data-tutorial="tags-delete"
+                [disabled]="busy()"
+                (click)="deleteTag(tag)"
+              >
+                {{ t('tags.page.delete') }}
+              </button>
             </div>
+          </header>
+          @if (groups().length === 0) {
+            <p class="note">{{ t('tags.detail.empty') }}</p>
           }
-
-          @if (mergingId() === row.tag.id) {
-            <div class="merge-menu" role="listbox" [attr.aria-label]="t('tags.page.mergeInto')">
-              @if (mergeTargets(row.tag.id).length === 0) {
-                <p class="merge-empty">{{ t('tags.page.mergeNoTargets') }}</p>
-              }
-              @for (target of mergeTargets(row.tag.id); track target.id) {
-                <button
-                  type="button"
-                  class="merge-target"
-                  role="option"
-                  aria-selected="false"
-                  (click)="mergeInto(row.tag.id, target.id)"
-                >
-                  <span class="dot" [mcBgColor]="tagColor(target)"></span>
-                  {{ target.label }}
-                </button>
-              }
-            </div>
-          }
-        </li>
-      }
-    </ul>
+          <mc-tag-items [groups]="groups()" (toggleTask)="onToggleTask($event)" />
+        }
+      </section>
+    </div>
   }
 </div>

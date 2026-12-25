@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BLOCK_ID_ATTR } from '@core/tiptap/block-id/block-id.types';
 
-import { blockIdAtSelection, cloudRect, selectionRect } from './editor-selection.utils';
+import { blockIdAtSelection, cloudAnchor, selectionAnchor } from './editor-selection.utils';
 
 interface FakeEditor {
   readonly state: {
@@ -76,28 +76,31 @@ describe('blockIdAtSelection', () => {
   });
 });
 
-describe('selectionRect', () => {
-  it('returns the bottom of the selection in host-local space', () => {
+const clip = { top: 0, left: 0, right: 800, bottom: 600 };
+
+describe('selectionAnchor', () => {
+  it('reports both ends of the selection plus the visible area', () => {
     const ed = fakeEditor(
       [{}],
       new Map([
         [0, { top: 10, left: 20, bottom: 30, right: 40 }],
-        [5, { top: 12, left: 60, bottom: 32, right: 80 }],
+        [5, { top: 42, left: 60, bottom: 62, right: 80 }],
       ]),
       0,
       5,
     );
-    const pos = selectionRect(ed as never, fakeHost({ top: 5, left: 0 }));
-    // bottom = max(30, 32) - 5 + 6 = 33
-    expect(pos.top).toBe(33);
-    // left = (20 + 80) / 2 - 0 = 50
-    expect(pos.left).toBe(50);
+    expect(selectionAnchor(ed as never, clip)).toEqual({
+      first: { top: 10, left: 20, bottom: 30, right: 40 },
+      last: { top: 42, left: 60, bottom: 62, right: 80 },
+      clip,
+    });
   });
 });
 
-describe('cloudRect', () => {
-  it('falls back to (0,0) when the cloud is not found in the host', () => {
-    const host = fakeHost({ top: 0, left: 0 });
-    expect(cloudRect(host, 'missing')).toEqual({ top: 0, left: 0 });
+describe('cloudAnchor', () => {
+  it('falls back to the visible top of the editor when the cloud is missing', () => {
+    const anchor = cloudAnchor(fakeHost({ top: -50, left: 0 }), 'missing', clip);
+    expect(anchor.first).toEqual({ top: 0, bottom: 0, left: 0, right: 800 });
+    expect(anchor.last).toEqual(anchor.first);
   });
 });

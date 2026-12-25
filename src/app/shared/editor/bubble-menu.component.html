@@ -1,0 +1,75 @@
+<div
+  class="bubble"
+  role="toolbar"
+  tabindex="-1"
+  data-testid="selection-menu"
+  [attr.aria-label]="t('editor.selection.aria')"
+  (keydown.arrowright)="onArrow($event, 1)"
+  (keydown.arrowdown)="onArrow($event, 1)"
+  (keydown.arrowleft)="onArrow($event, -1)"
+  (keydown.arrowup)="onArrow($event, -1)"
+>
+  <div class="bar">
+    @for (a of menu().primary; track a) {
+      <button
+        type="button"
+        class="action"
+        [attr.data-action]="a"
+        [attr.aria-label]="label(a)"
+        [attr.aria-pressed]="a === 'highlight' ? null : pressed(a)"
+        [attr.aria-expanded]="a === 'highlight' ? open() === 'highlight' : null"
+        [class.on]="pressed(a)"
+        [title]="label(a)"
+        (click)="run(a)"
+      >
+        {{ glyph(a) }}
+      </button>
+    }
+    @if (menu().overflow.length > 0) {
+      <button
+        type="button"
+        class="action more"
+        data-action="more"
+        [attr.aria-label]="t('editor.selection.more')"
+        [attr.aria-expanded]="open() === 'more'"
+        [title]="t('editor.selection.more')"
+        (click)="toggle('more')"
+      >
+        <mc-icon name="dots-three-vertical" />
+      </button>
+    }
+  </div>
+  @if (open(); as panel) {
+    <div class="panel" [class.up]="openUp()">
+      @if (panel === 'highlight') {
+        <mc-highlight-swatches [active]="state().highlight" (pick)="onHighlight($event)" />
+      } @else {
+        @for (a of menu().overflow; track a) {
+          @if (a === 'highlight') {
+            <mc-highlight-swatches
+              class="swatches"
+              [active]="state().highlight"
+              (pick)="onHighlight($event)"
+            />
+          } @else {
+            <button
+              type="button"
+              class="action row"
+              [attr.data-action]="a"
+              [attr.aria-pressed]="pressed(a)"
+              [class.on]="pressed(a)"
+              (click)="run(a)"
+            >
+              {{ label(a) }}
+              @if (a === 'comment') {
+                <kbd>Alt+C</kbd>
+              } @else if (a === 'propose') {
+                <kbd>Alt+P</kbd>
+              }
+            </button>
+          }
+        }
+      }
+    </div>
+  }
+</div>

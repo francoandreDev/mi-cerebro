@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SearchHit } from '@core/search/search.types';
-import type { BookChapterEntry } from '@features/books/models/book.types';
+import type { BookChapterEntry, BookSummary } from '@features/books/models/book.types';
 import type { GoalSummary } from '@features/goals/models/goal.types';
 import type { ListSummary } from '@features/lists/models/list.types';
 import type { NoteSummary } from '@features/notes/models/note.types';
@@ -10,17 +10,21 @@ import type { TaskSummary } from '@features/tasks/models/task.types';
 import type { WritingSummary } from '@features/writings/models/writing.types';
 
 import {
+  latestChapterPerBook,
   mergeRecentEntries,
   mergeResurfacePool,
   resolveContinuityEntry,
   selectActiveGoals,
   selectRelatedEntries,
   selectResurfaceEntries,
+  selectRingingReminders,
   selectTodayTasks,
   selectUpcomingReminders,
 } from './dashboard-filters';
 
 const NOW = new Date('2026-07-14T12:00:00.000Z');
+const TODAY = '2026-07-14';
+const dayOf = (instant: string): string => instant.slice(0, 10);
 
 const task = (overrides: Partial<TaskSummary>): TaskSummary => ({
   id: 't1',
@@ -119,19 +123,32 @@ const bookChapter = (overrides: Partial<BookChapterEntry>): BookChapterEntry => 
 });
 
 describe('selectTodayTasks', () => {
-  it('includes due-today and overdue, excludes done and future', () => {
+  it('includes due-today and overdue, excludes future', () => {
     const today = task({ id: 'today', dueDates: ['2026-07-14'] });
     const overdue = task({ id: 'overdue', dueDates: ['2026-07-10'] });
-    const doneToday = task({ id: 'done', dueDates: ['2026-07-14'], done: true });
     const tomorrow = task({ id: 'tomorrow', dueDates: ['2026-07-15'] });
-    const result = selectTodayTasks([today, overdue, doneToday, tomorrow], NOW);
+    const result = selectTodayTasks([today, overdue, tomorrow], TODAY, dayOf);
     expect(result.map((t) => t.id)).toEqual(['overdue', 'today']);
+  });
+
+  it('keeps last what was finished today, and drops what was finished before', () => {
+    const doneToday = task({ id: 'done', dueDates: ['2026-07-14'], done: true });
+    const lateDoneToday = task({
+      id: 'late',
+      dueDates: ['2026-07-10'],
+      done: true,
+      updatedAt: '2026-07-14T09:00:00.000Z',
+    });
+    const doneBefore = task({ id: 'old', dueDates: ['2026-07-10'], done: true });
+    const pending = task({ id: 'pending', dueDates: ['2026-07-14'] });
+    const result = selectTodayTasks([doneToday, lateDoneToday, doneBefore, pending], TODAY, dayOf);
+    expect(result.map((t) => t.id)).toEqual(['pending', 'late', 'done']);
   });
 
   it('sorts by earliest due date', () => {
     const a = task({ id: 'a', title: 'A', dueDates: ['2026-07-12'] });
     const b = task({ id: 'b', title: 'B', dueDates: ['2026-07-10'] });
-    const result = selectTodayTasks([a, b], NOW);
+    const result = selectTodayTasks([a, b], TODAY, dayOf);
     expect(result.map((t) => t.id)).toEqual(['b', 'a']);
   });
 });
@@ -140,7 +157,7 @@ describe('selectActiveGoals', () => {
   it('excludes completed goals', () => {
     const active = goal({ id: 'active', completed: false });
     const done = goal({ id: 'done', completed: true });
-    const result = selectActiveGoals([active, done], NOW);
+    const result = selectActiveGoals([active, done], TODAY);
     expect(result.map((g) => g.id)).toEqual(['active']);
   });
 
@@ -148,26 +165,48 @@ describe('selectActiveGoals', () => {
     const overdue = goal({ id: 'overdue', deadline: '2026-07-01' });
     const soon = goal({ id: 'soon', deadline: '2026-07-20' });
     const noDeadline = goal({ id: 'none', deadline: null });
-    const result = selectActiveGoals([soon, noDeadline, overdue], NOW);
+    const result = selectActiveGoals([soon, noDeadline, overdue], TODAY);
     expect(result.map((g) => g.id)).toEqual(['overdue', 'soon', 'none']);
   });
 
   it('uses priority as a tiebreak for equal deadlines', () => {
     const low = goal({ id: 'low', deadline: '2026-07-20', priority: 'low' });
     const high = goal({ id: 'high', deadline: '2026-07-20', priority: 'high' });
-    const result = selectActiveGoals([low, high], NOW);
+    const result = selectActiveGoals([low, high], TODAY);
     expect(result.map((g) => g.id)).toEqual(['high', 'low']);
   });
 });
 
-describe('selectUpcomingReminders', () => {
-  it('excludes done and paused reminders, sorts by nextPingAt', () => {
-    const soon = reminder({ id: 'soon', nextPingAt: '2026-07-14T08:00:00.000Z' });
-    const later = reminder({ id: 'later', nextPingAt: '2026-07-15T08:00:00.000Z' });
-    const isDone = reminder({ id: 'done', done: true });
-    const paused = reminder({ id: 'paused', paused: true });
-    const result = selectUpcomingReminders([later, isDone, paused, soon]);
-    expect(result.map((r) => r.id)).toEqual(['soon', 'later']);
+describe('selectUpcomingReminders and selectRingingReminders', () => {
+  const now = '2026-07-14T12:00';
+  const soon = reminder({ id: 'soon', dueAt: '2026-07-14T14:00' });
+  const later = reminder({ id: 'later', dueAt: '2026-07-15T08:00' });
+  const rang = reminder({ id: 'rang', dueAt: '2026-07-14T10:00' });
+  const isDone = reminder({ id: 'done', dueAt: '2026-07-14T10:00', done: true });
+  const paused = reminder({ id: 'paused', dueAt: '2026-07-14T14:00', paused: true });
+  const all = [later, isDone, paused, rang, soon];
+
+  it('lists what is still ahead, soonest first', () => {
+    expect(selectUpcomingReminders(all, now).map((r) => r.id)).toEqual(['soon', 'later']);
+  });
+
+  it('lists what rang without an answer', () => {
+    expect(selectRingingReminders(all, now).map((r) => r.id)).toEqual(['rang']);
+  });
+});
+
+describe('latestChapterPerBook', () => {
+  it('returns one row per book with its last edited chapter and its number', () => {
+    const book = { id: 'b1', title: 'Cuaderno' } as BookSummary;
+    const empty = { id: 'b2', title: 'Vacío' } as BookSummary;
+    const chapters = [
+      bookChapter({ id: 'c1', updatedAt: '2026-07-01T00:00:00.000Z' }),
+      bookChapter({ id: 'c2', updatedAt: '2026-07-03T00:00:00.000Z' }),
+      bookChapter({ id: 'c3', updatedAt: '2026-07-02T00:00:00.000Z' }),
+    ];
+    expect(latestChapterPerBook([book, empty], chapters)).toEqual([
+      expect.objectContaining({ id: 'c2', bookTitle: 'Cuaderno', chapterNumber: 2 }),
+    ]);
   });
 });
 

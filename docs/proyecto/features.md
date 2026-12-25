@@ -6,13 +6,9 @@ Parte de la especificación de `mi-cerebro`. Ver [`index.md`](./index.md) para e
 
 ## 10. Búsqueda y navegación
 
-### Árbol con filtro (visual)
+### Navegación
 
-Vista de árbol expandible. Caja de filtro arriba que **resalta coincidencias y colapsa lo que no matchea**. El nivel que matchea se abre automáticamente. Si hay varias coincidencias:
-
-- Por defecto, foco en la **más cercana al nodo actual**.
-- El usuario puede elegir dirección: **arriba del árbol**, **abajo del árbol**, **general**.
-- Lista de coincidencias navegable con teclado para saltar entre ellas.
+Barra lateral con nombres en escritorio y barra inferior en celular (regla 14b). Dentro de cada sección, carpetas con breadcrumb y buscador propio. El árbol lateral se quitó en el rediseño 2026-12-25.
 
 ### Búsqueda global
 
@@ -52,12 +48,12 @@ Relation = {
 ### Vincular desde el editor
 
 - Nueva extensión TipTap `core/tiptap/entity-ref/` (mismo molde que `image-ref/`): nodo inline `entityRef` con attrs `{kind, id, label}`, persistido como `<span data-entity-ref data-kind="..." data-id="..." data-label="...">` — sobrevive a copy/paste y a búsqueda de texto plano, igual que `image-ref`.
-- **Botón fijo "Vincular a…" en la barra del editor** (mismo lugar que "Insertar imagen", siempre visible, no depende de la vista Combinada ni de tener texto seleccionado — decisión tomada tras feedback de usuario, ver roadmap ítem 27 Fase 6: el punto de entrada original, sólo en la bubble menu de la vista Combinada, era indescubrible). Con selección, envuelve el texto elegido; sin selección, inserta el chip en el cursor. La bubble menu sobre selección de texto también ofrece "Vincular a…" como atajo rápido (§11) — dos caminos al mismo flujo. Abre `shared/entity-link-picker/` (dumb component) que busca sobre el **mismo índice de §10** — sin índice nuevo. Inserta el nodo `entityRef` (envolviendo la selección, o en el cursor si no hay selección) + `RelationsService.create({ from: <entidad activa>, to: <elegida>, origin: 'editor', contextSnippet: <texto de la selección, vacío si no había> })`.
+- **"Vincular a…"** está en el menú que aparece al seleccionar texto y en "Más" (rediseño 2026-12-25: ya no hay barra fija). Con selección, deja el texto e inserta el chip a continuación; sin selección, lo inserta en el cursor. Abre `shared/entity-link-picker/` (dumb component) que busca sobre el **mismo índice de §10** — sin índice nuevo. Inserta el nodo `entityRef` (envolviendo la selección, o en el cursor si no hay selección) + `RelationsService.create({ from: <entidad activa>, to: <elegida>, origin: 'editor', contextSnippet: <texto de la selección, vacío si no había> })`.
 - El nodo renderiza como **chip navegable** (pill, mismo lenguaje visual que un chip de prioridad/tag ya usado en la app), no como link crudo subrayado. Click resuelve la ruta actual contra el índice y navega.
 
 ### Panel "Conexiones" en el detalle de cada entidad
 
-`shared/connections-panel/` (dumb, recibe `outgoing`/`backlinks` ya resueltos por el container — mismo patrón smart/dumb de regla §4.5), montado en el detalle de notas, escritos, listas, tareas, metas, archivos e imágenes. Dos grupos:
+`shared/connections-panel/` (dumb, recibe `outgoing`/`backlinks` ya resueltos por el container — mismo patrón smart/dumb de regla §4.5), montado en el detalle de notas, escritos, listas, tareas, metas, archivos e imágenes. En la pantalla de una entidad va en la columna de datos, en su variante plana ("Sin conexiones" cuando está vacía), y no lista los avisos propios de la entidad. Dos grupos:
 
 - **Salientes** — relaciones creadas desde esta entidad (origin `editor` o `manual`).
 - **Referenciado desde** — backlinks: todo lo que apunta a esta entidad, sin que el usuario tuviera que declararlo en ambos lados. Cada card muestra el `contextSnippet` (si `origin:'editor'`) con la frase vinculada resaltada, o "vinculado manualmente" (si `origin:'manual'`), + acción de desvincular.
@@ -98,7 +94,8 @@ Características:
 - **Highlighting personalizable**: el usuario define colores para fechas, números, texto plano, etc. Combina reconocimiento automático (tipo highlighting de lenguaje) con override manual desde la UI (tipo Word). Los esquemas de color custom se guardan en IndexedDB.
 - Inserción de imágenes desde la galería (referencia, no embed).
 - Inserción de links internos a otras entidades, como chip navegable vía "Vincular a…" en el bubble menu (ver §10bis).
-- Autosave continuo.
+- Autosave continuo. Abrir una entidad no la marca como modificada.
+- **Sin barra fija de formato** (2026-12-25): el formato aparece al seleccionar texto (Alt+F10 lleva el foco), y el resto está en "Más". Los datos van en una columna a la derecha.
 
 **TipTap** sobre ProseMirror. Integración Angular vía wrapper (`ngx-tiptap` o envoltorio propio). El highlighting personalizable se implementa como extensiones custom.
 
@@ -110,7 +107,7 @@ Contador simple, sin series temporales: por cada alcance (capítulo, libro, glob
 
 Sistema de dibujo vectorial (grosor variable, paleta de color, capas nombradas con mostrar/ocultar/bloquear/reordenar, goma, undo/redo, export PNG/SVG) compartido por dos consumidores:
 
-- **`/lists/:id`** — "modo tiza": una sola superficie de dibujo por lista, superpuesta al body (toggle on/off, ver §2 Alcance/Listas). `ChalkboardOverlayComponent` mantiene el estado de herramienta activa/color/grosor y el toolbar; delega capas/historial/panel a `ChalkSurfaceComponent`.
+- **`/lists/:id`** — "modo tiza": una sola superficie de dibujo por lista, superpuesta al body (se activa desde "Más" o Ctrl+Shift+T; la barra solo aparece con el modo activo, ver §2 Alcance/Listas). `ChalkboardOverlayComponent` mantiene el estado de herramienta activa/color/grosor y el toolbar; delega capas/historial/panel a `ChalkSurfaceComponent`.
 - **`/books/:id/leer`** — "modo dibujo" sobre el editor de capítulos: un dibujo **por página física** del spread (dos `ChalkSurfaceComponent`, uno por mitad izquierda/derecha), con un único toggle + toolbar compartido arriba del spread (`ChapterEditorPaneComponent` orquesta ambas superficies). Ancla el trazo al **slot visual** de la página (mitad de `.spread`, elemento estable) — no al texto, que reflowa con ediciones/resize de ventana bajo un layout multi-columna CSS; mismo comportamiento no-atado-a-contenido que ya tenía "modo tiza" en listas. Persistido en `Chapter.pageDrawings` (clave = índice de página 0-based, `book.types.ts`).
 
 Piezas reusables en `shared/chalk/`: `chalk.types.ts`/`chalk.utils.ts`/`chalk-history.utils.ts` (puras), `chalk-shortcuts.ts` (b/e/[/]/1-5/Ctrl+Shift+T, scope `editable-safe`), `ChalkBoardComponent` (SVG, coordenadas normalizadas 0–1 contra su propio bounding box — funciona sin cambios dentro de cualquier contenedor), `ChalkToolbarComponent`, `ChalkLayersPanelComponent`, `ChalkSurfaceComponent` (capas+historial+panel de una superficie), `ChalkboardOverlayComponent` (wrapper de una sola superficie, usado por listas). Extraído de `features/lists/` el 2026-08-10 cuando libros se volvió el segundo consumidor real.
@@ -193,7 +190,7 @@ Pantalla dedicada (`/variants/merge?from=X&into=Y`).
 
 ### Historial `/history`
 
-Split de 2 columnas. Izquierda: commits agrupados por bucket temporal (_Hoy / Ayer / Esta semana / La semana pasada / Hace dos semanas / Hace un mes / Más viejo_) con sticky headers, chips por kind tocado, dot del color de la variante. Toggle "ver todas las variantes" (off por default; on entremezcla commits de todas las familias). Derecha: detalle del commit con lista de entidades cambiadas → diff visual de cada una.
+Lista por día con buscador y, al lado, qué cambió en palabras (Antes / Ahora) y "Restaurar esta versión" (rediseño 2026-12-25). "Ver el año completo" conserva las vistas por commit (Cordillera, Estratos, Cordel), con hitos y restauración de todo el espacio.
 
 **Diff visual:** texto rico convertido a texto plano normalizado + jsdiff línea a línea inline; metadata aparte como tabla "antes → después"; tags con chips +/–; binarios sólo tamaño antes/después.
 
@@ -201,7 +198,7 @@ Split de 2 columnas. Izquierda: commits agrupados por bucket temporal (_Hoy / Ay
 
 ### Restore
 
-- **Por entidad:** "restaurar esta versión" → escribe el blob del commit a la ruta actual con escritura atómica + autosave marca dirty.
+- **Por entidad:** "restaurar esta versión" → guarda primero la versión actual (si no puede, no restaura) y escribe el blob del commit a la ruta actual con escritura atómica + autosave marca dirty.
 - **Por commit completo:** modal de confirmación fuerte + autocommit `before-restore: <hash>` previo. Siempre reversible.
 
 ### Compactación del historial
@@ -283,10 +280,10 @@ Los objetivos no compiten por atención con el resto: aparecen en momentos espec
   - `progress: 0–100` — avance. **Invariante:** `completed === true ⇒ progress = 100`. `GoalsService.save` la fuerza.
   - `steps: GoalStep[]` (default `[]`) — sub-pasos del objetivo. **Cada step es una estrella de la constelación de `/goals`; la meta es la constelación misma.** Cuando `steps.length > 0`, `progress` se deriva como `round(done/total * 100)`. Cada step puede llevar `x?, y?` opcionales (0–100, % del lienzo) cuando el usuario lo "siembra" clickeando el lienzo del editor; sin esos campos, el renderer cae a posición hash-based determinística.
   - `lastProgressAt: string` (docs/evolution.md idea 3 — "acompañamiento adaptativo") — distinto de `updatedAt` (que cualquier edición toca, incluso título/tags): sólo se mueve cuando `progress`, `completed` o el done-state de los `steps` cambian. `GoalsService.save` lo deriva comparando contra el `GoalSummary` previo en memoria (sin I/O extra); `create()` lo siembra en `now`. `isGoalDormant(completed, lastProgressAt, thresholdDays, nowMs)` en `goal.types.ts` es la señal pura: `false` si `completed`, si no `nowMs - lastProgressAt > thresholdDays` (`settings.goals.dormantThresholdDays`, ya existía como placeholder sin cablear desde 11bis — este paso lo consume por primera vez). Superficie: badge 🌙 en `DashboardGoalsWidgetComponent` (dashboard) y clase `.dormant` que desatura/apaga el titileo de la estrella en el wall (sin agregar otro color en competencia con overdue/soon — dormancia no es lo mismo que "urgente"). Migraciones acumuladas: v3→v4 sembra `priority`/`progress`, v4→v5 sembra `reminder.enabled`, v5→v6 sembra `steps: []`, v6→v7 no-op, v7→v8 sembra `lastProgressAt` desde `updatedAt` (backfill best-effort, no se puede saber retroactivamente si ediciones pasadas tocaron progreso), v8→v9 sembra `reminder.notifyOnDormant: false` (ver §14 — nuevo toggle, off por default).
-- **Wall `/goals` como mapa estelar:** cada meta es una constelación. Su **centroide** sale de `goal.wallCenter` si el usuario la arrastró, si no del hash determinístico del `goal.id` (padding 18% por borde). Cada step se posiciona alrededor con offset escalado de `(step.x-50, step.y-50)*0.25` cuando tiene `x/y` guardados (drag en el editor), si no con offset `(angle, radius)` derivado del hash del `step.id`. Las líneas de constelación son un **MST intra-meta** (Prim, distancia euclídea en %) sobre los steps. Metas sin pasos son una estrella solitaria en el centroide.
-- **Drag de constelación entera en el wall:** pointer-down sobre cualquier estrella + drag (umbral 5 px) traslada el centroide en vivo (los steps siguen como rebaño porque la sub-posición es relativa a `cx/cy`). Al soltar persiste `goal.wallCenter = {x, y}` via `GoalsService.patch`. Sin drag (tap) → flujo de peek/toggle/nav del gate de dos pasos.
-- **Gate de dos pasos en el wall (`GoalPeekOverlayComponent`):** el 1er click sobre cualquier estrella de una constelación **no enfoca pasos**, abre un _peek_ anclado al centroide con el nombre de la meta inline-editable, chip de plazo (dashed ámbar cuando vacío, sólido con días restantes + fecha cuando hay), barra de progreso derivada, prioridad (low/med/high), CTA "Abrir mapa de estrellas" → `/goals/:id` y botón de eliminar. Toda edición persiste vía `GoalsService.patch(id, partial)`. Sólo cuando una constelación ya está enfocada, un 2do click sobre una de sus estrellas hace el toggle del step (o navega si es solitaria). **Shift-click** sobre cualquier estrella siempre navega — atajo power-user. Click en el backdrop o ✕ cierra el peek. _Por qué:_ discoverability — el usuario podía crear pasos y luego no encontraba cómo editar nombre/plazo/progreso de la meta antes de entrar al mapa.
-- **Editor `/goals/:id` como carta estelar interactiva (`GoalConstellationEditorComponent`):** el panel principal es un lienzo SVG con la constelación de la meta activa. Interacciones primarias: **click en cielo vacío** → siembra una estrella nueva en esas coordenadas (`{x, y}` persisten en el step) con animación de ignición + input flotante para el título; Enter confirma, Esc cancela. **Tap sobre estrella** → toggle done. **Drag sobre estrella** → reposicionar; umbral de 4 px distingue tap de drag, pointer-capture mantiene el arrastre aunque el cursor salga; al soltar persiste `{x, y}` en el step y los links MST se redibujan en vivo. **Shift-click o click derecho en estrella** → popover con renombrar / toggle / quitar. Debajo del lienzo: tres botones de prioridad como estrellas de tamaño creciente (`low/med/high`), pill de progreso derivado, y **barra horizonte** (`🌙 ─ • ─ 🌞`) que muestra el avance temporal entre `createdAt` y `deadline` con un marcador animado; click → date picker inline. Tinte del lienzo se calienta a ámbar (≤7 días) o rojo (overdue) vía `box-shadow` interno, dando feedback global sin texto. El editor pane queda minimal: bar de título + lienzo + toggle de recordatorio + tags + body editor.
+- **Wall `/goals` como mapa estelar:** cada meta es una constelación con nombre y plazo a la vista. Su **centroide** sale de `goal.wallCenter` si la persona la arrastró; si no, ocupa una celda libre de una grilla (`models/goal-layout.ts`). Los pasos sin `x/y` siguen un zigzag en orden. Las líneas son un **MST intra-meta** (Prim). Una meta sin pasos es una estrella sola. En celular `/goals` abre siempre en lista.
+- **Drag de constelación entera en el wall:** pointer-down sobre cualquier estrella + drag (umbral 5 px) traslada el centroide en vivo (los steps siguen como rebaño porque la sub-posición es relativa a `cx/cy`). Al soltar persiste `goal.wallCenter = {x, y}` via `GoalsService.patch`. Sin drag (tap) → elige la meta, o marca el paso si ya estaba elegida.
+- **Panel lateral de la meta elegida** (2026-12-25, reemplaza la vista rápida flotante): plazo, prioridad, avance, pasos para marcar y agregar, por qué importa y "Abrir la meta". El primer clic en una constelación la elige; el siguiente sobre una de sus estrellas marca ese paso. Shift+clic abre la meta.
+- **Editor `/goals/:id` como carta estelar interactiva (`GoalConstellationEditorComponent`):** el panel principal es un lienzo SVG con la constelación de la meta activa. Interacciones primarias: **click en cielo vacío** → siembra una estrella nueva en esas coordenadas (`{x, y}` persisten en el step) con animación de ignición + input flotante para el título; Enter confirma, Esc cancela. **Tap sobre estrella** → toggle done. **Drag sobre estrella** → reposicionar; umbral de 4 px distingue tap de drag, pointer-capture mantiene el arrastre aunque el cursor salga; al soltar persiste `{x, y}` en el step y los links MST se redibujan en vivo. **Click derecho en estrella** → menú con renombrar / marcar / quitar; **Shift-click** selecciona varias. Plazo, prioridad, pasos, recordatorio, etiquetas y versiones van en la columna de datos de `mc-entity-editor`.
 
 ---
 
@@ -295,31 +292,31 @@ Los objetivos no compiten por atención con el resto: aparecen en momentos espec
 - Solo **in-app, con la app abierta** (toast/banner).
 - Sección dedicada para gestionar los recordatorios.
 - Granularidad: fecha + hora.
+- **Página `/reminders`** (2026-12-25): lista por día con Posponer (una hora, un día, el lunes, el fin de semana) y Hecho en cada fila, detalle al costado (hoja inferior en celular), búsqueda con fechas, agrupación por categoría y Entregados con Reabrir. El palomar es una tarjeta que acompaña.
 - **Cadencia unificada:** todo `Reminder` — manual o derivado de meta — comparte la misma serie de avisos densificantes. Cada reminder tiene `dueAt` (lo que el usuario ve y edita: el momento objetivo) y `nextPingAt` (interno: el próximo disparo dentro de la serie). La secuencia es fija y cada vez más densa hacia el `dueAt` (1 semana / 3 días / 1 día / 12 h / 6 h / 3 h / 1 h / 30 min / 10 min / 2 min antes, en el momento, y 1 h / 6 h / 1 día después). El usuario configura sólo desde qué punto arranca la serie vía `settings.reminders.leadMinutes` (presets: 1 semana / 1 día / 6 h / 1 h / 10 min). Cuando la serie post-deadline se agota, el reminder se marca `done` automáticamente (queda en histórico, deja de avisar). `RemindersCadenceService` (en `@core/reminders/`) mantiene `nextPingAt = nextSlotFor(dueAt, now, lead)` para cada reminder pendiente vía effect + cola serializada, y expone `advance(id)` que el scheduler invoca al disparar.
 - **Recordatorios automáticos por meta:** una meta con `reminder.enabled` y `deadline` alimenta un `Reminder` (`sourceKind='goal'`) con `dueAt = ${deadline}T23:59` (fin del día). `GoalRemindersSyncService` es ahora un layer puramente de ciclo de vida: crea/borra el reminder según el toggle de la meta y sincroniza `title` + `dueAt` con la meta — la cadencia (cuándo dispara) la maneja `RemindersCadenceService` igual que con un reminder manual. Toggle por meta en su detalle. Borrar un goal-reminder desde `/reminders` desactiva el toggle de la meta (no es delete normal — el sync lo recrearía).
 - **Aviso proactivo de meta recién dormida** (docs/evolution.md idea 3): meta con `reminder.notifyOnDormant` en `true` (toggle propio en el editor, off por default) dispara un `Reminder` puntual (`sourceKind='goal-dormant'`, `dueAt = now`, sin recurrencia) apenas `isGoalDormant` pasa de `false` a `true` — no encaja en el modelo de lead-up de `RemindersCadenceService` porque la dormancia no tiene fecha objetivo. `GoalDormantRemindersSyncService` (en `@core/reminders/`) resuelve el flanco reusando el mismo patrón diff que `GoalRemindersSyncService`: "¿ya existe un reminder `goal-dormant` para esta meta?" hace de estado-anterior implícito, sin necesitar un Map en memoria — se crea si falta y la meta está dormida con el flag prendido, se borra si la meta retoma progreso (deja de estar dormida) antes de que el usuario lo atienda. Borrar el reminder desde `/reminders` desactiva `notifyOnDormant` en la meta (mismo motivo que con `reminder.enabled`: si no, el próximo tick lo recrearía).
 - **Recordatorios automáticos para tareas y escritos con deadline** (extensión del patrón goal-sourced, cierra el ítem de `deferred/reminders-goals.md`): `Task.reminder: { enabled }` (schema v5) genera un `Reminder` (`sourceKind='task'`) a partir de `dueDates[0]` (la próxima fecha, mismo criterio "next-due" que ya usa `TasksService`) cuando `enabled && dueDates.length > 0 && !done`. `Writing` ganó un campo nuevo que no existía — `deadline: string | null` + `reminder: { enabled }` (schema v4) — y genera un `Reminder` (`sourceKind='writing'`) igual que una meta (`dueAt = ${deadline}T23:59`) cuando `enabled && deadline !== null`. `TaskRemindersSyncService`/`WritingRemindersSyncService` (en `@core/reminders/`) son layers de ciclo de vida idénticos a `GoalRemindersSyncService` (mismo diff/create/delete/retitle/reschedule por tick); la cadencia sigue siendo responsabilidad única de `RemindersCadenceService`, sin distinción por `sourceKind`. Ambos toggles son opt-in, off por default — a diferencia de la migración de goals (que prendía el reminder por default en metas con deadline, por el precedente del banner aleatorio), tareas y escritos nunca tuvieron recordatorio automático antes, así que no hay comportamiento previo que preservar. Borrar el reminder desde `/reminders` desactiva el toggle en la task/writing (mismo patrón que goals). En writings, borrar el `deadline` (botón "Quitar plazo") apaga el toggle automáticamente si estaba prendido, para no dejar un reminder-config huérfano sin fecha.
-- **Tags y palomares temáticos por categoría** (cierra el ítem homónimo de `deferred/reminders-goals.md`): `Reminder.tags: readonly string[]` (schema v5, migración v4→v5 default `[]`) — mismo `TagsService`/`mc-tag-picker` que el resto de las entidades taggeables, editable desde el panel de detalle en `/reminders`. Toggle "agrupar por categoría" (off por default, preserva la grilla única de siempre) parte `inNichos()` en una sección rotulada por tag — un reminder con 2+ tags aparece en cada sección que le corresponde, mismo criterio que la vista cross-section `/tags/:id`.
-- **Reminders en el índice de búsqueda global y en `/tags/:id`** (cierra el hueco que había quedado documentado al agregar tags): `RemindersService` ahora alimenta `SearchIndexService` igual que las demás entidades (`rebuildKind` en `refresh()`, `upsert` en `create`/`save`/`restore`, `remove` en `deleteToTrash`) — la infraestructura de routing/palette (`LINKABLE_ENTITY_KINDS`, `KIND_TITLE_KEY`, `iconForKind`) ya tenía `reminder` contemplado desde antes, sólo faltaba que el servicio efectivamente indexara. `TaggedItemsService` suma el fan-out de reminders y `tag-detail.container.ts`/`.html` un bloque de card más (`mc-tagged-generic-card`, ícono `bell`, subtítulo = fecha de `dueAt`). Clickear un reminder desde `/tags/:id` o `Ctrl+K` navega a `/reminders` (índice, no hay detalle propio — mismo tratamiento que track/playlist, ver `core/search/kind-routes.ts`).
+- **Tags y agrupación por categoría** (cierra el ítem homónimo de `deferred/reminders-goals.md`): `Reminder.tags: readonly string[]` (schema v5, migración v4→v5 default `[]`) — mismo `TagsService`/`mc-tag-picker` que el resto de las entidades taggeables, editable desde el panel de detalle en `/reminders`. Toggle "agrupar por categoría" (off por default, preserva la grilla única de siempre) parte la lista en una sección rotulada por tag — un reminder con 2+ tags aparece en cada sección que le corresponde, mismo criterio que la vista cross-section `/tags/:id`.
+- **Reminders en el índice de búsqueda global y en `/tags/:id`** (cierra el hueco que había quedado documentado al agregar tags): `RemindersService` ahora alimenta `SearchIndexService` igual que las demás entidades (`rebuildKind` en `refresh()`, `upsert` en `create`/`save`/`restore`, `remove` en `deleteToTrash`) — la infraestructura de routing/palette (`LINKABLE_ENTITY_KINDS`, `KIND_TITLE_KEY`, `iconForKind`) ya tenía `reminder` contemplado desde antes, sólo faltaba que el servicio efectivamente indexara. `TaggedItemsService` suma el fan-out de reminders y la página de etiquetas una fila más. Clickear un reminder desde `/tags/:id` o `Ctrl+K` navega a `/reminders` (índice, no hay detalle propio — mismo tratamiento que track/playlist, ver `core/search/kind-routes.ts`).
 - **Nota libre + "ronroneo" al hover sostenido** (cierra el ítem "Detalles bonitos: ronroneo" de `deferred/reminders-goals.md`): `Reminder.note: string` (schema v6, migración v5→v6 default `''`), editable como textarea en el panel de detalle junto al título. Mantener el cursor ~650ms sobre una paloma (nicho o repisa) muestra `mc-paloma-note-preview`, una burbuja flotante con la nota — si está vacía, cae al título en vez de mostrar nada vacío (la UI no inventa contenido que no existe). Sin patrón de dwell-hover previo en el repo: temporizador armado en `mouseenter`/cancelado en `mouseleave` dentro de `RemindersContainer`, sin nuevo servicio.
 
 ---
 
 ## 15. Calendario
 
-- Vistas **mensual** y **anual**, ambas con **expansión a día**.
-- Muestra todas las entidades con fecha (tareas, objetivos con deadline, notas fechadas, recordatorios).
-- Agrupadas **por tipo** dentro del día, en orden.
-- **Filtros por tipo y por tag.**
-- Click en un día → botón "+ nueva entrada" que abre selector de tipo.
+- **Mes** con títulos en la celda y panel del día al costado: tareas para marcar, avisos y alta de tarea, recordatorio, meta o nota en el lugar.
+- **Semana** como agenda y **Año** completo.
+- Las tareas se arrastran entre días.
+- Filtros por tipo, etiqueta y texto, e "Ir al día".
 
 ---
 
 ## 16. Reproductor de música
 
-- **Mini-player global**, siempre accesible. Ocupa el mínimo espacio necesario: play/pausa, anterior, siguiente.
+- **Mini-player global**, siempre accesible: portada, título, onda para saltar, tiempo y controles. Se oculta mientras el reproductor grande de `/music` está a la vista.
 - Expandible a vista completa con la playlist actual.
-- Sección dedicada para gestionar playlists: subir MP3 (se copia a `music/tracks/`), crear playlist (definición en `music/playlists/*.json`), editar orden.
+- Sección dedicada para gestionar playlists: subir MP3 (se copia a `music/tracks/`), traer de YouTube (los dos desde "Agregar música"), crear playlist (definición en `music/playlists/*.json`), editar orden.
 - **Reproducción aleatoria en bucle** como modo principal.
 - Solo MP3 por ahora.
 - **Letra de la canción:** si el MP3 trae el frame ID3 `USLT` embebido, se muestra en un panel plegable en "Now playing". Si no lo trae, hay un fallback **opt-in explícito** (nunca automático) que consulta `api.lyrics.ovh` por artista+título tipeados a mano — el resultado no se persiste en `Track`/`_library.json` ni se usa para adivinar artista/título desde el nombre del archivo (no hay patrón estable), para no arriesgar mostrar una letra equivocada como si fuera un dato verificado.
@@ -388,8 +385,8 @@ Tono: **pergamino apagado** (beige grisáceo cálido, sin amarillento) — expl�
 | `--mc-bg-hover`       | `#b8b09d`                 | Hover                                           |
 | `--mc-bg-selected`    | `#e6c6a8`                 | Item activo (tinte cálido del acento)           |
 | `--mc-fg-primary`     | `#1f2328`                 | Texto principal                                 |
-| `--mc-fg-muted`       | `#4a5058`                 | Texto secundario                                |
-| `--mc-fg-dim`         | `#6a7079`                 | Texto deshabilitado                             |
+| `--mc-fg-muted`       | `#3a4047`                 | Texto secundario                                |
+| `--mc-fg-dim`         | `#4a5058`                 | Texto deshabilitado                             |
 | `--mc-border-default` | `#a39b89`                 | Bordes                                          |
 | `--mc-border-strong`  | `#7d7565`                 | Bordes de input enfocado                        |
 | `--mc-accent-primary` | `#c44616`                 | Versión oscurecida del naranja, AA sobre blanco |
@@ -431,6 +428,10 @@ Tono: **pergamino apagado** (beige grisáceo cálido, sin amarillento) — expl�
 | `--mc-shadow-sm`     | `0 1px 2px rgb(0 0 0 / 0.20)` (dark) / `... / 0.06` (light) |
 | `--mc-shadow-md`     | `0 4px 12px rgb(0 0 0 / 0.30)` / `... / 0.10`               |
 | `--mc-shadow-lg`     | `0 12px 32px rgb(0 0 0 / 0.40)` / `... / 0.14`              |
+
+### Tokens agregados en el rediseño 2026-12-25
+
+`--mc-accent-text`, `--mc-danger-text`, `--mc-warning-text` y `--mc-success-text` son las versiones para **texto** de cada color, con contraste suficiente en los dos temas. `--mc-chalk-*` (pizarra) y `--mc-paper-*` (hoja) son iguales en claro y oscuro.
 
 ### Storage
 

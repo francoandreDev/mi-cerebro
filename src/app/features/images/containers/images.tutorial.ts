@@ -3,21 +3,13 @@ import { DestroyRef, inject } from '@angular/core';
 import { TutorialService } from '@core/tutorials/tutorial.service';
 import type { TutorialDefinition } from '@core/tutorials/tutorial.types';
 
-// why: copy dedicado (no reciclado de home-content.ts). Crear una galería
-//      navega automáticamente a /images/:id (galleries-index.container.ts),
-//      así que subir/pegar y el mini-mapa anclan en la sala real en vez de
-//      quedarse en el índice — antes ambos steps re-anclaban de más en
-//      `images-new`/`images-plan`, elementos que ya no existen tras crear.
+// why: one flow for both screens — creating a gallery lands on /images/:id, so the
+//      later steps anchor there, and every step skips itself when its screen is not
+//      the one showing.
 export const IMAGES_TUTORIAL: TutorialDefinition = {
   id: 'images',
   pageId: 'images',
   steps: [
-    // why: skipIfMissing porque el tutorial ahora también se registra desde
-    //      GalleriesContainer (/images/:id) para que "Guía de la página" no
-    //      desaparezca dentro de una sala — este anchor solo existe en el
-    //      índice (/images), así que arrancar el flujo estando ya adentro
-    //      de una galería debe saltar directo al siguiente step en vez de
-    //      dejar la tarjeta flotando sin spotlight.
     {
       anchorSelector: '[data-tutorial="images-new"]',
       titleKey: 'images.tutorial.create.title',
@@ -41,8 +33,6 @@ export const IMAGES_TUTORIAL: TutorialDefinition = {
       action: { event: 'click', icon: 'eye' },
       skipIfMissing: true,
     },
-    // why: gesto destructivo por foto — el borrado de la galería entera vive
-    //      en otro anchor (menú "⋯" de gallery-meta-bar), no en el frame.
     {
       anchorSelector: '[data-tutorial="images-frame-delete"]',
       titleKey: 'images.tutorial.deleteImage.title',
@@ -58,23 +48,26 @@ export const IMAGES_TUTORIAL: TutorialDefinition = {
       skipIfMissing: true,
     },
     {
+      anchorSelector: '[data-tutorial="images-walk"]',
+      titleKey: 'images.tutorial.walk.title',
+      bodyKey: 'images.tutorial.walk.body',
+      action: { event: 'click', icon: 'eye' },
+      skipIfMissing: true,
+    },
+    {
       anchorSelector: '[data-tutorial="images-room-minimap"]',
       titleKey: 'images.tutorial.minimap.title',
       bodyKey: 'images.tutorial.minimap.body',
       skipIfMissing: true,
       moreDetail: { bodyKey: 'images.tutorial.minimap.moreDetail' },
     },
-    // why: "Eliminar" es la única opción del menú "⋯" (gallery-meta-bar.
-    //      component.ts#menuOptions) — el click que lo abre es el gesto
-    //      practicable, igual que files.tutorial.deleteCollection.
     {
       anchorSelector: '[data-tutorial="images-gallery-menu"]',
-      titleKey: 'images.tutorial.deleteGallery.title',
-      bodyKey: 'images.tutorial.deleteGallery.body',
+      titleKey: 'images.tutorial.data.title',
+      bodyKey: 'images.tutorial.data.body',
       action: { event: 'click', icon: 'dots-three-vertical' },
       tier: 'avanzado',
       skipIfMissing: true,
-      moreDetail: { bodyKey: 'images.tutorial.deleteGallery.moreDetail' },
     },
   ],
 };

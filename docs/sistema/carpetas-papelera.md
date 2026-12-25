@@ -28,7 +28,7 @@ Las entidades borradas se mueven a `.mi-cerebro/trash/YYYY/MM/DD/` (carpeta del 
 - **Restore:** mueve el archivo de vuelta al directorio raíz del kind correspondiente.
 - **Purge individual:** borrado permanente de una entrada, con confirmación.
 - **Vaciado total:** borra todo el contenido de la papelera, con confirmación.
-- Link de acceso en el footer del sidebar.
+- Es la pestaña Papelera de Respaldo: filas con días restantes, Ver, Restaurar y eliminar para siempre.
 
 ### Entidades binarias (nota de alcance)
 
@@ -55,16 +55,10 @@ Al borrar una carpeta, todo su contenido (recursivo) se manda primero a la papel
 
 Cada entity service expone además `moveToFolder(id, newFolder)` para reubicar una entidad puntual sin pasar por la carpeta contenedora.
 
-### Árbol en el sidebar
+### Navegación
 
-El sidebar arma el árbol de navegación con `buildFolderTree`:
-
-- Las carpetas vacías quedan visibles (no se ocultan por falta de contenido).
-- Las entidades se anidan bajo su carpeta.
-- Botón **"+ Carpeta en {kind}"** en el header de cada sección crea carpetas nuevas.
-- Botón **"⋯"** inline en cada nodo (carpeta o entidad) abre prompts para renombrar/mover/eliminar la carpeta, o mover la entidad a otra carpeta.
+Cada sección navega sus carpetas con breadcrumb; ver [`dashboard-carpetas-metas-dormidas.md`](./dashboard-carpetas-metas-dormidas.md).
 
 ## Fuera de alcance de este paso
 
 - Papelera e imágenes/archivos binary-backed: extensión de shape documentada junto a esas entidades, no acá.
-- Drag-and-drop de entidades/carpetas en el árbol (si existiera, se documenta en la feature de sidebar/tree correspondiente).

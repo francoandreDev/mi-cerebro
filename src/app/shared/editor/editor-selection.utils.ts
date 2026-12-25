@@ -1,7 +1,6 @@
-// 13f — Position helpers for the editor's overlays. The bubble menu and
-// the comment popover need coordinates in the host's local space so they
-// can be absolutely positioned. Kept as pure functions so the component
-// doesn't carry geometry math in its body.
+// 13f — Selection helpers for the editor's overlays: where the selected text
+// (or a comment cloud) sits on screen, and which block(s) it belongs to. Pure
+// functions so the component doesn't carry geometry math in its body.
 
 import type { Editor } from '@tiptap/core';
 import type { ResolvedPos } from '@tiptap/pm/model';
@@ -9,20 +8,73 @@ import type { ResolvedPos } from '@tiptap/pm/model';
 import { BLOCK_ID_ATTR } from '@core/tiptap/block-id/block-id.types';
 import type { CommentSpan } from '@core/versioning/comments.types';
 
-export interface LocalPosition {
-  readonly top: number;
-  readonly left: number;
-}
+import type { FloatingAnchor, FloatingBox } from './floating.utils';
 
-export const selectionRect = (editor: Editor, host: HTMLElement): LocalPosition => {
-  const { from, to } = editor.state.selection;
-  const start = editor.view.coordsAtPos(from);
-  const end = editor.view.coordsAtPos(to);
-  const hostRect = host.getBoundingClientRect();
-  return {
-    top: Math.max(start.bottom, end.bottom) - hostRect.top + 6,
-    left: (start.left + end.right) / 2 - hostRect.left,
+const toBox = (r: FloatingBox): FloatingBox => ({
+  top: r.top,
+  bottom: r.bottom,
+  left: r.left,
+  right: r.right,
+});
+
+// why: the innermost scroller is not enough — a book page clips through its
+//      spread, notes through the shell's scroll area — so every clipping
+//      ancestor narrows the visible area.
+export const clippingAncestors = (el: HTMLElement): readonly HTMLElement[] => {
+  const out: HTMLElement[] = [];
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (cs.display !== 'contents' && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) {
+      out.push(p);
+    }
+  }
+  return out;
+};
+
+export const visibleArea = (clippers: readonly HTMLElement[]): FloatingBox => {
+  const start: FloatingBox = {
+    top: 0,
+    left: 0,
+    right: window.innerWidth,
+    bottom: window.innerHeight,
   };
+  return clippers.reduce((acc, el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      top: Math.max(acc.top, r.top),
+      left: Math.max(acc.left, r.left),
+      right: Math.min(acc.right, r.right),
+      bottom: Math.min(acc.bottom, r.bottom),
+    };
+  }, start);
+};
+
+export const selectionAnchor = (editor: Editor, clip: FloatingBox): FloatingAnchor => {
+  const { from, to } = editor.state.selection;
+  return {
+    first: toBox(editor.view.coordsAtPos(from, 1)),
+    last: toBox(editor.view.coordsAtPos(to, -1)),
+    clip,
+  };
+};
+
+// why: entity-level comments have no cloud in the text — fall back to the top
+//      of the editor so their popover still opens somewhere sensible.
+export const cloudAnchor = (
+  host: HTMLElement,
+  commentId: string | null,
+  clip: FloatingBox,
+): FloatingAnchor => {
+  const cloud = commentId
+    ? host.querySelector(`.mc-comment-cloud[data-comment-id="${commentId}"]`)
+    : null;
+  if (cloud) {
+    const box = toBox(cloud.getBoundingClientRect());
+    return { first: box, last: box, clip };
+  }
+  const top = Math.max(host.getBoundingClientRect().top, clip.top);
+  const box = { top, bottom: top, left: clip.left, right: clip.right };
+  return { first: box, last: box, clip };
 };
 
 export const blockIdAtSelection = (editor: Editor): string | null => {
@@ -96,12 +148,4 @@ const blockBoundsAt = ($pos: ResolvedPos): BlockBounds | null => {
     return { id, contentStart, contentEnd: contentStart + node.content.size };
   }
   return null;
-};
-
-export const cloudRect = (host: HTMLElement, commentId: string): LocalPosition => {
-  const cloud = host.querySelector(`.mc-comment-cloud[data-comment-id="${commentId}"]`);
-  if (!cloud) return { top: 0, left: 0 };
-  const rect = cloud.getBoundingClientRect();
-  const hostRect = host.getBoundingClientRect();
-  return { top: rect.bottom - hostRect.top + 6, left: rect.left - hostRect.left };
 };

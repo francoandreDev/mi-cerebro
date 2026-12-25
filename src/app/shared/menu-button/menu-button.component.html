@@ -1,0 +1,50 @@
+<button
+  #trigger
+  type="button"
+  [class]="triggerClass()"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="iconOnly() ? label() : null"
+  [title]="iconOnly() ? label() : ''"
+  [disabled]="disabled()"
+  (click)="toggle($event)"
+  (keydown)="onKey($event)"
+>
+  @if (icon(); as name) {
+    <mc-icon [name]="name" />
+  }
+  @if (!iconOnly()) {
+    <span>{{ label() }}</span>
+    @if (variant() === 'ghost' || variant() === 'primary') {
+      <span class="chev" aria-hidden="true">▾</span>
+    }
+  }
+</button>
+<ul #menu class="menu" popover="manual" role="menu" [attr.aria-label]="label()">
+  @for (opt of options(); track opt.key) {
+    @if (opt.separator) {
+      <li role="separator" class="separator"></li>
+    }
+    <li role="none">
+      <button
+        type="button"
+        class="item"
+        tabindex="-1"
+        [class.danger]="opt.danger"
+        [attr.role]="opt.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
+        [attr.aria-checked]="opt.checked"
+        [disabled]="opt.disabled"
+        (click)="pick(opt, $event)"
+        (keydown)="onKey($event)"
+      >
+        @if (opt.icon; as name) {
+          <mc-icon [name]="name" />
+        }
+        <span class="text">{{ opt.label }}</span>
+        @if (opt.checked) {
+          <mc-icon name="check" />
+        }
+      </button>
+    </li>
+  }
+</ul>

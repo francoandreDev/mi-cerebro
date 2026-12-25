@@ -1,0 +1,68 @@
+/* The sky is dark in both themes, so its colors are fixed here instead of following
+   the theme tokens. Shared by the sky (/goals) and a goal's own canvas (/goals/:id). */
+:host {
+  --sky: #0a1230;
+  --sky-line: #7f9fd6;
+  --sky-dust: #9fb8e8;
+  --sky-text: #e6edf3;
+  --sky-text-muted: #a9bde0;
+  --star: #cfe3ff;
+  --star-done: #ffd98a;
+  --sky-soon: #ffd98a;
+  --sky-overdue: #ff9a94;
+}
+.star {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--star);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+.star::before,
+.star::after {
+  grid-area: 1 / 1;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+.star::before {
+  width: 26px;
+  height: 26px;
+  opacity: 0.14;
+}
+.star::after {
+  width: 10px;
+  height: 10px;
+}
+.star.done {
+  color: var(--star-done);
+}
+.star.done::before {
+  width: 41px;
+  height: 41px;
+}
+.star.done::after {
+  width: 16px;
+  height: 16px;
+}
+.star:hover::before {
+  opacity: 0.3;
+}
+.star:focus-visible {
+  outline: 2px solid var(--sky-text);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.lines {
+  fill: none;
+  stroke: var(--sky-line);
+  stroke-width: 1.5;
+}

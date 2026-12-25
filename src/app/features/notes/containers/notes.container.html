@@ -3,55 +3,39 @@
   (confirmed)="confirm.accept()"
   (cancelled)="confirm.cancel()"
 />
-<div class="pane">
-  <header class="topbar">
-    <button type="button" class="back" (click)="onBackToIndex()">
-      <mc-icon name="arrow-left" />
-      <span>{{ t('notes.backToIndex') }}</span>
+<mc-folder-action-dialog
+  [state]="folders.dialog.state()"
+  (textSubmitted)="folders.dialog.submitText($event)"
+  (cancelled)="folders.dialog.cancel()"
+/>
+@if (session.active(); as note) {
+  <mc-note-editor-pane
+    [note]="note"
+    [folder]="session.folder()"
+    [updatedAt]="session.updatedAt()"
+    [status]="session.status()"
+    [availableTags]="tags()"
+    [editable]="session.editable()"
+    (titleChange)="session.setTitle($event)"
+    (bodyChange)="session.setBody($event)"
+    (removeNote)="onDelete()"
+    (moveToFolder)="onMove(note.id)"
+    (addTag)="session.addTag($event)"
+    (removeTag)="session.removeTag($event)"
+    (scheduledForChange)="session.setScheduledFor($event)"
+  >
+    <mc-note-lock-banner entityBanner [lock]="session.lock" />
+  </mc-note-editor-pane>
+} @else {
+  <mc-empty-state icon="note" [title]="t('notes.selectOne')">
+    <button
+      type="button"
+      class="mc-btn mc-btn--primary"
+      [disabled]="creating()"
+      (click)="onCreateNote()"
+    >
+      <mc-icon name="plus" />
+      {{ t('notes.new') }}
     </button>
-  </header>
-  @if (active(); as note) {
-    @if (lock.showForeign()) {
-      <mc-lock-banner
-        data-tutorial="notes-lock-banner"
-        kind="foreign"
-        [title]="t('notes.lock.foreign.title')"
-        [message]="t('notes.lock.foreign.message')"
-        [readonlyLabel]="t('notes.lock.foreign.readonly')"
-        [takeoverLabel]="t('notes.lock.foreign.takeover')"
-        (readonly)="lock.acceptReadonly()"
-        (takeover)="lock.takeover()"
-      />
-    } @else if (lock.showEvicted()) {
-      <mc-lock-banner
-        data-tutorial="notes-lock-banner"
-        kind="evicted"
-        [title]="t('notes.lock.evicted.title')"
-        [message]="t('notes.lock.evicted.message')"
-        [dismissLabel]="t('notes.lock.evicted.dismiss')"
-        (dismiss)="lock.dismissEvicted()"
-      />
-    }
-    <mc-note-editor-pane
-      [note]="note"
-      [status]="status()"
-      [availableTags]="tags()"
-      [editable]="lock.editable()"
-      (titleChange)="onTitleChange($event)"
-      (bodyChange)="onBodyChange($event)"
-      (removeNote)="onDelete()"
-      (addTag)="onAddTag($event)"
-      (removeTag)="onRemoveTag($event)"
-      (scheduledForChange)="onScheduledForChange($event)"
-    />
-  } @else {
-    <div class="empty">
-      <mc-icon name="note" class="empty-icon mc-anim-float" />
-      <p>{{ t('notes.selectOne') }}</p>
-      <button type="button" class="create" [disabled]="creating()" (click)="onCreateNote()">
-        <mc-icon name="plus" />
-        <span>{{ t('notes.new') }}</span>
-      </button>
-    </div>
-  }
-</div>
+  </mc-empty-state>
+}

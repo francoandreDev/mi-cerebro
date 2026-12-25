@@ -1,45 +1,116 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { I18nService } from '@core/i18n/i18n.service';
-import type { TranslationKey } from '@core/i18n/i18n.types';
+import { SettingsService } from '@core/settings/settings.service';
 import { IconComponent } from '@shared/icon/icon.component';
-import { McDatePipe } from '@shared/pipes/mc-date.pipe';
+import { shortDate } from '@shared/utils/short-date';
 
+import { isoDay } from '../services/task-buckets';
+
+// The task's due dates as plain text, like mc-entity-date, but for a list of them.
 @Component({
   selector: 'mc-due-dates-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [McDatePipe, IconComponent],
+  imports: [IconComponent],
   template: `
-    <div class="wrap">
-      @for (d of dates(); track d) {
-        <span class="chip mc-anim-pop" [class.overdue]="isOverdue(d)">
-          <mc-icon [name]="isOverdue(d) ? 'alarm' : 'calendar-blank'" class="chip-icon" />
-          <span>{{ friendlyLabel(d) || (d | mcDate) }}</span>
-          @if (editable()) {
-            <button
-              type="button"
-              class="x"
-              [attr.aria-label]="t('tasks.due.remove')"
-              (click)="remove.emit(d)"
-            >
-              <mc-icon name="x" />
-            </button>
-          }
-        </span>
-      }
-      @if (editable()) {
+    @for (d of rows(); track d.date) {
+      <div class="row">
+        <span class="date" [class.overdue]="d.overdue">{{ d.label }}</span>
+        @if (editable()) {
+          <button
+            type="button"
+            class="remove"
+            [attr.aria-label]="i18n.t('tasks.due.removeOne', { date: d.label })"
+            (click)="remove.emit(d.date)"
+          >
+            <mc-icon name="x" />
+          </button>
+        }
+      </div>
+    }
+    @if (adding()) {
+      <form (submit)="commit($event, field.value)">
         <input
+          #field
           type="date"
-          class="input"
-          [value]="draft()"
           [min]="today()"
-          [attr.aria-label]="t('tasks.due.add')"
-          (change)="onPick($event)"
+          [attr.aria-label]="i18n.t('tasks.due.add')"
+          (keydown.escape)="adding.set(false)"
         />
-      }
-    </div>
+        <button type="submit" class="mc-btn">{{ i18n.t('tasks.due.save') }}</button>
+      </form>
+    } @else if (editable()) {
+      <button type="button" class="add" (click)="start()">
+        {{ i18n.t(dates().length === 0 ? 'tasks.due.add' : 'tasks.due.addAnother') }}
+      </button>
+    } @else if (dates().length === 0) {
+      {{ i18n.t('entity.date.none') }}
+    }
   `,
-  styleUrl: './due-dates-picker.component.css',
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .date {
+      color: var(--mc-fg-primary);
+    }
+    .date.overdue {
+      color: var(--mc-danger-text);
+    }
+    .remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      min-height: 24px;
+      color: var(--mc-fg-muted);
+      font-size: 12px;
+    }
+    .add {
+      min-height: 24px;
+      padding: 0;
+      color: var(--mc-fg-muted);
+      font-size: 14px;
+      text-align: left;
+    }
+    .add:hover,
+    .remove:hover {
+      color: var(--mc-fg-primary);
+    }
+    .add:hover {
+      text-decoration: underline;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    input {
+      min-width: 0;
+      padding: 2px 8px;
+      font-size: 14px;
+    }
+  `,
 })
 export class DueDatesPickerComponent {
   readonly dates = input.required<readonly string[]>();
@@ -47,43 +118,36 @@ export class DueDatesPickerComponent {
   readonly add = output<string>();
   readonly remove = output<string>();
 
-  private readonly i18n = inject(I18nService);
-  protected readonly draft = signal('');
+  protected readonly i18n = inject(I18nService);
+  private readonly settings = inject(SettingsService);
+  private readonly injector = inject(Injector);
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  protected readonly adding = signal(false);
 
-  protected t(key: TranslationKey): string {
-    return this.i18n.t(key);
-  }
+  protected readonly rows = computed(() => {
+    const now = new Date();
+    const today = this.today();
+    return this.dates().map((date) => {
+      const day = date.slice(0, 10);
+      const overdue = day < today;
+      const label = shortDate(day, overdue ? 'left' : 'day', now, this.settings.timezone());
+      return { date, label, overdue };
+    });
+  });
 
   protected today(): string {
-    return today();
+    return isoDay(new Date(), this.settings.timezone());
   }
 
-  protected onPick(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (value === '' || value < today()) return;
-    if (this.dates().includes(value)) {
-      this.draft.set('');
-      return;
-    }
-    this.add.emit(value);
-    this.draft.set('');
-    (event.target as HTMLInputElement).value = '';
+  protected start(): void {
+    this.adding.set(true);
+    afterNextRender(() => this.field()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  protected isOverdue(date: string): boolean {
-    return date < today();
-  }
-
-  protected friendlyLabel(date: string): string {
-    if (date === today()) return this.t('tasks.due.today');
-    if (date === tomorrow()) return this.t('tasks.due.tomorrow');
-    return '';
+  protected commit(event: Event, value: string): void {
+    event.preventDefault();
+    if (value === '' || value < this.today()) return;
+    if (!this.dates().includes(value)) this.add.emit(value);
+    this.adding.set(false);
   }
 }
-
-const today = (): string => new Date().toISOString().slice(0, 10);
-const tomorrow = (): string => {
-  const t = new Date();
-  t.setDate(t.getDate() + 1);
-  return t.toISOString().slice(0, 10);
-};

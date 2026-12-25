@@ -1,0 +1,39 @@
+@if (track(); as current) {
+  <div #bar class="wrap" [class.narrow]="narrow()">
+    <section class="bar" data-tutorial="mini-player" [attr.aria-label]="t('music.miniPlayer')">
+      <button
+        type="button"
+        class="song"
+        [attr.aria-label]="t('music.openPlayer') + ': ' + title() + ', ' + artist()"
+        [title]="t('music.openPlayer')"
+        (click)="openPlayer()"
+      >
+        <mc-track-cover [path]="current.coverPath" />
+        <span class="names">
+          <span class="title mc-ellipsis">{{ title() }}</span>
+          <span class="artist mc-ellipsis">{{ artist() }}</span>
+        </span>
+      </button>
+      @if (!narrow()) {
+        <mc-track-waveform
+          [label]="t('music.waveform.aria')"
+          [peaks]="peaks()"
+          [status]="waveformStatus()"
+          [currentTime]="player.currentTime()"
+          [duration]="player.duration()"
+          (seek)="player.seekTo($event)"
+        />
+        <span class="times" aria-hidden="true">{{ times() }}</span>
+      }
+      <mc-player-transport [compact]="narrow()" />
+      <mc-menu-button
+        variant="quiet"
+        icon="dots-three-vertical"
+        [iconOnly]="true"
+        [label]="t('music.more')"
+        [options]="options()"
+        (choose)="onOption($event)"
+      />
+    </section>
+  </div>
+}

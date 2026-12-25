@@ -26,7 +26,7 @@ export interface RailGroup {
         <button
           type="button"
           class="axis-btn"
-          [class.on]="axis() === 'alpha'"
+          [attr.aria-pressed]="axis() === 'alpha'"
           (click)="onAxis('alpha')"
         >
           {{ t('lists.board.axisAlpha') }}
@@ -34,7 +34,7 @@ export interface RailGroup {
         <button
           type="button"
           class="axis-btn"
-          [class.on]="axis() === 'tag'"
+          [attr.aria-pressed]="axis() === 'tag'"
           (click)="onAxis('tag')"
         >
           {{ t('lists.board.axisTag') }}
@@ -50,6 +50,7 @@ export interface RailGroup {
               [class.empty]="g.empty"
               [attr.aria-label]="jumpAria(g.label)"
               [attr.aria-current]="g.key === activeKey() ? 'true' : null"
+              [disabled]="g.empty"
               (click)="jump.emit(g.key)"
             >
               @if (g.color) {
@@ -65,13 +66,7 @@ export interface RailGroup {
   styles: `
     :host {
       display: block;
-      position: sticky;
-      top: 0;
-      align-self: flex-start;
-      max-height: 100vh;
-      overflow-y: auto;
-      padding: var(--mc-space-2) var(--mc-space-1);
-      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      flex: none;
     }
     .rail {
       display: flex;
@@ -84,24 +79,24 @@ export interface RailGroup {
       flex-direction: column;
       gap: 2px;
       padding-bottom: var(--mc-space-2);
-      border-bottom: 1px dashed var(--mc-chalk-muted, #8a8e7a);
+      border-bottom: 1px dashed var(--mc-chalk-line);
     }
     .axis-btn {
       background: transparent;
       border: 0;
-      color: var(--mc-chalk-muted, #8a8e7a);
+      color: var(--mc-chalk-body);
       font-family: 'Caveat', 'Kalam', cursive;
       font-size: 1.05rem;
       cursor: pointer;
       padding: 2px 4px;
       border-radius: var(--mc-radius-sm);
     }
-    .axis-btn.on {
-      color: var(--mc-chalk-title, #f1f5d8);
+    .axis-btn[aria-pressed='true'] {
+      color: var(--mc-chalk-title);
       background: rgba(255, 255, 255, 0.06);
     }
     .axis-btn:focus-visible {
-      outline: 2px dashed var(--mc-chalk-title, #f1f5d8);
+      outline: 2px dashed var(--mc-chalk-title);
       outline-offset: 1px;
     }
     .jumpers {
@@ -122,15 +117,15 @@ export interface RailGroup {
       cursor: pointer;
       padding: 3px 6px;
       border-radius: var(--mc-radius-sm);
-      color: var(--mc-chalk-title, #f1f5d8);
+      color: var(--mc-chalk-title);
       font-family: 'Caveat', 'Kalam', cursive;
       font-size: 1.1rem;
       line-height: 1;
       text-align: left;
     }
     .jumper.empty {
-      color: var(--mc-chalk-muted, #8a8e7a);
-      opacity: 0.45;
+      color: var(--mc-chalk-body);
+      opacity: 0.5;
       cursor: default;
     }
     .jumper:hover:not(.empty) {
@@ -141,7 +136,7 @@ export interface RailGroup {
       color: #fff;
     }
     .jumper:focus-visible {
-      outline: 2px dashed var(--mc-chalk-title, #f1f5d8);
+      outline: 2px dashed var(--mc-chalk-title);
       outline-offset: 1px;
     }
     .dot {
@@ -151,7 +146,10 @@ export interface RailGroup {
       flex-shrink: 0;
       box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
     }
+    /* why: chalk letters lean out of their box and Ñ carries its tilde above it;
+       without this room overflow: hidden cuts both. */
     .label {
+      padding: 0.15em 0.3em 0 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

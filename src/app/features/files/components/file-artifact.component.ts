@@ -12,21 +12,8 @@ import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 import { IconComponent } from '@shared/icon/icon.component';
 
-import {
-  displayLabel,
-  extFromName,
-  formatBytes,
-  type FileItem,
-} from '../models/file-collection.types';
-
-export type FileArtifactVariant =
-  | 'polaroid'
-  | 'pdf-sheet'
-  | 'thermal-receipt'
-  | 'envelope'
-  | 'cassette'
-  | 'vhs'
-  | 'postit';
+import { displayLabel, formatBytes, type FileItem } from '../models/file-collection.types';
+import { extLabelOf, variantOf } from '../models/file-variant';
 
 export interface FilePreview {
   readonly kind: 'image' | 'pdf';
@@ -75,35 +62,8 @@ export class FileArtifactComponent {
 
   private readonly i18n = inject(I18nService);
 
-  protected readonly variant = computed<FileArtifactVariant>(() => {
-    const it = this.item();
-    const m = (it.mime || '').toLowerCase();
-    if (m.startsWith('image/')) return 'polaroid';
-    if (m === 'application/pdf') return 'pdf-sheet';
-    if (m.startsWith('audio/')) return 'cassette';
-    if (m.startsWith('video/')) return 'vhs';
-    if (m.startsWith('text/') || m === 'application/json') return 'thermal-receipt';
-    if (
-      m === 'application/zip' ||
-      m === 'application/x-7z-compressed' ||
-      m === 'application/x-rar-compressed' ||
-      m === 'application/gzip' ||
-      m === 'application/x-tar'
-    )
-      return 'envelope';
-    const ext = extFromName(it.originalName, '');
-    if (ext === 'pdf') return 'pdf-sheet';
-    if (['mp3', 'wav', 'ogg', 'm4a', 'flac'].includes(ext)) return 'cassette';
-    if (['mp4', 'mov', 'mkv', 'webm', 'avi'].includes(ext)) return 'vhs';
-    if (['zip', '7z', 'rar', 'gz', 'tar'].includes(ext)) return 'envelope';
-    if (['txt', 'md', 'csv', 'json', 'log'].includes(ext)) return 'thermal-receipt';
-    return 'postit';
-  });
-
-  protected readonly extLabel = computed(
-    () => extFromName(this.item().originalName, '').toUpperCase() || 'BIN',
-  );
-
+  protected readonly variant = computed(() => variantOf(this.item()));
+  protected readonly extLabel = computed(() => extLabelOf(this.item()));
   protected readonly sizeLabel = computed(() => formatBytes(this.item().bytes));
 
   protected readonly jitterStyle = computed(() => {

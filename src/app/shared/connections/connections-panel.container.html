@@ -1,4 +1,36 @@
-@if (hasAny()) {
+@if (plain()) {
+  <div class="plain">
+    @for (r of flat(); track r.relationId) {
+      <div class="plain-row">
+        <button
+          type="button"
+          class="plain-entity"
+          [disabled]="r.title === null"
+          [title]="r.contextSnippet ?? ''"
+          (click)="open(r)"
+        >
+          {{ r.title === null ? t('connections.orphaned') : r.title || t('connections.untitled') }}
+        </button>
+        <button
+          type="button"
+          class="plain-unlink"
+          [attr.aria-label]="t('connections.unlink') + ': ' + (r.title ?? '')"
+          [title]="t('connections.unlink')"
+          (click)="unlink(r.relationId)"
+        >
+          <mc-icon name="x" />
+        </button>
+      </div>
+    } @empty {
+      <span>{{ t('entity.connections.none') }}</span>
+    }
+    @if (flat().length > 0) {
+      <button type="button" class="plain-map" (click)="graphOpen.set(true)">
+        {{ t('connections.viewOnMap') }}
+      </button>
+    }
+  </div>
+} @else if (hasAny()) {
   <section class="connections">
     <button type="button" class="view-map" (click)="graphOpen.set(true)">
       <mc-icon name="share-network" />

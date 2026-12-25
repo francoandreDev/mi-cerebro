@@ -16,18 +16,22 @@ import { WRITING_KIND } from '@features/writings/models/writing.types';
 import { WritingsService } from '@features/writings/services/writings.service';
 
 import {
+  earliestDue,
+  latestChapterPerBook,
   mergeRecentEntries,
   mergeResurfacePool,
   resolveContinuityEntry,
   selectActiveGoals,
   selectRelatedEntries,
   selectResurfaceEntries,
+  selectRingingReminders,
   selectTodayTasks,
   selectUpcomingReminders,
   DASHBOARD_RESURFACE_LIMIT,
   DASHBOARD_RESURFACE_STALE_DAYS,
 } from './dashboard-filters';
 import { loadResurfaceExcluded, saveResurfaceExcluded } from './dashboard-resurface-storage';
+import { localDay, wallClock } from './local-day';
 import type {
   DashboardGoalItem,
   DashboardRecentEntry,
@@ -38,13 +42,11 @@ import type {
 
 const RELATED_CANDIDATE_KINDS = [NOTE_KIND, WRITING_KIND, LIST_KIND];
 
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
-
-// why: lives in core/ instead of features/dashboard to expose a read-only
-//      aggregation of several features' summaries without making dashboard
+// why: lives in core/ instead of features/home to expose a read-only
+//      aggregation of several features' summaries without making home
 //      import a sibling feature (§4.2 regla 10). Mirrors CalendarEventsService.
-//      Widgets consume the DashboardXItem view types (dashboard.types.ts),
-//      never the raw feature summaries, so features/dashboard/** stays
+//      Its lists consume the DashboardXItem view types (dashboard.types.ts),
+//      never the raw feature summaries, so features/home/** stays
 //      clear of the no-restricted-imports rule 10 lint gate.
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -70,15 +72,25 @@ export class DashboardService {
   private readonly resurfaceModeSignal = signal<DashboardResurfaceMode>('random');
   readonly resurfaceMode = this.resurfaceModeSignal.asReadonly();
 
+  // why: dates and "hace 5 min" depend on the clock, not only on the data; without a
+  //      signal, Hoy left open overnight would keep yesterday's list.
+  private readonly nowSignal = signal(new Date());
+  readonly now = this.nowSignal.asReadonly();
+  private readonly today = computed(() => localDay(this.now(), this.settings.timezone()));
+
   readonly todayTasks = computed<readonly DashboardTaskItem[]>(() => {
-    const today = todayIso();
-    return selectTodayTasks(this.tasks.summaries(), new Date()).map((t) => {
-      const dueDate = t.dueDates[0] ?? null;
+    const today = this.today();
+    const timezone = this.settings.timezone();
+    return selectTodayTasks(this.tasks.summaries(), today, (at) =>
+      localDay(new Date(at), timezone),
+    ).map((t) => {
+      const dueDate = earliestDue(t);
       return {
         id: t.id,
         title: t.title,
+        done: t.done,
         dueDate,
-        overdue: dueDate !== null && dueDate.slice(0, 10) < today,
+        overdue: !t.done && dueDate !== null && dueDate < today,
         tags: t.tags,
       };
     });
@@ -86,29 +98,56 @@ export class DashboardService {
 
   readonly activeGoals = computed<readonly DashboardGoalItem[]>(() => {
     const thresholdDays = this.settings.state().goals.dormantThresholdDays;
-    const now = Date.now();
-    return selectActiveGoals(this.goals.summaries(), new Date()).map((g) => ({
+    const now = this.now().getTime();
+    return selectActiveGoals(this.goals.summaries(), this.today()).map((g) => ({
       id: g.id,
       title: g.title,
-      deadline: g.deadline,
-      stepsDone: g.stepsDone,
-      stepsTotal: g.stepsTotal,
-      tags: g.tags,
+      progress: g.stepsTotal > 0 ? (100 * g.stepsDone) / g.stepsTotal : g.progress,
+      nextStep: g.steps.find((s) => !s.done)?.title ?? null,
+      hasSteps: g.stepsTotal > 0,
       dormant: isGoalDormant(g.completed, g.lastProgressAt, thresholdDays, now),
     }));
   });
 
   readonly upcomingReminders = computed<readonly DashboardReminderItem[]>(() =>
-    selectUpcomingReminders(this.reminders.summaries()).map((r) => ({
+    selectUpcomingReminders(this.reminders.summaries(), wallClock(this.now())).map((r) => ({
       id: r.id,
       title: r.title,
-      nextPingAt: r.nextPingAt,
+      dueAt: r.dueAt,
     })),
   );
 
-  readonly recentEntries = computed(() =>
-    mergeRecentEntries(this.notes.summaries(), this.writings.summaries()),
+  readonly ringingReminders = computed(() =>
+    selectRingingReminders(this.reminders.summaries(), wallClock(this.now())),
   );
+
+  readonly recentEntries = computed(() =>
+    mergeRecentEntries(
+      this.notes.summaries(),
+      this.writings.summaries(),
+      this.lists.summaries(),
+      latestChapterPerBook(this.books.summaries(), this.books.chaptersIndex()),
+    ),
+  );
+
+  /** Nothing written anywhere yet: Hoy leads with the first steps instead of empty lists. */
+  readonly isEmpty = computed(
+    () =>
+      this.recentEntries().length === 0 &&
+      this.tasks.summaries().length === 0 &&
+      this.goals.summaries().length === 0 &&
+      this.reminders.summaries().length === 0 &&
+      this.books.summaries().length === 0,
+  );
+
+  tick(): void {
+    this.nowSignal.set(new Date());
+  }
+
+  async setTaskDone(id: string, done: boolean): Promise<void> {
+    const task = await this.tasks.read(id);
+    await this.tasks.save({ ...task, done });
+  }
 
   private readonly resurfacePool = computed<readonly DashboardRecentEntry[]>(() =>
     mergeResurfacePool(
@@ -119,7 +158,7 @@ export class DashboardService {
     ),
   );
 
-  // why: the entity the user was on right before /dashboard, resolved
+  // why: the entity the user was on right before Hoy, resolved
   //      against the same pool "related" mode searches over — null (no
   //      context) is what makes the widget hide the toggle instead of
   //      showing a mode that would just silently do nothing.
@@ -151,20 +190,19 @@ export class DashboardService {
     this.resurfaceModeSignal.set(mode);
   }
 
-  // why: dispatched once per /dashboard visit (see DashboardContainer) —
-  //      cheap no-op on repeat calls within the same session, since
-  //      BooksService dedupes behind an in-flight promise. Returns the
-  //      promise (rather than swallowing it with `void`) so the caller can
-  //      route a rejection — e.g. a dropped FS permission surfacing as an
-  //      AppError from BooksService.chaptersDir/readBook — through
-  //      ErrorService instead of it becoming a silent unhandled rejection.
-  //      Unlike books.refresh() at boot (which entity-ready.guard.ts
-  //      deliberately lets fail silently because the container's own read
-  //      shows the real error — see that guard's comment), nothing else
-  //      ever calls ensureChaptersIndexLoaded, so no other layer catches
-  //      this one.
-  ensureChaptersIndexLoaded(): Promise<void> {
-    return this.books.ensureChaptersIndexLoaded();
+  private chaptersStamp = '';
+
+  // why: called on every visit to Hoy. The chapter index is not live (BooksService loads
+  //      it once), so it is rebuilt only when some book was saved since the last visit —
+  //      walking every chapter file each time would be wasted work. The promise goes back
+  //      to the caller, which reports a rejection through ErrorService.
+  async loadChapters(): Promise<void> {
+    const first = this.chaptersStamp === '';
+    await this.books.ensureChaptersIndexLoaded();
+    const stamp = this.books.summaries().reduce((m, b) => (b.updatedAt > m ? b.updatedAt : m), '-');
+    if (stamp === this.chaptersStamp) return;
+    this.chaptersStamp = stamp;
+    if (!first) await this.books.refreshChaptersIndex();
   }
 
   // why: excluye lo mostrado antes de recomputar, para que el próximo pick

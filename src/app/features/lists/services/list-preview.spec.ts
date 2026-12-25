@@ -19,20 +19,11 @@ describe('buildListPreview', () => {
     expect(buildListPreview(body)).toEqual({ items: [], itemCount: 0 });
   });
 
-  it('keeps up to 4 items in items[] but counts the total', () => {
-    const body = doc([
-      bulletList([
-        listItem('a'),
-        listItem('b'),
-        listItem('c'),
-        listItem('d'),
-        listItem('e'),
-        listItem('f'),
-      ]),
-    ]);
-    const out = buildListPreview(body);
-    expect(out.items).toEqual(['a', 'b', 'c', 'd']);
-    expect(out.itemCount).toBe(6);
+  it('keeps up to 8 items in items[] but counts the total', () => {
+    const letters = [...'abcdefghij'];
+    const out = buildListPreview(doc([bulletList(letters.map(listItem))]));
+    expect(out.items).toEqual(letters.slice(0, 8));
+    expect(out.itemCount).toBe(10);
   });
 
   it('clamps long items with an ellipsis', () => {

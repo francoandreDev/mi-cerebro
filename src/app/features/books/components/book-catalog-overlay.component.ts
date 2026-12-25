@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
+  ElementRef,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -12,7 +15,10 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
 
+import { BgColorDirective } from '@shared/directives/bg-color.directive';
+import { bookColor } from '@shared/entity-cards/book-color';
 import { IconComponent } from '@shared/icon/icon.component';
+import { TextFieldComponent } from '@shared/ui/text-field.component';
 
 import type { BookSummary } from '../models/book.types';
 
@@ -23,14 +29,14 @@ export interface CatalogShelf {
   readonly pinned: boolean;
 }
 
-// why: overlay tipo libro abierto que lista estantes + libros del workspace.
+// why: diálogo que lista estantes + libros del workspace.
 //      UI pura, sin persistencia: cada apertura refleja el estado actual.
 //      El filtro interior y las dos listas scrollables hacen que escale a
 //      cientos de libros sin volverse inviable.
 @Component({
   selector: 'mc-book-catalog-overlay',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [BgColorDirective, IconComponent, TextFieldComponent],
   templateUrl: './book-catalog-overlay.component.html',
   styleUrl: './book-catalog-overlay.component.css',
 })
@@ -42,6 +48,13 @@ export class BookCatalogOverlayComponent {
   readonly togglePin = output<string>();
 
   private readonly i18n = inject(I18nService);
+
+  constructor() {
+    const host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const opener = document.activeElement;
+    afterNextRender(() => host.querySelector('input')?.focus());
+    inject(DestroyRef).onDestroy(() => opener instanceof HTMLElement && opener.focus());
+  }
 
   // why: null = sin filtro de estante (muestra todos). Caso default.
   protected readonly selectedFolder = signal<string | null>(null);
@@ -67,10 +80,6 @@ export class BookCatalogOverlayComponent {
   protected t(key: TranslationKey, params?: Record<string, string | number>): string {
     return this.i18n.t(key, params);
   }
-  protected onQuery(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    if (target) this.query.set(target.value);
-  }
   protected selectShelf(folder: string | null): void {
     this.selectedFolder.set(folder);
   }
@@ -81,14 +90,13 @@ export class BookCatalogOverlayComponent {
   protected onBookClick(id: string): void {
     this.pick.emit(id);
   }
-  protected onClose(event?: Event): void {
-    event?.preventDefault();
-    this.dismiss.emit();
-  }
   @HostListener('document:keydown.escape', ['$event'])
   protected onEscape(event: Event): void {
     event.preventDefault();
     this.dismiss.emit();
+  }
+  protected colorOf(b: BookSummary): string {
+    return bookColor(b.id, b.accent);
   }
   protected displayTitle(b: BookSummary): string {
     return b.title || this.untitledLabel();

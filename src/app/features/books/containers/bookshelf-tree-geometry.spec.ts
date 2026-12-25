@@ -16,6 +16,8 @@ const book = (id: string): BookSummary => ({
   back: { kind: 'auto' },
   accent: null,
   subtitle: '',
+  chapters: [],
+  bookmark: null,
 });
 
 const shelf = (folder: string, books: readonly BookSummary[]): CatalogShelf => ({

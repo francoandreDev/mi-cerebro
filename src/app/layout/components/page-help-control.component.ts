@@ -1,91 +1,46 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 
 import { I18nService } from '@core/i18n/i18n.service';
-import { routePageId } from '@core/shortcuts/route-page-id';
 import { KeyboardHelpService } from '@core/shortcuts/keyboard-help.service';
+import { routePageId } from '@core/shortcuts/route-page-id';
 import { TutorialService } from '@core/tutorials/tutorial.service';
-import { IconComponent } from '@shared/icon/icon.component';
+import { MenuButtonComponent, type MenuOption } from '@shared/menu-button/menu-button.component';
 
-import { TutorialPickerMenuComponent } from './tutorial-picker-menu.component';
+import { BackupStatusService } from '../containers/backup-status.service';
 
-// why: single fixed entry point for "guía de la página" + "atajos de la
-//      página", mounted once in the shell — replaces the old situation
-//      where '?' was the only way in, with zero visible affordance
-//      anywhere (auditoría 03).
+const FLOW_PREFIX = 'flow:';
+
+// why: single entry point for "guía de la página" and "atajos", next to the brand
+//      instead of floating over the page, where it covered content and bars.
 @Component({
   selector: 'mc-page-help-control',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TutorialPickerMenuComponent],
+  imports: [MenuButtonComponent],
   template: `
-    @if (pickerOpen()) {
-      <mc-tutorial-picker-menu
-        [flows]="pageFlows()"
-        (pick)="startFlow($event)"
-        (dismiss)="pickerOpen.set(false)"
-      />
-    }
-    <div class="wrap">
-      @if (canGuide()) {
-        <button
-          type="button"
-          class="btn"
-          [title]="i18n.t('tutorial.control.open')"
-          [attr.aria-label]="i18n.t('tutorial.control.open')"
-          (click)="openGuide()"
-        >
-          <mc-icon name="sparkle" />
-        </button>
-      }
-      <button
-        type="button"
-        class="btn"
-        [title]="i18n.t('tutorial.control.shortcuts')"
-        [attr.aria-label]="i18n.t('tutorial.control.shortcuts')"
-        (click)="openShortcuts()"
-      >
-        <mc-icon name="keyboard" />
-      </button>
-    </div>
-  `,
-  styles: `
-    .wrap {
-      position: fixed;
-      right: var(--mc-space-4, 16px);
-      bottom: calc(var(--mc-mini-player-h, 0px) + var(--mc-space-4, 16px));
-      display: flex;
-      flex-direction: column;
-      gap: var(--mc-space-2, 8px);
-      z-index: 60;
-    }
-    .btn {
-      width: 2.25rem;
-      height: 2.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: var(--mc-radius-pill, 9999px);
-      background: var(--mc-bg-elevated);
-      border: 1px solid var(--mc-border-default, var(--mc-border));
-      color: var(--mc-fg-muted);
-      cursor: pointer;
-      box-shadow: var(--mc-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.2));
-    }
-    .btn:hover {
-      color: var(--mc-fg-primary);
-      border-color: var(--mc-border-strong);
-    }
+    <mc-menu-button
+      variant="quiet"
+      icon="question"
+      [iconOnly]="true"
+      [label]="i18n.t('shell.help.open')"
+      [options]="options()"
+      (choose)="onChoose($event)"
+    />
   `,
 })
 export class PageHelpControlComponent {
+  /** Something was picked, so a panel holding this control can close. */
+  readonly picked = output<void>();
+
   protected readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly tutorials = inject(TutorialService);
   private readonly keyboardHelp = inject(KeyboardHelpService);
+  private readonly backupStatus = inject(BackupStatusService);
 
-  private readonly currentPageId = toSignal(
+  private readonly pageId = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => routePageId(e.urlAfterRedirects)),
@@ -94,31 +49,30 @@ export class PageHelpControlComponent {
     { initialValue: routePageId(this.router.url) },
   );
 
-  protected readonly pageFlows = computed(() => {
-    const id = this.currentPageId();
-    return id ? this.tutorials.tutorialsForPage(id) : [];
+  protected readonly options = computed<readonly MenuOption[]>(() => {
+    const flows = this.tutorials.tutorialsForPage(this.pageId() ?? '');
+    const pageGuide = this.i18n.t('tutorial.control.open');
+    return [
+      ...flows.map((flow) => ({
+        key: FLOW_PREFIX + flow.id,
+        icon: 'sparkle' as const,
+        label: flows.length > 1 && flow.labelKey ? this.i18n.t(flow.labelKey) : pageGuide,
+      })),
+      { key: 'guide', icon: 'books', label: this.i18n.t('shell.help.guide') },
+      { key: 'shortcuts', icon: 'keyboard', label: this.i18n.t('tutorial.control.shortcuts') },
+      {
+        key: 'history',
+        icon: 'clock-counter-clockwise',
+        label: this.backupStatus.label(),
+        separator: true,
+      },
+    ];
   });
 
-  protected readonly canGuide = computed(() => this.pageFlows().length > 0);
-
-  protected readonly pickerOpen = signal(false);
-
-  protected openGuide(): void {
-    const flows = this.pageFlows();
-    const only = flows.length === 1 ? flows[0] : undefined;
-    if (only) {
-      this.tutorials.start(only.id);
-      return;
-    }
-    if (flows.length > 1) this.pickerOpen.set(true);
-  }
-
-  protected startFlow(id: string): void {
-    this.pickerOpen.set(false);
-    this.tutorials.start(id);
-  }
-
-  protected openShortcuts(): void {
-    this.keyboardHelp.openDialog();
+  protected onChoose(key: string): void {
+    this.picked.emit();
+    if (key === 'guide' || key === 'history') void this.router.navigateByUrl(`/${key}`);
+    else if (key === 'shortcuts') this.keyboardHelp.openDialog();
+    else this.tutorials.start(key.slice(FLOW_PREFIX.length));
   }
 }

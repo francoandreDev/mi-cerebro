@@ -46,7 +46,7 @@ button.icon {
   border-radius: var(--mc-radius-sm);
 
   &:hover {
-    color: var(--mc-fg-warning, #d97706);
+    color: var(--mc-warning-text);
     background: var(--mc-bg-hover);
   }
 

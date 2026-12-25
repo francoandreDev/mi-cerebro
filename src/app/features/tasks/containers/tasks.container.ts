@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { JSONContent } from '@tiptap/core';
 
 import { AutosaveService } from '@core/autosave/autosave.service';
 import { ErrorService } from '@core/errors/error.service';
 import { withReauthIfNeeded } from '@core/errors/with-reauth';
+import { FolderActionsController } from '@core/folders/folder-actions.controller';
 import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
@@ -13,6 +22,7 @@ import { extractEntityId } from '@core/routing/entity-slug';
 import { TagsService } from '@core/tags/tags.service';
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
+import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
 import { IconComponent } from '@shared/icon/icon.component';
 import { LockBannerComponent } from '@shared/lock-banner/lock-banner.component';
 
@@ -24,7 +34,13 @@ import { registerTasksEditorTutorial } from './tasks-editor.tutorial';
 @Component({
   selector: 'mc-tasks',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmDialogComponent, TaskEditorPaneComponent, LockBannerComponent, IconComponent],
+  imports: [
+    ConfirmDialogComponent,
+    FolderActionDialogComponent,
+    TaskEditorPaneComponent,
+    LockBannerComponent,
+    IconComponent,
+  ],
   templateUrl: './tasks.container.html',
   styleUrl: './tasks.container.css',
 })
@@ -41,9 +57,13 @@ export class TasksContainer {
 
   protected readonly tags = this.tagsService.tags;
   protected readonly active = signal<Task | null>(null);
+  protected readonly folder = computed(
+    () => this.tasksService.summaries().find((s) => s.id === this.active()?.id)?.folder ?? '',
+  );
   protected readonly status = signal<SaveStatus>('saved');
   protected readonly lock = new EntityLockController(TASK_KIND, this.active);
   protected readonly confirm = new ConfirmController();
+  protected readonly folders = new FolderActionsController(TASK_KIND);
 
   constructor() {
     registerTasksEditorTutorial();
@@ -62,10 +82,6 @@ export class TasksContainer {
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
-  }
-
-  protected async onBackToIndex(): Promise<void> {
-    await this.router.navigate(['/tasks']);
   }
 
   protected onTitleChange(title: string): void {
@@ -117,6 +133,15 @@ export class TasksContainer {
     this.patch((current) => {
       if (!current.tags.includes(id)) return current;
       return { ...current, tags: current.tags.filter((t) => t !== id) };
+    });
+  }
+
+  protected onMove(id: string): void {
+    if (!this.lock.guardWrite()) return;
+    this.folders.moveEntity(async (folder) => {
+      await this.workspace.ensureWritable();
+      await this.autosave.flush(id);
+      await this.tasksService.moveToFolder(id, folder);
     });
   }
 

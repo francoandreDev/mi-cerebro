@@ -33,10 +33,11 @@ const norm = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').t
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TagChipComponent, BgColorDirective],
   template: `
-    <div class="row">
+    <div class="row" [class.plain]="plain()">
       @for (tag of selectedTags(); track tag.id) {
         <mc-tag-chip
           [tag]="tag"
+          [plain]="plain()"
           [removable]="editable()"
           [dotClickable]="editable()"
           (remove)="removeTag.emit(tag.id)"
@@ -49,7 +50,7 @@ const norm = (s: string): string => s.normalize('NFKD').replace(/\p{M}/gu, '').t
           type="text"
           class="input"
           [value]="query()"
-          [placeholder]="selectedIds().length === 0 ? t('tags.placeholder') : ''"
+          [placeholder]="plain() || selectedIds().length === 0 ? t('tags.placeholder') : ''"
           [attr.aria-label]="t('tags.placeholder')"
           (input)="onInput($event)"
           (keydown)="onKey($event)"
@@ -124,6 +125,8 @@ export class TagPickerComponent {
   readonly availableTags = input.required<readonly Tag[]>();
   readonly selectedIds = input.required<readonly string[]>();
   readonly editable = input<boolean>(true);
+  /** Borderless look for the entity data column. */
+  readonly plain = input<boolean>(false);
   readonly addTag = output<string>(); // label (existing or new — service decides)
   readonly removeTag = output<string>(); // id
 

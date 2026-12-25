@@ -1,31 +1,48 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { AutosaveService } from '@core/autosave/autosave.service';
+import { ContinuityService } from '@core/continuity/continuity.service';
 import { ErrorService } from '@core/errors/error.service';
 import { withReauthIfNeeded } from '@core/errors/with-reauth';
-import { handleCreateFolder, openFolderActionDialog } from '@core/folders/folder-crud';
-import { FoldersService } from '@core/folders/folders.service';
+import { FolderActionsController } from '@core/folders/folder-actions.controller';
 import { WorkspaceService } from '@core/fs/workspace.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/i18n.types';
-import { entitySlugSegment } from '@core/routing/entity-slug';
+import { entitySlugSegment, extractEntityId } from '@core/routing/entity-slug';
 import { TagsService } from '@core/tags/tags.service';
 import { ConfirmController } from '@shared/confirm-dialog/confirm-controller';
 import { ConfirmDialogComponent } from '@shared/confirm-dialog/confirm-dialog.component';
 import { FolderActionDialogComponent } from '@shared/folder-action-dialog/folder-action-dialog.component';
-import { FolderActionDialogController } from '@shared/folder-action-dialog/folder-action-dialog.controller';
 import { FolderBreadcrumbComponent } from '@shared/folder-breadcrumb/folder-breadcrumb.component';
 import { IconComponent } from '@shared/icon/icon.component';
+import { MenuButtonComponent, type MenuOption } from '@shared/menu-button/menu-button.component';
+import { TagChipComponent } from '@shared/tags/tag-chip.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state.component';
+import { PageHeaderComponent } from '@shared/ui/page-header.component';
+import { TextFieldComponent } from '@shared/ui/text-field.component';
+import { mediaQuery } from '@shared/utils/media-query';
 import { registerQuickAddShortcut } from '@shared/utils/quick-add-shortcut';
 
-import { NoteComposeComponent } from '../components/note-compose.component';
-import { NoteSlipComponent } from '../components/note-slip.component';
-import { NotesFilterBarComponent } from '../components/notes-filter-bar.component';
+import { NoteRowComponent } from '../components/note-row.component';
+import { NoteSidePaneComponent } from '../components/note-side-pane.component';
 import type { NoteSummary } from '../models/note.types';
+import { NoteSavesService } from '../services/note-saves.service';
 import { NotesService } from '../services/notes.service';
-import { groupByRecency } from '../services/notes-recency-groups';
+import { confirmNoteDelete } from './confirm-note-delete';
+import { NoteEditSession } from './note-edit-session';
+import { NoteLockBannerContainer } from './note-lock-banner.container';
 import { registerNotesFoldersTutorial } from './notes-folders.tutorial';
 import { registerNotesTutorial } from './notes.tutorial';
 
@@ -47,99 +64,125 @@ const norm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[Ì
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ConfirmDialogComponent,
-    IconComponent,
-    NoteSlipComponent,
-    NoteComposeComponent,
-    NotesFilterBarComponent,
-    FolderBreadcrumbComponent,
+    EmptyStateComponent,
     FolderActionDialogComponent,
+    FolderBreadcrumbComponent,
+    IconComponent,
+    MenuButtonComponent,
+    NoteLockBannerContainer,
+    NoteRowComponent,
+    NoteSidePaneComponent,
+    PageHeaderComponent,
+    TagChipComponent,
+    TextFieldComponent,
   ],
   templateUrl: './notes-wall.container.html',
   styleUrl: './notes-wall.container.css',
 })
 export class NotesWallContainer {
   private readonly notesService = inject(NotesService);
-  private readonly tagsService = inject(TagsService);
-  private readonly autosave = inject(AutosaveService);
+  private readonly saves = inject(NoteSavesService);
   private readonly workspace = inject(WorkspaceService);
-  private readonly foldersService = inject(FoldersService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly errors = inject(ErrorService);
   private readonly i18n = inject(I18nService);
+  private readonly injector = inject(Injector);
+  private readonly searchField = viewChild<TextFieldComponent>('search');
 
-  constructor() {
-    registerNotesTutorial();
-    registerQuickAddShortcut('notes');
-    registerNotesFoldersTutorial();
-  }
-
-  protected readonly tags = this.tagsService.tags;
-  protected readonly summaries = this.notesService.summaries;
-  protected readonly query = signal<string>('');
-  protected readonly activeTagIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly creating = signal<boolean>(false);
+  protected readonly tags = inject(TagsService).tags;
+  protected readonly session = new NoteEditSession(true);
   protected readonly confirm = new ConfirmController();
-  protected readonly folderActionDialog = new FolderActionDialogController();
+  protected readonly folders = new FolderActionsController('note');
+  protected readonly wide = mediaQuery('(min-width: 900px)');
+  protected readonly summaries = this.notesService.summaries;
+  protected readonly allFolders = this.notesService.folders;
+  protected readonly draft = signal('');
+  protected readonly creating = signal(false);
+  protected readonly query = signal('');
+  protected readonly searchOpen = signal(false);
+  protected readonly tagsOpen = signal(false);
+  protected readonly activeTagIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly compact = signal(readCompact());
+  private readonly limit = signal(PAGE_SIZE);
+  // why: coming back from a note, the list keeps pointing at it.
+  private readonly pickedId = signal(
+    extractEntityId(inject(ContinuityService).getPreviousRoute()?.split(/[/?]/)[2] ?? ''),
+  );
 
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
   protected readonly currentFolder = computed(() => this.params().get('folder') ?? '');
-  protected readonly allFolders = this.notesService.folders;
-
-  protected readonly untitledLabel = computed(() => this.t('notes.untitledTitle'));
   protected readonly availableTags = computed(() => {
-    const used = new Set<string>();
-    for (const s of this.summaries()) for (const id of s.tags) used.add(id);
+    const used = new Set(this.summaries().flatMap((s) => s.tags));
     return this.tags().filter((t) => used.has(t.id));
   });
-  private readonly inCurrentFolder = computed<readonly NoteSummary[]>(() => {
-    const folder = this.currentFolder();
-    return this.summaries().filter((n) => n.folder === folder);
-  });
-  // why: ticker shows newest first, but service orders ascending by position.
   protected readonly visible = computed<readonly NoteSummary[]>(() => {
     const q = norm(this.query().trim());
     const tagSet = this.activeTagIds();
-    const filtered = this.inCurrentFolder().filter((n) => {
-      if (tagSet.size > 0 && !n.tags.some((id) => tagSet.has(id))) return false;
-      if (!q) return true;
-      return norm(`${n.title} ${n.preview}`).includes(q);
-    });
-    return [...filtered].reverse();
+    return this.summaries()
+      .filter((n) => n.folder === this.currentFolder())
+      .filter((n) => tagSet.size === 0 || n.tags.some((id) => tagSet.has(id)))
+      .filter((n) => !q || norm(`${n.title} ${n.preview}`).includes(q))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   });
-  protected readonly compact = signal<boolean>(readCompact());
-  private readonly limit = signal<number>(PAGE_SIZE);
   protected readonly shown = computed(() => this.visible().slice(0, this.limit()));
   protected readonly hiddenCount = computed(() =>
     Math.max(0, this.visible().length - this.limit()),
   );
-  protected readonly groups = computed(() => groupByRecency(this.shown(), new Date()));
   protected readonly hasFilter = computed(
     () => this.query().trim() !== '' || this.activeTagIds().size > 0,
   );
-  protected readonly noMatch = computed(
-    () => this.hasFilter() && this.visible().length === 0 && this.inCurrentFolder().length > 0,
-  );
-  protected readonly empty = computed(
-    () => this.inCurrentFolder().length === 0 && !this.hasFilter(),
-  );
+  protected readonly currentId = computed(() => {
+    const picked = this.pickedId();
+    return (this.visible().find((n) => n.id === picked) ?? this.visible()[0])?.id ?? null;
+  });
+  protected readonly moreOptions = computed<readonly MenuOption[]>(() => [
+    { key: 'folder', label: this.t('notes.wall.newFolder'), icon: 'folder-plus' },
+    {
+      key: 'compact',
+      label: this.t('notes.wall.density.toCompact'),
+      icon: 'rows',
+      checked: this.compact(),
+    },
+  ]);
+
+  constructor() {
+    registerNotesTutorial();
+    registerQuickAddShortcut('notes');
+    registerNotesFoldersTutorial();
+    effect(() => {
+      const id = this.wide() ? this.currentId() : null;
+      untracked(() => {
+        if (id === null) this.session.clear();
+        else if (this.session.active()?.id !== id) void this.session.load(id);
+      });
+    });
+  }
 
   protected t(key: TranslationKey): string {
     return this.i18n.t(key);
+  }
+
+  protected onPick(id: string, title: string): void {
+    if (this.wide()) this.pickedId.set(id);
+    else this.onOpen(id, title);
   }
 
   protected onOpen(id: string, title: string): void {
     void this.router.navigate(['/notes', entitySlugSegment(title, id)]);
   }
 
-  protected async onCreate(title: string): Promise<void> {
+  protected async onCreate(text: string): Promise<void> {
     if (this.creating()) return;
     this.creating.set(true);
     try {
       await this.workspace.ensureWritable();
-      await this.notesService.create(title, this.currentFolder());
+      const note = await this.notesService.create(text.trim(), this.currentFolder());
+      this.draft.set('');
+      this.onClearFilters();
+      this.pickedId.set(note.id);
     } catch (e) {
       this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize()));
     } finally {
@@ -147,33 +190,32 @@ export class NotesWallContainer {
     }
   }
 
-  protected onDelete(id: string): void {
-    const summary = this.summaries().find((s) => s.id === id);
-    const label = summary?.title || this.t('notes.untitledTitle');
-    this.confirm.ask(
-      {
-        title: this.t('notes.confirm.delete.title'),
-        message: this.t('notes.deleteConfirm').replace('{title}', label),
-        confirmLabel: this.t('notes.confirm.delete.confirm'),
-        cancelLabel: this.t('notes.confirm.cancel'),
-        tone: 'danger',
-      },
-      async () => {
-        try {
-          await this.notesService.deleteToTrash(id);
-          await this.autosave.clear(id);
-        } catch (e) {
-          this.errors.report(e);
-        }
-      },
-    );
+  protected onDelete(id: string, title: string): void {
+    confirmNoteDelete(this.confirm, this.i18n, title, async () => {
+      try {
+        await this.notesService.deleteToTrash(id);
+        await this.saves.discard(id);
+      } catch (e) {
+        this.errors.report(e);
+      }
+    });
+  }
+
+  protected onToggleSearch(): void {
+    this.searchOpen.update((open) => !open);
+    if (!this.searchOpen()) return this.onQueryChange('');
+    afterNextRender(() => this.searchField()?.focus(), { injector: this.injector });
+  }
+
+  protected onToggleTags(): void {
+    this.tagsOpen.update((open) => !open);
+    if (!this.tagsOpen()) this.activeTagIds.set(new Set());
   }
 
   protected onToggleTag(id: string): void {
     this.activeTagIds.update((set) => {
       const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
   }
@@ -183,27 +225,23 @@ export class NotesWallContainer {
     this.limit.set(PAGE_SIZE);
   }
 
-  protected onToggleCompact(): void {
-    const next = !this.compact();
-    this.compact.set(next);
-    try {
-      localStorage.setItem(COMPACT_KEY, next ? '1' : '0');
-    } catch {
-      // why: preference is a convenience; private mode must not break the wall.
-    }
+  protected onClearFilters(): void {
+    this.onQueryChange('');
+    this.activeTagIds.set(new Set());
   }
 
   protected onShowMore(): void {
     this.limit.update((n) => n + PAGE_SIZE);
   }
 
-  protected groupLabel(bucket: string): string {
-    return this.t(`notes.wall.group.${bucket}` as TranslationKey);
-  }
-
-  protected onClearFilters(): void {
-    this.query.set('');
-    this.activeTagIds.set(new Set());
+  protected onMore(key: string): void {
+    if (key === 'folder') return this.folders.create(this.currentFolder());
+    this.compact.update((v) => !v);
+    try {
+      localStorage.setItem(COMPACT_KEY, this.compact() ? '1' : '0');
+    } catch {
+      // why: preference is a convenience; private mode must not break the list.
+    }
   }
 
   protected onFolderNavigate(path: string): void {
@@ -212,26 +250,5 @@ export class NotesWallContainer {
       queryParams: { folder: path || null },
       queryParamsHandling: 'merge',
     });
-  }
-
-  protected onCreateSubfolder(): void {
-    handleCreateFolder(
-      'note',
-      this.foldersService,
-      this.i18n,
-      this.folderActionDialog,
-      (e) => this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize())),
-      this.currentFolder(),
-    );
-  }
-
-  protected onManageFolder(path: string): void {
-    openFolderActionDialog(
-      `note:${path}`,
-      this.foldersService,
-      this.i18n,
-      this.folderActionDialog,
-      (e) => this.errors.report(withReauthIfNeeded(e, () => this.workspace.reauthorize())),
-    );
   }
 }
